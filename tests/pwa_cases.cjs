@@ -93,6 +93,23 @@ const cases = {
     choice.value = 'v2rayNG'; browser.fire('change', choice);
     assert.match(browser.document.querySelector('.app-row-text').textContent, /اندروید/);
   },
+  test_v2raytun_imports_the_raw_url_on_phones_and_desktop: async function(data) {
+    const browser = createBrowser(data.config, data.catalog, { info: data.info });
+    await browser.start();
+    const choice = () => browser.document.getElementById('app-choice');
+    const pick = name => { const c = choice(); c.value = name; browser.fire('change', c); };
+    pick('v2RayTun');
+    assert.equal(browser.document.querySelector('.app-row-get').textContent, 'Google Play');
+    assert.equal(browser.document.querySelector('[data-import]').getAttribute('href'), 'v2raytun://import/' + data.config.subscription_url);
+    assert.match(browser.document.querySelector('.install-routes').innerHTML, /v2RayTun-android-universal-[^"]*\.apk/);
+    for (const platform of ['ios', 'windows', 'macos']) {
+      const select = browser.document.getElementById('platform-choice'); select.value = platform; browser.fire('change', select);
+      pick('v2RayTun');
+      assert.equal(choice().value, 'v2RayTun', 'v2RayTun must be offered on ' + platform);
+      assert.ok(browser.document.querySelector('[data-import]'), 'existing installs keep the import action on ' + platform);
+      assert.equal(browser.document.querySelector('.app-row').getAttribute('href'), 'https://github.com/LXST-CODE/v2RayTun');
+    }
+  },
   test_error_document_title_uses_the_saved_language: async function(data) {
     const browser = createBrowser(data.config, data.catalog, {
       storage: { 'meridian-lang': 'fa' }, fetch: () => Promise.reject(new Error('offline')),
