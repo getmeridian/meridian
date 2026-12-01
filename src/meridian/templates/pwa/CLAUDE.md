@@ -31,7 +31,7 @@ Server-hosted PWA; Meridian's only connection-page implementation.
 - **SW staleness** — develop with `meridian dev preview --watch`, which disables the worker; every `no-store` request bypasses it.
 - **Catalog parity** — `_PWA_APPS` must match `website/src/data/apps.json` field for field and in order; CI validates.
 - **Optional data never gates setup** — reject a bad catalog whole and ignore late replies.
-- **Handler-specific encodings** — v2rayNG uses the fragment, Throne standard Base64, Stash percent encoding; an invalid action keeps the manual route.
+- **Handler-specific encodings** — v2rayNG uses the fragment, Throne standard Base64, Stash percent encoding, v2RayTun the raw URL; an invalid action keeps the manual route.
 - **No inline styles** — use CSS classes or palette attributes. Only WebKit’s native select declaration `text-overflow:inherit` has a CSP hash; never allow arbitrary inline styling.
 - **Self-check requests skip caches** — a reused warm connection makes a pass weaker evidence than a freeze.
 - **Country names and remarks are data** — validate ISO codes, use Intl.DisplayNames, and never put `data-t` on user data.

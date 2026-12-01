@@ -203,6 +203,7 @@ def test_suspended_account_also_dims_individual_imports(page_data: dict[str, obj
     "case",
     [
         "test_single_platform_labels_follow_persian",
+        "test_v2raytun_imports_the_raw_url_on_phones_and_desktop",
         "test_preferred_store_route_names_its_destination",
         "test_error_document_title_uses_the_saved_language",
         "test_account_formats_persian_numbers_and_calendar",

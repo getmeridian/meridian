@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -127,8 +127,11 @@ def test_demo_bulk_and_routing_use_reviews_receipts_and_effective_access(demo: P
     "create,strategy", [(True, "month"), (True, "day"), (True, "week"), (False, "day"), (False, "week")]
 )
 def test_demo_stores_due_period_resets_before_a_later_bulk_commit(demo: Path, create: bool, strategy: str) -> None:
+    # The recorded monthly reset lands on the 1st, so early in a month no day or week reset is due yet.
+    now = datetime.now(UTC).replace(day=15, hour=12, minute=0, second=0, microsecond=0)
     result = run_console(
-        "showcase-schedule-catchup", data={"directory": str(demo), "create": create, "strategy": strategy}
+        "showcase-schedule-catchup",
+        data={"directory": str(demo), "create": create, "strategy": strategy, "now": now.isoformat()},
     )
     assert result["stored"]["traffic_reset_at"] is not None
     assert result["stored"]["used_traffic_bytes"] == 0

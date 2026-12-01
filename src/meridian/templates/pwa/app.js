@@ -390,11 +390,11 @@ var ROUTER_DOCS = 'https://getmeridian.org/{lang}/routers/';
 
 function appPlatforms(a) {
   if (a.platforms) return a.platforms;
-  /* Older config.json entries carry only a display label */
+  /* Older config.json entries carry only a display label: a named group or
+     a comma-separated list such as "iOS, Android" */
   var legacy = { 'All platforms': ALL_PLATFORMS, 'Desktop': ['Windows', 'macOS', 'Linux'],
-    'Android, desktop': ['Android', 'Windows', 'macOS', 'Linux'],
-    'iOS, Android': ['iOS', 'Android'], 'iOS, Android, macOS': ['iOS', 'Android', 'macOS'] };
-  return Object.prototype.hasOwnProperty.call(legacy, a.platform) ? legacy[a.platform] : [a.platform];
+    'Android, desktop': ['Android', 'Windows', 'macOS', 'Linux'] };
+  return Object.prototype.hasOwnProperty.call(legacy, a.platform) ? legacy[a.platform] : String(a.platform).split(', ');
 }
 
 function appUrl(a, key) {

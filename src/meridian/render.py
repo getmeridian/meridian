@@ -289,10 +289,11 @@ _PWA_APPS: list[dict[str, Any]] = [
     {
         "name": "v2RayTun",
         "format": "base64",
-        "platform": "iOS",
-        "platforms": ["iOS"],
-        "url": "https://apps.apple.com/app/v2raytun/id6476628951",
-        "deeplink": "v2raytun://import/{url}",
+        "platform": "iOS, Android, Windows, macOS",
+        "platforms": ["iOS", "Android", "Windows", "macOS"],
+        "url": "https://github.com/LXST-CODE/v2RayTun",
+        "urls": {"Android": "https://play.google.com/store/apps/details?id=com.v2raytun.android"},
+        "deeplink": "v2raytun://import/{url_raw}",
         "protocols": ["reality", "xhttp", "wss"],
         "manual": {
             "en": "＋ → Import from clipboard",
@@ -300,6 +301,20 @@ _PWA_APPS: list[dict[str, Any]] = [
             "fa": "+، سپس «افزودن از کلیپ\u200cبورد»",
             "zh": "＋ → 从剪贴板导入",
         },
+        "installers": [
+            {
+                "platform": "Android",
+                "kind": "apk",
+                "arch": "universal",
+                "url": "https://github.com/LXST-CODE/v2RayTun/releases/download/android-v5.27.84/v2RayTun-android-universal-v5.27.84.apk",
+            },
+            {
+                "platform": "Windows",
+                "kind": "exe",
+                "arch": "x64",
+                "url": "https://github.com/LXST-CODE/v2RayTun/releases/download/windows-v3.10.15/v2RayTun-windows-x64-v3.10.15.exe",
+            },
+        ],
     },
     {
         "name": "Stash",
