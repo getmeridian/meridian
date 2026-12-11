@@ -85,6 +85,10 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
             "",
             "[web.limits]",
             f"max_profiles = {max_profiles}",
+            "max_sessions_global = 128",
+            "max_sessions_per_ip = 128",
+            "max_bootstraps_global = 512",
+            "max_bootstraps_per_ip = 512",
             "",
             "[[web.vhosts]]",
             f"host = {_toml_str(spec.hostname)}",
@@ -104,6 +108,7 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
                 "[[web.vhosts.profiles]]",
                 f"user = {_toml_str(user.user_id)}",
                 f"secret_mode = {_toml_str(spec.padding_mode)}",
+                "max_sessions = 16",
             ]
         )
 

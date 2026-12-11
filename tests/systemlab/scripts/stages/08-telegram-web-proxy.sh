@@ -198,17 +198,18 @@ pass "zero active users keeps netweb.service healthy and serving clean 404 (not 
 
 # 6. Verify fleet export strips base_path and fleet import keeps it cleanly.
 meridian fleet export >"$FLEET_OUT"
-! grep -q "base_path" "$FLEET_OUT"
-! grep -q "$BASE_PATH" "$FLEET_OUT"
+if grep -q "base_path" "$FLEET_OUT"; then echo "unexpected base_path in export" >&2; exit 1; fi
+if grep -q "$BASE_PATH" "$FLEET_OUT"; then echo "unexpected base_path value in export" >&2; exit 1; fi
 grep -q "hostname: $TG_DOMAIN" "$FLEET_OUT"
 meridian fleet import "$FLEET_OUT" --yes >/dev/null
 pass "fleet export omits base_path and fleet import preserves it"
 
 # 7. Retire Telegram WEB proxy cleanly via `meridian node telegram-proxy --remove`.
 meridian node telegram-proxy main --remove --yes
-! ssh root@"$EXIT_B_IP" "systemctl is-active --quiet netweb.service"
-! ssh root@"$EXIT_B_IP" "test -e /usr/local/bin/netweb || test -e /etc/netagent/netweb.toml"
-! ssh root@"$EXIT_B_IP" "grep -qs \"Le_Domain='$TG_DOMAIN'\" /root/.acme.sh/*/*.conf"
+if ssh root@"$EXIT_B_IP" "systemctl is-active --quiet netweb.service"; then echo "netweb.service still active" >&2; exit 1; fi
+if ssh root@"$EXIT_B_IP" "test -e /usr/local/bin/netweb || test -e /etc/netagent/netweb.toml"; then echo "netweb files still present" >&2; exit 1; fi
+# shellcheck disable=SC2029
+if ssh root@"$EXIT_B_IP" "grep -qs \"Le_Domain='$TG_DOMAIN'\" /root/.acme.sh/*/*.conf"; then echo "ACME domain still present" >&2; exit 1; fi
 meridian plan >/dev/null
 pass "meridian node telegram-proxy --remove cleanly retired netweb, config, and cert"
 

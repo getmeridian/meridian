@@ -378,6 +378,10 @@ class TestControlServiceLiveSyncAndConnectionPages:
         assert parsed_empty["network"] == {"stun_use": False, "http_ip_detect_urls": []}
         assert parsed_empty["web"]["enabled"] is False
         assert parsed_empty["web"]["limits"]["max_profiles"] >= 512
+        assert parsed_empty["web"]["limits"]["max_sessions_global"] == 128
+        assert parsed_empty["web"]["limits"]["max_sessions_per_ip"] == 128
+        assert parsed_empty["web"]["limits"]["max_bootstraps_global"] == 512
+        assert parsed_empty["web"]["limits"]["max_bootstraps_per_ip"] == 512
         assert parsed_empty["web"]["vhosts"][0]["decoy"] == {
             "mode": "http_upstream",
             "upstream": f"http://127.0.0.1:{spec.web_proxy.decoy_port}",
@@ -405,7 +409,9 @@ class TestControlServiceLiveSyncAndConnectionPages:
         assert parsed["web"]["enabled"] is True
         assert list(parsed["access"]["users"].keys()) == [alice.user_id]
         assert bob.user_id not in parsed["access"]["users"]
-        assert parsed["web"]["vhosts"][0]["profiles"] == [{"user": alice.user_id, "secret_mode": "dd"}]
+        assert parsed["web"]["vhosts"][0]["profiles"] == [
+            {"user": alice.user_id, "secret_mode": "dd", "max_sessions": 16}
+        ]
 
         # DesiredNodeState signed by ControlService validates end-to-end.
         node_row = service._node("main")

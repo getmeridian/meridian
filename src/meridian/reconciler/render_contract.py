@@ -12,7 +12,7 @@ _RENDERER_MANIFEST = {
     "control-subscriptions": "app-response-rules-v10",
     "control-commands": "cut-off-disclosures-v8",
     "pwa": "telegram-web-proxy-v8",
-    "control-service": "telegram-web-proxy-v67",
+    "control-service": "telegram-web-proxy-v68",
     "control-api": "telegram-web-proxy-v53",
     "control-ui": "telegram-web-proxy-v76",
     "firewall": "ufw-comment-v2",
