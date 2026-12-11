@@ -255,6 +255,8 @@
   "person.share": "分享",
   "person.connections": "单独连接",
   "person.connection_formats": "指定格式的订阅链接",
+  "person.telegram_web_proxies": "Telegram WEB 代理",
+  "person.open_telegram_proxy": "在 Telegram 中打开",
   "person.copy_connection": "复制 {name}",
   "person.show_qr": "显示二维码",
   "person.connection_qr": "二维码 · {name}",

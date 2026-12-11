@@ -166,6 +166,16 @@ REALM_SHA256: dict[str, str] = {
 RELAY_BINARY_PATH = "/usr/local/bin/netfwd"
 LEGACY_REALM_BINARY_PATH = "/usr/local/bin/realm"
 
+# Telegram WEB proxy runtime (`telemt` WEB mode, static musl Linux builds).
+# Installed under a neutral host name (`/usr/local/bin/netweb`, `netweb.service`).
+TELEMT_VERSION = "3.5.17"
+TELEMT_GITHUB_URL = "https://github.com/telemt/telemt/releases/download"
+TELEMT_SHA256: dict[str, str] = {
+    "x86_64-linux-musl": "f1591635849e0aad31f147692b21726da2f49499aae3ece79f8760c92925133a",
+    "aarch64-linux-musl": "c80b0159b41cf410b2a87cf62676d67a16a537bd7207602b60dd9ce56e14d1f6",
+}
+WEB_PROXY_BINARY_PATH = "/usr/local/bin/netweb"
+
 # uv installs Meridian's control service (`meridian serve`) with its own Python on the control
 # server; the static musl build runs on every supported distribution.
 UV_VERSION = "0.13.9"

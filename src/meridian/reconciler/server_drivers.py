@@ -108,6 +108,7 @@ class ServerDriverContext:
 def build_server_drivers(context: ServerDriverContext) -> ResourceDrivers:
     """Build SSH drivers shared by exits and transparent relay chains."""
     from meridian.reconciler.realm_driver import RealmHopDriver
+    from meridian.reconciler.web_proxy_driver import WebProxyRuntimeDriver
 
     return {
         "server_baseline": ServerBaselineDriver(context),
@@ -115,6 +116,7 @@ def build_server_drivers(context: ServerDriverContext) -> ResourceDrivers:
         "certificate": CertificateDriver(context),
         "nginx_artifact": NginxArtifactDriver(context),
         "realm_hop": RealmHopDriver(context),
+        "web_proxy_runtime": WebProxyRuntimeDriver(context),
     }
 
 

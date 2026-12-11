@@ -23,6 +23,7 @@ from meridian.core.people_bulk import BulkPreview, BulkReceipt
 from meridian.core.people_query import PeopleFacets
 from meridian.core.person_activity import PersonAttentionReason
 from meridian.core.person_metadata import PersonTag, PrivateNote
+from meridian.core.telegram_web_proxy import TelegramWebProxyLink
 from meridian.core.topology import ProtocolKind
 from meridian.core.traffic import UserTrafficEvidence
 
@@ -144,6 +145,10 @@ class ClientConnections(CoreModel):
     subscription_url: str = Field(repr=False)
     connections: list[ClientConnection] = Field(default_factory=list)
     formats: list[SubscriptionFormatUrl] = Field(default_factory=list)
+    telegram_proxies: list[TelegramWebProxyLink] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+    )
 
 
 class ClientDetail(ClientRecord):

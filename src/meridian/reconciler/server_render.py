@@ -240,17 +240,45 @@ def _render_http(
 ) -> str:
     token = artifact_token(logical_id)
     certificate_dir = certificate_directory(payload.tls_hostname)
+    has_webproxy = any(route.kind == "webproxy" for route in payload.routes)
+    upgrade_var = f"meridian_upgrade_{token}"
+    preamble = (
+        f"map $http_upgrade ${upgrade_var} {{\n    default upgrade;\n    ''      '';\n}}\n\n" if has_webproxy else ""
+    )
     upstreams: list[str] = []
     locations: list[str] = []
     for index, route in enumerate(payload.routes):
         upstream = f"meridian_http_{token}_{index}"
         host = _backend_address(payload.server_ref, route.backend_server_ref, addresses)
-        upstreams.append(f"upstream {upstream} {{\n    server {_endpoint(host, route.backend_port)};\n}}\n")
-        locations.append(_render_http_route(route, upstream, forward_ip=payload.forward_client_ip))
+        keepalive = "    keepalive 64;\n" if route.kind == "webproxy" else ""
+        upstreams.append(f"upstream {upstream} {{\n    server {_endpoint(host, route.backend_port)};\n{keepalive}}}\n")
+        locations.append(
+            _render_http_route(
+                route,
+                upstream,
+                forward_ip=payload.forward_client_ip,
+                upgrade_var=upgrade_var,
+            )
+        )
+    decoy_server = (
+        "\nserver {\n"
+        f"    listen 127.0.0.1:{payload.decoy_port};\n"
+        "    server_tokens off;\n"
+        f"{private_listener_logs()}\n"
+        "    location / { return 404; }\n"
+        "}\n"
+        if payload.decoy_port
+        else ""
+    )
     proxy_protocol = " proxy_protocol" if payload.forward_client_ip else ""
     real_ip = "    set_real_ip_from 127.0.0.1;\n    real_ip_header proxy_protocol;\n" if proxy_protocol else ""
+    body_limit = "    client_max_body_size 2m;\n" if has_webproxy else ""
     return (
-        "# Managed by Meridian v4. Manual edits will be replaced.\n" + "\n".join(upstreams) + "\n"
+        "# Managed by Meridian v4. Manual edits will be replaced.\n"
+        + preamble
+        + "\n".join(upstreams)
+        + decoy_server
+        + "\n"
         "server {\n"
         f"    listen 127.0.0.1:{payload.listener_port} ssl{proxy_protocol};\n"
         + real_ip
@@ -262,6 +290,7 @@ def _render_http(
         f"{private_listener_logs()}\n"
         f"    ssl_certificate {certificate_dir}/fullchain.pem;\n"
         f"    ssl_certificate_key {certificate_dir}/key.pem;\n"
+        + body_limit
         + "\n".join(locations)
         + "\n    location / { return 404; }\n"
         "}\n"
@@ -281,8 +310,34 @@ def _render_locations(payload: NginxArtifactPayload, addresses: Mapping[str, str
     return "# Managed by Meridian v4. Manual edits will be replaced.\n" + "\n".join(locations)
 
 
-def _render_http_route(route: NginxRouteSpec, upstream: str, *, forward_ip: bool = False) -> str:
+def _render_http_route(
+    route: NginxRouteSpec,
+    upstream: str,
+    *,
+    forward_ip: bool = False,
+    upgrade_var: str = "",
+) -> str:
     path = route.path if route.path.startswith("/") else f"/{route.path}"
+    if route.kind == "webproxy":
+        connection_value = f"${upgrade_var}" if upgrade_var else "$http_connection"
+        # Exact match on the no-slash base path returns 404 so nginx never synthesizes a 301 redirect.
+        return (
+            f"    location = {path} {{ return 404; }}\n"
+            f"    location ^~ {path}/ {{\n"
+            f"        proxy_pass http://{upstream};\n"
+            "        proxy_http_version 1.1;\n"
+            "        proxy_set_header Host $host;\n"
+            "        proxy_set_header X-Forwarded-For $remote_addr;\n"
+            "        proxy_set_header Upgrade $http_upgrade;\n"
+            f"        proxy_set_header Connection {connection_value};\n"
+            "        proxy_connect_timeout 5s;\n"
+            "        proxy_send_timeout 65s;\n"
+            "        proxy_read_timeout 65s;\n"
+            "        proxy_request_buffering off;\n"
+            "        proxy_buffering off;\n"
+            "        proxy_next_upstream off;\n"
+            "    }\n"
+        )
     # Overwrite, never append: a client-supplied header must not reach Xray's trusted list.
     forwarded = "        proxy_set_header X-Forwarded-For $remote_addr;\n" if forward_ip else ""
     if route.protocol == "wss":

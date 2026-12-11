@@ -92,6 +92,8 @@ def run(
     ssh_port: int = 0,
     fingerprint: str = "",
     self_steal: bool = False,
+    telegram_proxy_domain: str = "",
+    telegram_proxy_carrier: str = "https",
     request_path: str = "",
     json_output: bool = False,
     events: str = "",
@@ -139,6 +141,8 @@ def run(
                 ssh_port=ssh_port,
                 self_steal=self_steal,
                 fingerprint=fingerprint,
+                telegram_proxy_domain=telegram_proxy_domain,
+                telegram_proxy_carrier=telegram_proxy_carrier,
             )
         )
         machine_mode = final_json or bool(request_path) or dry_run

@@ -48,6 +48,8 @@ def run_add(
     harden: bool = True,
     yes: bool = False,
     self_steal: bool = False,
+    telegram_proxy_domain: str = "",
+    telegram_proxy_carrier: str = "https",
 ) -> None:
     """Provision and add a new node to the fleet."""
     from meridian.commands.resolve import (
@@ -79,6 +81,8 @@ def run_add(
         harden=harden,
         yes=yes,
         self_steal=self_steal,
+        telegram_proxy_domain=telegram_proxy_domain,
+        telegram_proxy_carrier=telegram_proxy_carrier,
     )
     if request.sni and not request.self_steal:
         from meridian.commands.sni import refuse_unusable_camouflage
@@ -137,6 +141,8 @@ def run_add(
             address=resolved.ip,
             region=request.country or registry_country(resolved.ip),
             self_steal=request.self_steal,
+            telegram_proxy_domain=request.telegram_proxy_domain,
+            telegram_proxy_carrier=request.telegram_proxy_carrier,
         )
     else:
         # A failed or interrupted add leaves its exit in the intent; re-running resumes it.

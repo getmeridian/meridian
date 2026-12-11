@@ -9,6 +9,12 @@ from typing import Any
 from pydantic import ValidationError
 
 from meridian.core.inputs import TOPOLOGY_ID_MAX_LENGTH, is_ip
+from meridian.core.telegram_web_proxy import (
+    DEFAULT_WEB_PROXY_CARRIER,
+    TelegramWebProxyCarrier,
+    TelegramWebProxyIntent,
+    generate_web_proxy_base_path,
+)
 from meridian.core.topology import (
     EgressOverrideAction,
     EgressOverrideIntent,
@@ -30,6 +36,8 @@ def add_exit_to_intent(
     address: str = "",
     region: str = "",
     self_steal: bool = False,
+    telegram_proxy_domain: str = "",
+    telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
 ) -> SetupIntent:
     """Return validated intent with one independent exit workload offering every default method."""
     exit_id = unique_resource_id(
@@ -46,6 +54,15 @@ def add_exit_to_intent(
     paths = default_exit_paths(
         exit_id, address=address, reality_sni=reality_sni, domain=tls_hostname, self_steal=self_steal
     )
+    telegram_web_proxy = (
+        TelegramWebProxyIntent(
+            hostname=telegram_proxy_domain.strip().lower(),
+            base_path=generate_web_proxy_base_path(),
+            carrier=telegram_proxy_carrier,
+        )
+        if telegram_proxy_domain
+        else None
+    )
     payload = intent.model_dump(mode="json")
     payload["exits"] = [
         *payload["exits"],
@@ -54,6 +71,7 @@ def add_exit_to_intent(
             server_ref=server_ref,
             region=region,
             paths=paths,
+            telegram_web_proxy=telegram_web_proxy,
         ).model_dump(mode="json"),
     ]
     return SetupIntent.model_validate(payload)

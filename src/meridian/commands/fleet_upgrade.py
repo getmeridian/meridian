@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from meridian.core.topology import SetupIntent
     from meridian.servers import ServerRegistry
 
-_BINARY_LABELS = {"realm": "Realm"}
+_BINARY_LABELS = {"realm": "Realm", "telemt": "Telemt"}
 
 ComponentStatus = Literal["current", "upgrade", "absent", "newer"]
 _STATUS_TEXT: dict[ComponentStatus, str] = {
@@ -61,7 +61,7 @@ def run_upgrade(*, yes: bool = False, latest: bool = False) -> None:
     registry = ServerRegistry(config.SERVER_PROFILES_FILE)
 
     binaries = _binary_targets(cluster, intent, latest=latest)
-    realm_target = binaries["realm"][1].version if binaries else ""
+    realm_target = binaries["realm"][1].version if "realm" in binaries else ""
     observed = _observe(cluster, registry, intent, realm_target)
     _render(observed)
     unavailable = [component for component in observed if not component.available]
@@ -188,11 +188,17 @@ def _binary_targets(
     Realm runs only on relays, so a fleet without relay hops has nothing to upgrade.
     """
     from meridian.compiler import compile_topology
-    from meridian.compiler.models import RealmHopPayload
+    from meridian.compiler.models import RealmHopPayload, WebProxyRuntimePayload
 
-    if not any(isinstance(resource.payload, RealmHopPayload) for resource in compile_topology(intent).resources):
+    resources = compile_topology(intent).resources
+    used: set[str] = set()
+    if any(isinstance(resource.payload, RealmHopPayload) for resource in resources):
+        used.add("realm")
+    if any(isinstance(resource.payload, WebProxyRuntimePayload) for resource in resources):
+        used.add("telemt")
+    if not used:
         return {}
-    pinned = effective_binary_pins(cluster.binary_pins)
+    pinned = {name: pin for name, pin in effective_binary_pins(cluster.binary_pins).items() if name in used}
     if not latest:
         return {name: (pin, pin) for name, pin in pinned.items()}
     from meridian.github_releases import ReleaseError, latest_binary_release

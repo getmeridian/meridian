@@ -24,6 +24,8 @@ from meridian.cli_options import (
     SelfSteal,
     SshPort,
     Target,
+    TelegramProxyCarrier,
+    TelegramProxyDomain,
     User,
     Yes,
     enable_json_output,
@@ -239,6 +241,8 @@ def node_add_cmd(
     ssh_port: SshPort = 0,
     harden: bool = typer.Option(True, help="Apply OS hardening (fleet servers require it)"),
     self_steal: SelfSteal = False,
+    telegram_proxy_domain: TelegramProxyDomain = "",
+    telegram_proxy_carrier: TelegramProxyCarrier = "https",
     yes: Yes = False,
 ) -> None:
     """Add an exit server to the fleet
@@ -266,6 +270,8 @@ def node_add_cmd(
         harden=harden,
         yes=yes,
         self_steal=self_steal,
+        telegram_proxy_domain=telegram_proxy_domain,
+        telegram_proxy_carrier=telegram_proxy_carrier,
     )
 
 

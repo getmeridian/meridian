@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 
 from meridian.core.inputs import (
     HostnameValue,
@@ -18,8 +18,10 @@ from meridian.core.inputs import (
     RequiredNameValue,
     SelectorValue,
     SshUserValue,
+    is_ip,
 )
 from meridian.core.models import CoreModel
+from meridian.core.telegram_web_proxy import DEFAULT_WEB_PROXY_CARRIER, TelegramWebProxyCarrier
 
 
 class ClientNameRequest(CoreModel):
@@ -57,11 +59,20 @@ class NodeAddRequest(CoreModel):
     yes: bool = False
     # Camouflage with the operator's own hostname (sni, else domain) instead of a borrowed site.
     self_steal: bool = False
+    telegram_proxy_domain: OptionalHostnameValue = ""
+    telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
+
+    @field_validator("telegram_proxy_carrier", mode="before")
+    @classmethod
+    def blank_carrier_uses_default(cls, value: object) -> object:
+        return DEFAULT_WEB_PROXY_CARRIER if value == "" else value
 
     @model_validator(mode="after")
     def self_steal_needs_a_hostname(self) -> Self:
         if self.self_steal and not (self.sni or self.domain):
             raise ValueError("Self-steal needs your own domain: pass it with --sni or --domain.")
+        if self.telegram_proxy_domain and is_ip(self.telegram_proxy_domain):
+            raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
         return self
 
     @property

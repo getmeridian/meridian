@@ -37,6 +37,7 @@ from meridian.core.protocols import ProtocolKind as ProtocolKind
 from meridian.core.response_rules import ResponseRuleSettings
 from meridian.core.server_allowances import ServerMetadata
 from meridian.core.subscription_formats import SubscriptionUpdateIntervalHours as SubscriptionUpdateIntervalHours
+from meridian.core.telegram_web_proxy import TelegramWebProxyIntent
 
 ServerCapability = Literal["panel", "exit", "relay", "routing_gateway"]
 # route: through an exit or pool; direct: out of the gateway's own address; block: dropped.
@@ -169,6 +170,10 @@ class ExitIntent(CoreModel):
     warp: bool = False
     geo_block: bool = False  # refuse Russian destinations (geosite:category-ru, geoip:ru)
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
+    telegram_web_proxy: TelegramWebProxyIntent | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+    )
 
     @property
     def needs_warp(self) -> bool:
@@ -491,6 +496,34 @@ class SetupIntent(CoreModel):
             catch_all_priorities
         ):
             raise ValueError("Catch-all routing rules must come after every more specific rule.")
+
+        web_proxy_hosts: set[str] = set()
+        reserved_hosts = {
+            host.lower()
+            for host in (
+                self.control.public_hostname,
+                *(
+                    name
+                    for exit_ in self.exits
+                    for path in exit_.paths
+                    for name in (path.tls_sni, path.host, path.reality_sni)
+                ),
+            )
+            if host
+        }
+        for exit_ in self.exits:
+            web_proxy = exit_.telegram_web_proxy
+            if web_proxy is None:
+                continue
+            hostname = web_proxy.hostname.lower()
+            if hostname in reserved_hosts:
+                raise ValueError(
+                    f"Exit {exit_.id} Telegram WEB proxy hostname {hostname!r} must be dedicated "
+                    "and cannot match the panel, VPN domain, or Reality SNI."
+                )
+            if hostname in web_proxy_hosts:
+                raise ValueError(f"Telegram WEB proxy hostname {hostname!r} is used by more than one exit.")
+            web_proxy_hosts.add(hostname)
         return self
 
 

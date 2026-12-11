@@ -29,6 +29,8 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | فعال | ورود تنهای کلید SSH، fail2ban و firewall UFW. `--no-harden` برای سروری که سرویس‌های دیگری روی آن دارند است |
 | `--warp / --no-warp` | خاموش | ترافیک خروجی را از طریق Cloudflare WARP ارسال کنید |
 | `--geo-block / --no-geo-block` | فعال | دامنه‌های روسی و IP‌های روسی را در exit block کنید (`geosite:category-ru` + `geoip:ru`). اشتراک‌های Xray JSON و Mihomo قبلاً آن‌ها را مستقیم از دستگاه ارسال می‌کنند |
+| `--telegram-proxy-domain DOMAIN` | (هیچ) | دامنهٔ اختصاصی با رکورد فقط DNS به این سرور برای WEB-پروکسی اختیاری تلگرام (`telemt` WEB mode) با `base_path` تصادفی و صفحهٔ 404 پیش‌فرض در `/` |
+| `--telegram-proxy-carrier MODE` | https | حامل انتقال WEB-پروکسی تلگرام: `https`، `https-lanes`، `websocket` یا `websocket-lanes` |
 | `--country CC` | رجیستری آدرس | کشور دو‌حرفی که در نام اتصال‌ها و در فهرست سرورهای پنل وب نمایش داده می‌شود. بدون آن، در اولین استقرار از رجیستری اینترنتی منطقه‌ای (RIR) آدرس سرور پرسیده می‌شود (از طریق RDAP bootstrap مربوط به IANA، بدون سرویس geo-IP)؛ در بازاستقرار، کشور ذخیره‌شده حفظ می‌شود |
 | `--yes` | | پرسش تأیید را رد کنید |
 | `--json` | | نتیجه deploy نهایی را به عنوان پاکت `meridian.output/v1` ارسال کنید |
@@ -355,6 +357,8 @@ meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
 | `--sni HOST` | (خودکار) | هدف استتار Reality برای این گره (بدون آن، ابتدا سایتی در زیرشبکهٔ خود گره ترجیح داده می‌شود، وگرنه `www.google.com`) |
 | `--domain DOMAIN` | (هیچ) | دامنه گره: XHTTP به آن منتقل می‌شود و WSS اضافه می‌شود، هر دو از طریق CDN Cloudflare؛ Hysteria2 از گواهینامه آن استفاده می‌کند |
 | `--self-steal` | خاموش | `node add`: استتار با دامنه خودتان (`--sni`، وگرنه `--domain`) که به گره اشاره می‌کند. `node sni`: `NEW_SNI` دامنه خود شماست |
+| `--telegram-proxy-domain DOMAIN` | (هیچ) | `node add`: دامنهٔ اختصاصی با رکورد فقط DNS به این خروجی برای WEB-پروکسی اختیاری تلگرام (`telemt` WEB mode) |
+| `--telegram-proxy-carrier MODE` | https | `node add`: حامل انتقال WEB-پروکسی تلگرام (`https`، `https-lanes`، `websocket`، `websocket-lanes`) |
 | `--country CC` | رجیستری آدرس | کشور نمایش‌داده‌شده در نام اتصال‌ها؛ وقتی رجیستری اشتباه است (anycast یا بازه‌های اجاره‌ای) آن را مشخص کنید |
 | `--harden / --no-harden` | فعال | مقاوم‌سازی سیستم‌عامل، SSH و firewall. سرورهای ناوگان همیشه آن را نگه می‌دارند؛ `--no-harden` رد می‌شود |
 | `--yes` | | پرسش تأیید را رد کنید |

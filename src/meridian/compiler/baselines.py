@@ -12,6 +12,7 @@ from meridian.compiler.models import (
     NodeRuntimePayload,
     RealmHopPayload,
     ServerBaselinePayload,
+    WebProxyRuntimePayload,
     make_resource,
 )
 from meridian.core.topology import SetupIntent
@@ -23,6 +24,7 @@ _SERVER_MUTATIONS = (
     NginxArtifactPayload,
     NodeRuntimePayload,
     RealmHopPayload,
+    WebProxyRuntimePayload,
 )
 
 

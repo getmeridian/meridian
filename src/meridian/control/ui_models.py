@@ -14,6 +14,7 @@ from meridian.core.client_sessions import UserFlowBlocks
 from meridian.core.clients import ClientConnection, SubscriptionFormatUrl
 from meridian.core.models import CoreModel
 from meridian.core.server_allowances import ServerUsage
+from meridian.core.telegram_web_proxy import TelegramWebProxyLink
 from meridian.core.traffic import NodeTrafficEvidence
 
 # Long enough for any passphrase the policy accepts; longer bodies are refused before hashing.
@@ -127,4 +128,8 @@ class ShareView(CoreModel):
     profile_title: str = ""
     connections: list[ClientConnection] = Field(default_factory=list)
     formats: list[SubscriptionFormatUrl] = Field(default_factory=list)
+    telegram_proxies: list[TelegramWebProxyLink] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+    )
     flow_blocks: UserFlowBlocks | None = None

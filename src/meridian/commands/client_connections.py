@@ -18,3 +18,10 @@ def print_connections(view: ClientConnections) -> None:
         err_console.print(t("client.connection_formats"), markup=False)
         for format_url in view.formats:
             err_console.print(f"  {format_url.format}: {format_url.url}", markup=False, overflow="fold")
+    if view.telegram_proxies:
+        err_console.print()
+        err_console.print(t("client.telegram_web_proxies"), markup=False)
+        for proxy in view.telegram_proxies:
+            err_console.print(f"  {proxy.label}", markup=False)
+            err_console.print(f"  {proxy.tg_url}", markup=False, overflow="fold")
+            err_console.print(f"  {proxy.web_url}", markup=False, overflow="fold")

@@ -255,6 +255,8 @@
   "person.share": "Share",
   "person.connections": "Individual connections",
   "person.connection_formats": "Explicit subscription formats",
+  "person.telegram_web_proxies": "Telegram WEB proxy",
+  "person.open_telegram_proxy": "Open in Telegram",
   "person.copy_connection": "Copy {name}",
   "person.show_qr": "Show QR code",
   "person.connection_qr": "QR code · {name}",

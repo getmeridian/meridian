@@ -29,6 +29,8 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | on | SSH key-only login, fail2ban, and UFW firewall. `--no-harden` is for servers shared with other services |
 | `--warp / --no-warp` | off | Send outgoing traffic through Cloudflare WARP |
 | `--geo-block` / `--no-geo-block` | on | Refuse Russian domains and IPs (`geosite:category-ru` + `geoip:ru`) at the exit. Xray JSON and Mihomo subscriptions already send them directly from the device |
+| `--telegram-proxy-domain DOMAIN` | (none) | Dedicated domain pointed at this server (DNS-only A record) for an optional Telegram WEB proxy (`telemt` WEB mode) with a random `base_path` and stock 404 at `/` |
+| `--telegram-proxy-carrier MODE` | https | Transport carrier for the Telegram WEB proxy: `https`, `https-lanes`, `websocket`, or `websocket-lanes` |
 | `--country CC` | address registry | Two-letter country shown in connection names and on the web panel's server list. Without it, a first deploy asks the server address's Regional Internet Registry (via IANA's RDAP bootstrap, no geo-IP service); a redeploy keeps the saved country |
 | `--yes` | | Skip confirmation prompts |
 | `--json` | | Emit the final deploy result as a `meridian.output/v1` envelope |
@@ -355,6 +357,8 @@ meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
 | `--sni HOST` | (auto) | Reality camouflage target for this node (without it, prefers a site in the node's own subnet, else `www.google.com`) |
 | `--domain DOMAIN` | (none) | Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN; Hysteria2 uses its certificate |
 | `--self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni`: `NEW_SNI` is your own domain |
+| `--telegram-proxy-domain DOMAIN` | (none) | `node add`: dedicated domain pointed at this exit (DNS-only A record) for an optional Telegram WEB proxy (`telemt` WEB mode) |
+| `--telegram-proxy-carrier MODE` | https | `node add`: transport carrier for the Telegram WEB proxy (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
 | `--country CC` | address registry | Country shown in connection names; set it when the registry is wrong (anycast or leased ranges) |
 | `--harden / --no-harden` | on | OS, SSH, and firewall hardening. Fleet servers always keep it; `--no-harden` is refused |
 | `--yes` | | Skip confirmation prompts |

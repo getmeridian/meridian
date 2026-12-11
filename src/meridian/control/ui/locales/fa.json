@@ -255,6 +255,8 @@
   "person.share": "اشتراک‌گذاری",
   "person.connections": "اتصال‌های جداگانه",
   "person.connection_formats": "پیوندهای قالب اشتراک",
+  "person.telegram_web_proxies": "WEB-پروکسی تلگرام",
+  "person.open_telegram_proxy": "باز کردن در تلگرام",
   "person.copy_connection": "کپی {name}",
   "person.show_qr": "نمایش کد QR",
   "person.connection_qr": "کد QR · {name}",

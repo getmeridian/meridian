@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from meridian.control.errors import ServiceError
 from meridian.control.models import ManagedInbound, NodeSpec, UserRecord, users_resource_id
+from meridian.control.web_proxy_config import web_proxy_resources
 from meridian.core.access_profiles import may_use_inbound
 
 RetiredUsers = UserRecord | list[UserRecord] | None
@@ -28,23 +29,31 @@ def with_users(
     """Insert one users resource per managed inbound right after the Xray config."""
     resources = [resource.model_dump(mode="json") for resource in spec.resources]
     configs = [index for index, resource in enumerate(resources) if resource["kind"] == "xray_config"]
-    if not spec.managed_inbounds:
-        return resources
-    if len(configs) != 1:
-        raise ServiceError("invalid_request", "Managed inbounds need exactly one xray_config resource.", 400)
-    config_id = resources[configs[0]]["id"]
     active = [user for user in users if user.status == "active"]
     policy = spec.access_profiles if profiles is None else profiles
-    inserted = [
-        users_resource(
-            inbound,
-            [user for user in active if may_use_inbound(user.profiles, policy, inbound.inbound_ref)],
-            config_id,
-            offline_expiry=offline_expiry,
+    if spec.managed_inbounds:
+        if len(configs) != 1:
+            raise ServiceError("invalid_request", "Managed inbounds need exactly one xray_config resource.", 400)
+        config_id = resources[configs[0]]["id"]
+        inserted = [
+            users_resource(
+                inbound,
+                [user for user in active if may_use_inbound(user.profiles, policy, inbound.inbound_ref)],
+                config_id,
+                offline_expiry=offline_expiry,
+            )
+            for inbound in spec.managed_inbounds
+        ]
+        resources = [*resources[: configs[0] + 1], *inserted, *resources[configs[0] + 1 :]]
+    if spec.web_proxy is not None:
+        refs = spec.web_proxy.inbound_refs
+        eligible = (
+            [user for user in active if any(may_use_inbound(user.profiles, policy, ref) for ref in refs)]
+            if policy and refs
+            else active
         )
-        for inbound in spec.managed_inbounds
-    ]
-    return [*resources[: configs[0] + 1], *inserted, *resources[configs[0] + 1 :]]
+        resources = [*resources, *web_proxy_resources(spec.web_proxy, eligible)]
+    return resources
 
 
 def users_resource(

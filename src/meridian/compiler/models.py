@@ -33,6 +33,7 @@ from meridian.core.owner_contact import OwnerContactSettings
 from meridian.core.resources import ResourceKind as ResourceKind
 from meridian.core.response_rules import ResponseRuleSettings
 from meridian.core.server_allowances import ServerAllowanceSpec
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
 from meridian.core.topology import (
     DEFAULT_TLS_FINGERPRINT,
     ClientRoutingPolicy,
@@ -341,6 +342,10 @@ class NginxRouteSpec(CoreModel):
     backend_server_ref: str
     backend_port: int
     protocol: ProtocolKind | None = None
+    kind: Literal["default", "webproxy"] = Field(
+        default="default",
+        exclude_if=lambda value: value == "default",
+    )
 
 
 class NginxArtifactPayload(CoreModel):
@@ -358,11 +363,15 @@ class NginxArtifactPayload(CoreModel):
     fallback_strip_port: int = 0
     # Self-steal: unknown SNIs reach this loopback nginx TLS server instead of an outside site.
     fallback_port: int = Field(default=0, ge=0, le=65535, exclude_if=lambda port: not port)
+    # Loopback stock-404 decoy upstream used by a `webproxy` server block.
+    decoy_port: int = Field(default=0, ge=0, le=65535, exclude_if=lambda port: not port)
 
     @model_validator(mode="after")
     def validate_fallback(self) -> NginxArtifactPayload:
         if self.fallback_port and (self.layer != "stream" or self.fallback_server_name):
             raise ValueError("A stream falls back to one camouflage: an outside site or a local server.")
+        if self.decoy_port and self.layer != "http":
+            raise ValueError("A decoy loopback upstream applies only to an HTTP server artifact.")
         return self
 
 
@@ -375,6 +384,20 @@ class RealmHopPayload(CoreModel):
     target_server_ref: str
     target_port: int
     advertised: bool
+
+
+class WebProxyRuntimePayload(CoreModel):
+    """Pinned `telemt` WEB proxy binary and state directory on an exit server."""
+
+    kind: Literal["web_proxy_runtime"] = "web_proxy_runtime"
+    exit_ref: str
+    server_ref: str
+    hostname: str
+    base_path: str
+    listen_port: int = Field(ge=1, le=65535)
+    decoy_port: int = Field(ge=1, le=65535)
+    carrier: str = "https"
+    secret_mode: str = "dd"
 
 
 class FirewallRulePayload(CoreModel):
@@ -470,6 +493,7 @@ class NodeWorkloadPayload(CoreModel):
     agent_ref: str
     profile: ConfigProfilePayload
     access_profiles: AccessProfileMap = Field(default_factory=dict, exclude_if=lambda value: not value)
+    web_proxy: TelegramWebProxySpec | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClientEndpointPayload(CoreModel):
@@ -518,6 +542,10 @@ class ServiceSettingsPayload(OwnerContactSettings, ResponseRuleSettings):
     client_routing: ClientRoutingPolicy = Field(
         default=DEFAULT_CLIENT_ROUTING, exclude_if=lambda value: value == DEFAULT_CLIENT_ROUTING
     )
+    telegram_web_proxies: list[TelegramWebProxySpec] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+    )
 
 
 ResourcePayload: TypeAlias = Annotated[
@@ -536,6 +564,7 @@ ResourcePayload: TypeAlias = Annotated[
     | SubscriptionSettingsPayload
     | NginxArtifactPayload
     | RealmHopPayload
+    | WebProxyRuntimePayload
     | FirewallRulePayload
     | CertificatePayload
     | RoutingGatewayPayload

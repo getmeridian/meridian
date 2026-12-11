@@ -21,6 +21,7 @@ from meridian.compiler.models import (
     RealmHopPayload,
     ResourcePayload,
     ResourcePlan,
+    WebProxyRuntimePayload,
 )
 from meridian.core.errors import LocalStateError, MeridianError
 from meridian.core.inputs import is_ip, validate_hostname_value
@@ -96,6 +97,7 @@ class DeploymentVerificationContext:
     endpoint_addresses: tuple[str, ...] = ()
     panel_secret_path: str = ""
     connection_page_path: str = ""
+    web_proxy_base_paths: dict[str, str] = field(default_factory=dict)
     expected_egress_ip: str = ""
 
     def __post_init__(self) -> None:
@@ -401,6 +403,7 @@ def _v4_context(
     public_tls_ports: set[int] = set()
     public_udp_ports: set[int] = set()
     https_routes: set[VerificationHttpsRoute] = set()
+    web_proxy_base_paths: dict[str, str] = {}
     endpoint_addresses: set[str] = {target_ip}
     protocols: set[ProtocolKind] = set()
 
@@ -432,6 +435,24 @@ def _v4_context(
                 public_tls_ports.add(payload.listen_port)
             else:
                 internal_ports[f"realm/{payload.chain_ref}/hop/{payload.hop_index}"] = payload.listen_port
+            continue
+        if isinstance(payload, WebProxyRuntimePayload) and payload.server_ref in matching_refs:
+            internal_ports[f"webproxy/backend/{logical_id}"] = payload.listen_port
+            internal_ports[f"webproxy/decoy/{logical_id}"] = payload.decoy_port
+            public_tcp_ports.add(443)
+            public_tls_ports.add(443)
+            https_routes.add(
+                VerificationHttpsRoute(
+                    kind="managed",
+                    port=443,
+                    tls_sni=payload.hostname,
+                    host_header=payload.hostname,
+                )
+            )
+            domains.add(payload.hostname)
+            domain_ports[payload.hostname] = 443
+            endpoint_addresses.add(payload.hostname)
+            web_proxy_base_paths[payload.hostname] = payload.base_path
             continue
         if not isinstance(payload, HostPayload | ClientEndpointPayload):
             continue
@@ -521,6 +542,7 @@ def _v4_context(
         endpoint_addresses=tuple(sorted(endpoint_addresses)),
         panel_secret_path=cluster.panel.secret_path if intent.control.server_ref in matching_refs else "",
         connection_page_path=cluster.panel.sub_path if intent.control.server_ref in matching_refs else "",
+        web_proxy_base_paths=dict(sorted(web_proxy_base_paths.items())),
         expected_egress_ip=expected_egress_ip,
     )
 

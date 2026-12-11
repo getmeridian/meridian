@@ -8,7 +8,8 @@
   M.connectionDisclosure = function (share) {
     var entries = share.connections || [];
     var formats = share.formats || [];
-    if (!entries.length && !formats.length) return null;
+    var telegramProxies = share.telegram_proxies || [];
+    if (!entries.length && !formats.length && !telegramProxies.length) return null;
     return h("details", { class: "individual-connections" },
       h("summary", { text: M.t("person.connections") }),
       h("div", { class: "stack-sm" }, entries.map(function (entry) {
@@ -30,7 +31,25 @@
                       title: share.profile_title || (M.state.fleet && M.state.fleet.profile_title) || "Meridian" })];
                 });
               } }, M.t("person.show_qr"))));
-      }), formats.length ? [h("h3", { text: M.t("person.connection_formats") }),
+      }), telegramProxies.length ? [h("h3", { text: M.t("person.telegram_web_proxies") }),
+        telegramProxies.map(function (proxy) {
+          return h("section", { class: "connection-entry stack-sm" },
+            h("h4", { class: "connection-remark", dir: "auto", text: proxy.label }),
+            h("code", { class: "link-text", dir: "ltr", text: proxy.web_url }),
+            h("div", { class: "row-actions" },
+              h("a", { class: "btn btn-soft btn-sm", href: proxy.tg_url }, M.icon("link"), M.t("person.open_telegram_proxy")),
+              h("button", { class: "btn btn-ghost btn-sm", type: "button",
+                onclick: function () { M.copy(proxy.web_url); } }, M.icon("copy"), M.t("person.copy_link")),
+              proxy.qr_svg ? h("button", { class: "btn btn-ghost btn-sm", type: "button",
+                onclick: function () {
+                  M.dialog(M.t("person.connection_qr", { name: proxy.label }), function () {
+                    return [h("img", { class: "qr connection-qr", src: proxy.qr_svg,
+                      width: "280", height: "280", alt: M.t("person.qr_alt") }),
+                      M.qrExportActions(proxy.qr_svg, { name: M.displayName(share.username), username: share.username,
+                        title: share.profile_title || (M.state.fleet && M.state.fleet.profile_title) || "Meridian" })];
+                  });
+                } }, M.t("person.show_qr")) : null));
+        })] : null, formats.length ? [h("h3", { text: M.t("person.connection_formats") }),
         formats.map(function (format) {
           if (!M.has(FORMATS, format.format)) return null;
           return h("div", { class: "stack-sm" },

@@ -27,6 +27,7 @@ from meridian.diagnostics.external import (
     check_websocket_upgrade,
 )
 from meridian.diagnostics.surface import check_no_public_surface, check_udp_surface
+from meridian.diagnostics.web_proxy import check_web_proxy_base_path
 from meridian.verification import DeploymentVerificationContext, VerificationHttpsRoute
 
 
@@ -162,6 +163,21 @@ def run_probe_checks(
                         context.panel_secret_path,
                         server_name=tls_sni,
                         host_header=host_header,
+                        port=route.port,
+                        timeout=timeout,
+                    ),
+                )
+            web_proxy_host = (host_header or tls_sni).lower()
+            web_proxy_base_path = context.web_proxy_base_paths.get(web_proxy_host, "")
+            if web_proxy_base_path:
+                schedule(
+                    route,
+                    partial(
+                        check_web_proxy_base_path,
+                        ip,
+                        web_proxy_host,
+                        web_proxy_base_path,
+                        server_name=tls_sni,
                         port=route.port,
                         timeout=timeout,
                     ),

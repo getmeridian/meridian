@@ -255,6 +255,8 @@
   "person.share": "Поделиться",
   "person.connections": "Отдельные подключения",
   "person.connection_formats": "Прямые ссылки на форматы подписки",
+  "person.telegram_web_proxies": "WEB-прокси Telegram",
+  "person.open_telegram_proxy": "Открыть в Telegram",
   "person.copy_connection": "Скопировать {name}",
   "person.show_qr": "Показать QR-код",
   "person.connection_qr": "QR-код · {name}",

@@ -65,6 +65,7 @@ from meridian.compiler.routing import (
     exit_override_routes,
 )
 from meridian.compiler.self_steal import SelfStealDecoy, add_decoy_server, decoy_http_id, plan_self_steal
+from meridian.compiler.web_proxy import compile_exit_web_proxy
 from meridian.core.defaults import CONTROL_TLS_PORT
 from meridian.core.inputs import is_ip
 from meridian.core.topology import ExitIntent, ProtocolPathIntent, SetupIntent, path_fingerprints
@@ -599,6 +600,16 @@ def _compile_exit_endpoints(
 
     if decoy is not None and decoy.http_id not in builder.resources:
         stream_dependencies[decoy.stream_key].add(add_decoy_server(builder, decoy, runtime_id=runtime_id))
+
+    compile_exit_web_proxy(
+        builder=builder,
+        ports=ports,
+        exit_=exit_,
+        runtime_id=runtime_id,
+        stream_routes=stream_routes,
+        stream_dependencies=stream_dependencies,
+        stream_targets=stream_targets,
+    )
 
     for path in sorted(exit_.paths, key=lambda item: item.id):
         inbound_id = inbound_by_path[(exit_.id, path.id)]

@@ -16,6 +16,7 @@ from meridian.compiler.models import ConfigProfilePayload
 from meridian.config import XRAY_ARCHIVE_BYTES, XRAY_ASSET_MAP, XRAY_GITHUB_URL, XRAY_SHA256, XRAY_VERSION
 from meridian.control.models import ManagedInbound, NodeSpec, users_resource_id
 from meridian.core.access_profiles import AccessProfileMap
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
 from meridian.host_runtime import AGENT_LIB_DIR, CORE_BINARY, CORE_CONFIG, CORE_UNIT
 from meridian.reconciler.resources import ResourceReconcileError
 from meridian.xray_workload import ServiceRouteCredential, bridge_client_uuid, render_workload_config
@@ -55,6 +56,7 @@ def build_node_spec(
     *,
     arch: str,
     access_profiles: AccessProfileMap | None = None,
+    web_proxy: TelegramWebProxySpec | None = None,
 ) -> NodeSpec:
     """Return the agent resources for one workload on an `arch` machine; a gateway passes its edges' credentials."""
     asset = XRAY_LINUX_ASSETS.get(arch)
@@ -107,7 +109,12 @@ def build_node_spec(
         }
     )
     return NodeSpec.model_validate(
-        {"resources": resources, "managed_inbounds": inbounds, "access_profiles": access_profiles or {}}
+        {
+            "resources": resources,
+            "managed_inbounds": inbounds,
+            "access_profiles": access_profiles or {},
+            **({"web_proxy": web_proxy} if web_proxy is not None else {}),
+        }
     )
 
 

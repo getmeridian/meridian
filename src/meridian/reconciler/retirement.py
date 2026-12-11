@@ -26,6 +26,7 @@ RETIREMENT_ORDER: tuple[str, ...] = (
     "agent_runtime",
     "realm_hop",
     "nginx_artifact",
+    "web_proxy_runtime",
     "firewall_rule",
     "certificate",
     "server_baseline",
@@ -44,7 +45,7 @@ FORGET_ONLY: Mapping[str, str] = {
 # is retired on the server its binding recorded. Service-side kinds keep their
 # identity across the move and are updated in place instead.
 SERVER_PLACED: frozenset[str] = frozenset(
-    {"agent_runtime", "realm_hop", "nginx_artifact", "firewall_rule", "certificate"}
+    {"agent_runtime", "realm_hop", "web_proxy_runtime", "nginx_artifact", "firewall_rule", "certificate"}
 )
 
 

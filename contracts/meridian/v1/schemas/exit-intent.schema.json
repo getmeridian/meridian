@@ -164,6 +164,49 @@
       ],
       "title": "ProtocolPathIntent",
       "type": "object"
+    },
+    "TelegramWebProxyIntent": {
+      "additionalProperties": false,
+      "description": "Optional Telegram WEB proxy (`telemt` WEB mode) attached to an exit server.",
+      "properties": {
+        "base_path": {
+          "title": "Base Path",
+          "type": "string"
+        },
+        "carrier": {
+          "default": "https",
+          "enum": [
+            "https",
+            "https-lanes",
+            "websocket",
+            "websocket-lanes"
+          ],
+          "title": "Carrier",
+          "type": "string"
+        },
+        "hostname": {
+          "maxLength": 253,
+          "minLength": 1,
+          "pattern": "^(?=.{1,253}\\.?$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.?$",
+          "title": "Hostname",
+          "type": "string"
+        },
+        "secret_mode": {
+          "default": "dd",
+          "enum": [
+            "plain",
+            "dd"
+          ],
+          "title": "Secret Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hostname",
+        "base_path"
+      ],
+      "title": "TelegramWebProxyIntent",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -209,6 +252,17 @@
       "pattern": "^[^\\r\\n\\t]+$",
       "title": "Server Ref",
       "type": "string"
+    },
+    "telegram_web_proxy": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TelegramWebProxyIntent"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "warp": {
       "default": false,

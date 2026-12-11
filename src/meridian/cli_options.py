@@ -48,6 +48,16 @@ SELF_STEAL_HELP = (
     "its certificate and answers probes itself. Point a DNS-only A record at the server first"
 )
 SelfSteal = Annotated[bool, typer.Option("--self-steal", help=SELF_STEAL_HELP)]
+TELEGRAM_PROXY_DOMAIN_HELP = "Dedicated domain pointed at this server for a Telegram WEB proxy (telemt WEB mode)"
+TELEGRAM_PROXY_CARRIER_HELP = "Telegram WEB proxy carrier: https (default), https-lanes, websocket, or websocket-lanes"
+TelegramProxyDomain = Annotated[str, typer.Option("--telegram-proxy-domain", help=TELEGRAM_PROXY_DOMAIN_HELP)]
+TelegramProxyCarrier = Annotated[str, typer.Option("--telegram-proxy-carrier", help=TELEGRAM_PROXY_CARRIER_HELP)]
+DeployTelegramProxyDomain = Annotated[
+    str, typer.Option("--telegram-proxy-domain", help=TELEGRAM_PROXY_DOMAIN_HELP, rich_help_panel="Methods")
+]
+DeployTelegramProxyCarrier = Annotated[
+    str, typer.Option("--telegram-proxy-carrier", help=TELEGRAM_PROXY_CARRIER_HELP, rich_help_panel="Methods")
+]
 # Strings so bad values reach `core.client_limits` and keep the JSON error envelope.
 TrafficLimit = Annotated[
     str | None,

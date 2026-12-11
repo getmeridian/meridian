@@ -497,6 +497,11 @@ class ClusterConfig:
         ]
         if self.topology_intent is not None:
             values.extend(path.path for exit_ in self.topology_intent.exits for path in exit_.paths)
+            values.extend(
+                exit_.telegram_web_proxy.base_path
+                for exit_ in self.topology_intent.exits
+                if exit_.telegram_web_proxy is not None
+            )
         return tuple(dict.fromkeys(value for value in values if value))
 
 

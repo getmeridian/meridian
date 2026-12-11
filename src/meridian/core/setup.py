@@ -19,6 +19,7 @@ from meridian.core.models import CoreModel
 from meridian.core.people_creation import UserCreate
 from meridian.core.people_seeds import PeopleSeeds
 from meridian.core.server_allowances import ServerMetadata
+from meridian.core.telegram_web_proxy import TelegramWebProxyIntent
 from meridian.core.topology import (
     AccessIntent,
     ControlPlaneIntent,
@@ -57,6 +58,10 @@ class SetupExitRole(CoreModel):
     warp: bool = False
     geo_block: bool = False
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
+    telegram_web_proxy: TelegramWebProxyIntent | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+    )
 
 
 class SetupRelayRole(CoreModel):
@@ -206,6 +211,7 @@ class SetupDraft(CoreModel):
                     warp=exit_.warp,
                     geo_block=exit_.geo_block,
                     egress_overrides=exit_.egress_overrides,
+                    telegram_web_proxy=exit_.telegram_web_proxy,
                 )
                 for exit_ in intent.exits
             ],
@@ -341,6 +347,7 @@ class SetupDraft(CoreModel):
                 warp=exit_.warp,
                 geo_block=exit_.geo_block,
                 egress_overrides=exit_.egress_overrides,
+                telegram_web_proxy=exit_.telegram_web_proxy,
             )
             for exit_ in self.roles.exits
         ]

@@ -46,7 +46,12 @@ def run(
             hint="See which servers run what: meridian fleet status",
             hint_type="user",
         )
-    sources = log_sources(roles, relay_units=_relay_units(intent, entry.id) if "relay" in roles else ())
+    has_web_proxy = any(exit_.server_ref == entry.id and exit_.telegram_web_proxy is not None for exit_ in intent.exits)
+    sources = log_sources(
+        roles,
+        relay_units=_relay_units(intent, entry.id) if "relay" in roles else (),
+        web_proxy=has_web_proxy,
+    )
     if components:
         held = sorted({source.component for source in sources})
         sources = [source for source in sources if source.component in components]

@@ -93,6 +93,9 @@ def share_view(service: ControlService, username: str) -> ShareView:
             for connection in connection_view.connections
         ],
         formats=connection_view.formats,
+        telegram_proxies=[
+            proxy.model_copy(update={"qr_svg": qr_data_uri(proxy.tg_url)}) for proxy in connection_view.telegram_proxies
+        ],
         flow_blocks=service.user_flow_blocks(username),
     )
 
