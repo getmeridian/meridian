@@ -303,6 +303,11 @@ def connection_credential_paths(view: ClientConnections | None) -> frozenset[str
             for field in ("uri", "qr_svg")
         }
         | {f"data.connections.formats.{index}.url" for index in range(len(view.formats))}
+        | {
+            f"data.connections.telegram_proxies.{index}.{field}"
+            for index in range(len(view.telegram_proxies))
+            for field in ("tg_url", "web_url", "qr_svg")
+        }
     )
 
 

@@ -12,6 +12,7 @@ _STAGES = (
     "00-bootstrap.sh",
     "05-single-deploy.sh",
     "07-panel-domain.sh",
+    "08-telegram-web-proxy.sh",
     "10-deploy.sh",
     "20-subscriptions.sh",
     "25-golden.sh",

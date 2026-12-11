@@ -120,21 +120,21 @@ class TestTelegramWebProxyCryptoAndValidation:
         encoded = encode_web_proxy_link_secret(
             "8561944064fc730cbfa4473562d8ec59",
             base_path="phcf2vfe7zgbrslg",
-            secret_mode="plain",
+            padding_mode="plain",
         )
         assert encoded == "cIVhlEBk_HMMv6RHNWLY7Fk"
 
     def test_0x70_dd_secret_encoding_and_links(self) -> None:
         secret = "000102030405060708090a0b0c0d0e0f"
-        tg_url, web_url = telegram_web_proxy_links("TG.Example.COM", "abc/def_1", secret, secret_mode="dd")
+        tg_url, web_url = telegram_web_proxy_links("TG.Example.COM", "abc/def_1", secret, padding_mode="dd")
         expected_secret = base64.urlsafe_b64encode(bytes([0x70, 0xDD]) + bytes.fromhex(secret)).rstrip(b"=").decode()
         assert tg_url == f"tg://webproxy?server=tg.example.com%2Fabc%2Fdef_1&secret={expected_secret}"
         assert web_url == f"https://t.me/webproxy?server=tg.example.com%2Fabc%2Fdef_1&secret={expected_secret}"
 
     def test_root_links_keep_hex_secret(self) -> None:
         secret = "000102030405060708090a0b0c0d0e0f"
-        tg_dd, _ = telegram_web_proxy_links("tg.example.com", "", secret, secret_mode="dd")
-        tg_plain, _ = telegram_web_proxy_links("tg.example.com", "", secret, secret_mode="plain")
+        tg_dd, _ = telegram_web_proxy_links("tg.example.com", "", secret, padding_mode="dd")
+        tg_plain, _ = telegram_web_proxy_links("tg.example.com", "", secret, padding_mode="plain")
         assert tg_dd == f"tg://webproxy?server=tg.example.com&secret=dd{secret}"
         assert tg_plain == f"tg://webproxy?server=tg.example.com&secret={secret}"
 
@@ -372,6 +372,10 @@ class TestControlServiceLiveSyncAndConnectionPages:
 
         empty_toml = render_telemt_toml(spec.web_proxy, [])
         parsed_empty = tomllib.loads(empty_toml)
+        assert parsed_empty["general"]["use_middle_proxy"] is False
+        assert parsed_empty["general"]["middle_proxy_nat_probe"] is False
+        assert parsed_empty["censorship"] == {"mask": False, "tls_emulation": False}
+        assert parsed_empty["network"] == {"stun_use": False, "http_ip_detect_urls": []}
         assert parsed_empty["web"]["enabled"] is False
         assert parsed_empty["web"]["limits"]["max_profiles"] >= 512
         assert parsed_empty["web"]["vhosts"][0]["decoy"] == {
@@ -546,3 +550,120 @@ class TestCliIntentHelpersAndActiveProbing:
         codes = {f.code for f in bad_check.findings}
         assert "WEB_PROXY_REDIRECT_LEAK" in codes
         assert "WEB_PROXY_DECOY_DIFFERENTIAL" in codes
+
+    def test_revision_draft_accepts_telegram_web_proxy_without_secret_path_rejection(self) -> None:
+        from meridian.service_fence import RevisionDraft
+
+        intent = _make_intent(
+            web_proxy=TelegramWebProxyIntent(hostname="tg.example.com", base_path="slug99", padding_mode="plain")
+        )
+        plan = compile_topology(intent)
+        draft = RevisionDraft.from_intent(intent, plan_hash=plan.plan_hash, review_hash=plan.plan_hash)
+        assert draft.intent["exits"][0]["telegram_web_proxy"]["hostname"] == "tg.example.com"
+        assert draft.intent["exits"][0]["telegram_web_proxy"]["padding_mode"] == "plain"
+
+    def test_editor_deploy_and_fleet_document_round_trip_without_leaking_base_path(self, tmp_path: Path) -> None:
+        from meridian.core.fleet_document import intent_changes
+        from meridian.core.validation import CoreInputError
+        from meridian.setup.editor import remove_exit_telegram_web_proxy, set_exit_telegram_web_proxy
+        from meridian.setup.fleet_document import (
+            dump_fleet_document,
+            fleet_document,
+            intent_from_document,
+            parse_fleet_document,
+        )
+
+        base = _make_intent()
+        added = set_exit_telegram_web_proxy(base, "main", "tg.example.com", carrier="https")
+        assert added.exits[0].telegram_web_proxy is not None
+        first_slug = added.exits[0].telegram_web_proxy.base_path
+
+        # Changing carrier on same hostname preserves base_path.
+        updated = set_exit_telegram_web_proxy(added, "main", "tg.example.com", carrier="websocket")
+        assert updated.exits[0].telegram_web_proxy is not None
+        assert updated.exits[0].telegram_web_proxy.base_path == first_slug
+        assert updated.exits[0].telegram_web_proxy.carrier == "websocket"
+
+        # Changing hostname rotates base_path.
+        moved = set_exit_telegram_web_proxy(updated, "main", "tg2.example.com", carrier="https")
+        assert moved.exits[0].telegram_web_proxy is not None
+        assert moved.exits[0].telegram_web_proxy.base_path != first_slug
+
+        # Fleet document strips base_path on export and carries it back on import.
+        registry = ServerRegistry(tmp_path / "servers.json")
+        registry.add(ServerEntry(id="srv-1", host="198.51.100.10", name="main"))
+        doc = fleet_document(updated, registry)
+        exported_proxy = doc["exits"][0]["telegram_web_proxy"]
+        assert exported_proxy == {"hostname": "tg.example.com", "carrier": "websocket"}
+        assert "base_path" not in exported_proxy
+
+        parsed = parse_fleet_document(dump_fleet_document(doc))
+        reimported = intent_from_document(parsed, updated, registry)
+        assert reimported.exits[0].telegram_web_proxy is not None
+        assert reimported.exits[0].telegram_web_proxy.base_path == first_slug
+
+        # Explicitly supplying base_path in a fleet file is rejected.
+        doc_with_slug = {
+            **parsed,
+            "exits": [{**parsed["exits"][0], "telegram_web_proxy": {**exported_proxy, "base_path": "leaked"}}],
+        }
+        with pytest.raises(CoreInputError, match="base_path"):
+            intent_from_document(doc_with_slug, updated, registry)
+
+        # Intent changes format clean field diffs.
+        diff = intent_changes(added, updated)
+        assert any(
+            c.field == "telegram_web_proxy.carrier" and c.before == "https" and c.after == "websocket" for c in diff
+        )
+
+        # Removal via editor and deploy --no-telegram-proxy both clear the proxy cleanly.
+        removed = remove_exit_telegram_web_proxy(updated, "main")
+        assert removed.exits[0].telegram_web_proxy is None
+        removed_deploy = single_server_intent(
+            updated, server_ref="srv-1", address="198.51.100.10", no_telegram_proxy=True
+        )
+        assert removed_deploy.exits[0].telegram_web_proxy is None
+
+    def test_fleet_view_and_person_access_surface_telegram_web_proxy_secret_free(self, tmp_path: Path) -> None:
+        from meridian.control.models import NodeSpec, ServiceSettings, UserCreate
+        from meridian.control.service import ControlService
+        from meridian.control.ui_views import fleet_view
+        from meridian.core.telegram_web_proxy import TelegramWebProxySpec
+
+        service = ControlService(
+            tmp_path / "control.sqlite",
+            fleet_id="11111111-1111-4111-8111-111111111111",
+            version="4.0.0",
+        )
+        spec = TelegramWebProxySpec(
+            exit_ref="main",
+            hostname="tg.example.com",
+            base_path="hidden99",
+            public_addr="198.51.100.10:443",
+            listen_port=19000,
+            decoy_port=19500,
+            carrier="https",
+            region="DE",
+            inbound_refs=["main:vless"],
+        )
+        service.put_node_spec("main", NodeSpec(resources=[], web_proxy=spec))
+        service.put_settings(
+            ServiceSettings(
+                profile_title="Test",
+                public_url="https://panel.example.com",
+                telegram_web_proxies=[spec],
+            )
+        )
+        alice = service.create_user(UserCreate(username="alice"))
+        fleet = fleet_view(service)
+        assert len(fleet.servers) == 1
+        assert fleet.servers[0].web_proxy is not None
+        assert fleet.servers[0].web_proxy.hostname == "tg.example.com"
+        assert fleet.servers[0].web_proxy.carrier == "https"
+        assert "hidden99" not in fleet.model_dump_json()
+
+        access = service.access.person(alice.username)
+        assert len(access.telegram_proxies) == 1
+        assert access.telegram_proxies[0].hostname == "tg.example.com"
+        assert access.telegram_proxies[0].granted_by == ["default"]
+        assert access.telegram_proxies[0].available is True

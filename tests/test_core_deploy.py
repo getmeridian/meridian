@@ -27,6 +27,7 @@ def test_deploy_workflow_describes_wizard_inputs() -> None:
         "client_name",
         "warp",
         "geo_block",
+        "telegram_proxy_domain",
         "confirm",
     ]
     color_field = next(field for field in workflow.fields if field.id == "color")

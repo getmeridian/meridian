@@ -69,7 +69,7 @@ def compile_exit_web_proxy(
             listen_port=listen_port,
             decoy_port=decoy_port,
             carrier=web_proxy.carrier,
-            secret_mode=web_proxy.secret_mode,
+            padding_mode=web_proxy.padding_mode,
         ),
         postconditions=[ResourcePostcondition(kind="exists", target_ref=binary_id)],
     )

@@ -1142,5 +1142,11 @@
   "tip.person_routing": "选择此人的应用让哪些网站走 VPN。除非此人有特殊需要，否则保持默认即可。",
   "tip.profiles": "访问配置决定此人可使用哪些服务器和连接。大多数情况下只需内置的 default，它授予全部访问。",
   "tip.flow_block": "切断某人的访问后，已连接的应用可能还会保持连接一段时间。这里显示每台服务器是否已开始拒绝此人的新连接。",
-  "action.undo": "撤销"
+  "action.undo": "撤销",
+  "servers.telegram_proxy": "Telegram WEB 代理",
+  "settings.telegram_proxy": "Telegram WEB 代理",
+  "settings.telegram_proxy_none": "未启用",
+  "settings.telegram_proxy_hint": "通过 CLI 为各出口启用、更新或移除：",
+  "tip.telegram_proxy": "可选的内置 Telegram WEB 代理（telemt WEB 模式），部署在独立域名和随机 base_path 上。活跃用户会在连接页面获得实时同步的链接。",
+  "profiles.telegram_proxy_entry": "Telegram WEB 代理（{hostname}，{carrier}）"
 }

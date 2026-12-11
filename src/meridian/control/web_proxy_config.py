@@ -28,8 +28,8 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
     the loopback stock-404 decoy upstream without exposing a 502 differential.
     """
     ordered = sorted(users, key=lambda item: item.user_id)
-    classic = "true" if spec.secret_mode == "plain" else "false"
-    secure = "true" if spec.secret_mode == "dd" else "false"
+    classic = "true" if spec.padding_mode == "plain" else "false"
+    secure = "true" if spec.padding_mode == "dd" else "false"
     max_profiles = max(_MIN_MAX_PROFILES, len(ordered))
     enabled = "true" if ordered else "false"
 
@@ -38,6 +38,8 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
         "[general]",
         f"data_path = {_toml_str(WEB_PROXY_STATE_DIR)}",
         "config_strict = true",
+        "use_middle_proxy = false",
+        "middle_proxy_nat_probe = false",
         "",
         "[general.modes]",
         f"classic = {classic}",
@@ -46,6 +48,14 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
         "",
         "[general.links]",
         "show = []",
+        "",
+        "[censorship]",
+        "mask = false",
+        "tls_emulation = false",
+        "",
+        "[network]",
+        "stun_use = false",
+        "http_ip_detect_urls = []",
         "",
         "[server.api]",
         "enabled = false",
@@ -93,7 +103,7 @@ def render_telemt_toml(spec: TelegramWebProxySpec, users: list[UserRecord]) -> s
                 "",
                 "[[web.vhosts.profiles]]",
                 f"user = {_toml_str(user.user_id)}",
-                f"secret_mode = {_toml_str(spec.secret_mode)}",
+                f"secret_mode = {_toml_str(spec.padding_mode)}",
             ]
         )
 

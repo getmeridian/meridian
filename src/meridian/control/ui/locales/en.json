@@ -1142,5 +1142,11 @@
   "tip.person_routing": "Choose which websites this person's apps send through the VPN. Leave it on the default unless this person needs something different.",
   "tip.profiles": "Profiles decide which servers and connections this person gets. Most fleets need only the built-in default, which grants everything.",
   "tip.flow_block": "After you cut someone off, apps that were already connected can keep a connection open for a while. Each server here shows whether it has started refusing that person's new connections.",
-  "action.undo": "Undo"
+  "action.undo": "Undo",
+  "servers.telegram_proxy": "Telegram WEB proxy",
+  "settings.telegram_proxy": "Telegram WEB proxy",
+  "settings.telegram_proxy_none": "Not enabled",
+  "settings.telegram_proxy_hint": "Enable, update, or remove per exit from the CLI:",
+  "tip.telegram_proxy": "Optional built-in Telegram WEB proxy (telemt WEB mode) on a dedicated domain and secret base_path. Active people receive live-synced links on their connection pages.",
+  "profiles.telegram_proxy_entry": "Telegram WEB proxy ({hostname}, {carrier})"
 }

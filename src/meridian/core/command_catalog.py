@@ -305,6 +305,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
         stability="stable",
     ),
     "node.sni": None,
+    "node.telegram-proxy": None,
     "node.remove": None,
     "relay.add": None,
     "relay.list": CommandOutput(

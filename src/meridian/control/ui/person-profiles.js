@@ -80,11 +80,17 @@
       var mine = ++version;
       M.api("GET", "api/users/" + encodeURIComponent(username) + "/access", undefined, { passive: true }).then(function (access) {
         if (!card.isConnected || mine !== version) return;
-        M.mount(effective, access.connections.length ? access.connections.map(function (connection) {
+        var items = access.connections.map(function (connection) {
           return h("div", { class: "stack-sm" }, h("bdi", { text: connection.remark }),
             h("p", { class: "muted small", text: M.t("profiles.granted_by", { profiles: connection.granted_by.join(", ") }) }),
             connection.available ? null : h("p", { class: "hint", text: M.t("profiles.unavailable") }));
-        }) : h("p", { class: "muted small", text: M.t("profiles.no_connections") }));
+        }).concat((access.telegram_proxies || []).map(function (proxy) {
+          return h("div", { class: "stack-sm", "data-effective-telegram-proxy": "" },
+            h("bdi", { text: M.t("profiles.telegram_proxy_entry", { hostname: proxy.hostname, carrier: proxy.carrier }) }),
+            h("p", { class: "muted small", text: M.t("profiles.granted_by", { profiles: proxy.granted_by.join(", ") }) }),
+            proxy.available ? null : h("p", { class: "hint", text: M.t("profiles.unavailable") }));
+        }));
+        M.mount(effective, items.length ? items : h("p", { class: "muted small", text: M.t("profiles.no_connections") }));
       }, function (failure) { if (card.isConnected && mine === version) error.textContent = M.errorText(failure); });
     }
     choices.ready.then(function () { ready = true; save.disabled = false; M.trackForm(form); refresh(user); }, function () {});

@@ -60,6 +60,7 @@ _TWO_SERVER_JOURNEY: list[tuple[str, str]] = [
     ("Name of this VPN", ""),
     ("Camouflage site", ""),
     ("Domain pointed at", ""),
+    ("Dedicated domain for Telegram WEB proxy", ""),
     ("Names of the people", ""),
 ]
 
@@ -311,6 +312,7 @@ def test_first_server_added_as_local_is_selected_and_becomes_control_and_exit(tm
             ("Name of this VPN", ""),
             ("Camouflage site", ""),
             ("Domain pointed at", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", "alice, laptop"),
             ("Set this up now?", ""),
         ]
@@ -344,6 +346,7 @@ def test_relay_forwards_to_the_only_exit_without_asking(tmp_path) -> None:
             ("Name of this VPN", ""),
             ("Camouflage site", ""),
             ("Domain pointed at", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", ""),
             ("Set this up now?", "save"),
         ]
@@ -385,6 +388,7 @@ def test_gateway_rules_pick_an_exit_direct_or_block_and_review_shows_them(
             ("Name of this VPN", ""),
             ("Camouflage site", ""),
             ("Domain pointed at", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Where should traffic go by default?", ""),
             ("Add a rule", "yes"),
             ("Match traffic by", "domain"),
@@ -437,6 +441,7 @@ def test_domain_adds_cdn_websocket_and_every_path_gets_a_random_path(tmp_path) -
         [
             *_TWO_SERVER_JOURNEY[:10],
             ("Domain pointed at 198.51.100.20", "vpn.example.org"),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", "save"),
         ]
     )
@@ -458,6 +463,7 @@ def test_without_a_domain_every_invisible_method_uses_the_server_ip(tmp_path) ->
         [
             *_TWO_SERVER_JOURNEY[:10],
             ("Domain pointed at 198.51.100.20", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", "save"),
         ]
     )
@@ -545,7 +551,7 @@ def test_a_finished_setup_offers_the_recovery_key_like_deploy(tmp_home, monkeypa
 def test_camouflage_default_prefers_the_exit_network_then_what_it_reaches(tmp_path, sites, expected) -> None:
     store, shelf, service = _services(tmp_path)
     probed: list[str] = []
-    io = _ScriptedIO([*_TWO_SERVER_JOURNEY[:11], ("Names of the people", "save")])
+    io = _ScriptedIO([*_TWO_SERVER_JOURNEY[:12], ("Names of the people", "save")])
     wizard = SetupWizard(
         service=service,
         shelf=shelf,
@@ -624,6 +630,7 @@ def test_terminal_pickers_check_servers_and_offer_probed_and_typed_camouflage_si
             ("Domain for the control panel", ""),
             ("Name of this VPN", ""),
             ("Domain pointed at", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", "save"),
         ],
         [
@@ -672,6 +679,7 @@ def test_own_domain_choice_asks_for_it_and_marks_the_path_self_steal(tmp_path) -
             ("Name of this VPN", ""),
             ("Your domain pointed at", "www.example.org"),
             ("Domain pointed at", ""),
+            ("Dedicated domain for Telegram WEB proxy", ""),
             ("Names of the people", "save"),
         ],
         [
@@ -797,3 +805,44 @@ def test_going_back_to_users_keeps_existing_usernames() -> None:
     again = creation_requests(["Biba", "Ли", "Биба"], previous)
     assert [request.username for request in again] == ["Biba", None, None]
     assert [request.display_name for request in again] == ["Biba", "Ли", "Биба"]
+
+
+def test_wizard_configures_telegram_web_proxy_checks_dns_and_shows_review(tmp_path) -> None:
+    store, shelf, service = _services(tmp_path)
+    io = _ScriptedIO(
+        [
+            *_TWO_SERVER_JOURNEY[:10],
+            ("Domain pointed at 198.51.100.20", "vpn.example.org"),
+            ("Dedicated domain for Telegram WEB proxy", "vpn.example.org"),  # collides with VPN domain -> re-asked
+            ("Dedicated domain for Telegram WEB proxy", "tg.example.org"),
+            ("Names of the people", "alice"),
+            ("Set this up now?", "no"),
+        ]
+    )
+    checked: list[tuple[str, str]] = []
+
+    def check(server_ref: str, hostname: str) -> OwnHostname:
+        checked.append((server_ref, hostname))
+        return OwnHostname("matches", ("198.51.100.20",))
+
+    wizard = SetupWizard(
+        service=service,
+        shelf=shelf,
+        runtime=cast(SetupRuntime, _Runtime()),
+        register_server=lambda *_args: None,
+        io=io,
+        check_own_domain=check,
+    )
+
+    assert wizard.run() == "saved"
+    assert checked == [("srv-exit", "tg.example.org")]
+    assert any("Telegram WEB proxy needs its own domain" in line for line in io.output)
+    assert any("Telegram WEB proxy: tg.example.org (https)" in line for line in io.output)
+
+    draft = store.load()
+    assert draft is not None and draft.paths is not None
+    proxy = draft.paths.exits[0].telegram_web_proxy
+    assert proxy is not None
+    assert proxy.hostname == "tg.example.org"
+    assert proxy.carrier == "https"
+    assert len(proxy.base_path) >= 12

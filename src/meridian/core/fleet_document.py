@@ -19,9 +19,10 @@ from meridian.core.server_allowances import ServerMetadata
 from meridian.core.topology import AccessIntent, ExitIntent, SetupIntent
 
 FLEET_DOCUMENT_SCHEMA: Final = "meridian.fleet/v1"
-# Transport paths are random shared tokens (`ClusterConfig.secret_values()` masks them in
-# logs); the document leaves them out and import carries the saved ones over.
+# Transport paths and WEB proxy base paths are random shared tokens (`ClusterConfig.secret_values()`
+# masks them in logs); the document leaves them out and import carries the saved ones over.
 OMITTED_PATH_FIELDS: Final[frozenset[str]] = frozenset({"path"})
+OMITTED_WEB_PROXY_FIELDS: Final[frozenset[str]] = frozenset({"base_path"})
 ChangeAction = Literal["add", "change", "remove"]
 
 # Top-level intent lists keyed by ID, with the noun a change line uses for one item.
@@ -123,6 +124,15 @@ def document_paths(document: dict[str, Any]) -> list[dict[str, Any]]:
     return [path for exit_ in _mappings(document.get("exits")) for path in _mappings(exit_.get("paths"))]
 
 
+def document_web_proxies(document: dict[str, Any]) -> list[dict[str, Any]]:
+    """The ``telegram_web_proxy`` mappings of every exit in an intent-shaped mapping."""
+    return [
+        proxy
+        for exit_ in _mappings(document.get("exits"))
+        if isinstance((proxy := exit_.get("telegram_web_proxy")), dict)
+    ]
+
+
 def intent_changes(before: SetupIntent, after: SetupIntent) -> list[IntentChange]:
     """What turns ``before`` into ``after``: additions, removals, then field changes, in document order.
 
@@ -182,11 +192,53 @@ def _collection_changes(
 
 
 def _exit_changes(before: ExitIntent, after: ExitIntent) -> list[IntentChange]:
-    changes = _field_changes("exit", after.id, before, after, skip={"paths", "egress_overrides"})
+    changes = _field_changes("exit", after.id, before, after, skip={"paths", "egress_overrides", "telegram_web_proxy"})
+    changes += _web_proxy_changes(after.id, before, after)
     changes += _collection_changes("path", "paths", before.paths, after.paths, parent=after.id)
     changes += _collection_changes(
         "route", "egress_overrides", before.egress_overrides, after.egress_overrides, parent=after.id
     )
+    return changes
+
+
+def _web_proxy_changes(exit_id: str, before: ExitIntent, after: ExitIntent) -> list[IntentChange]:
+    old, new = before.telegram_web_proxy, after.telegram_web_proxy
+    if old is None and new is None:
+        return []
+    if old is None and new is not None:
+        return [
+            _change(
+                name="exit",
+                target=exit_id,
+                field="telegram_web_proxy",
+                before="",
+                after=f"{new.hostname} ({new.carrier})",
+            )
+        ]
+    if old is not None and new is None:
+        return [
+            _change(
+                name="exit",
+                target=exit_id,
+                field="telegram_web_proxy",
+                before=f"{old.hostname} ({old.carrier})",
+                after="",
+            )
+        ]
+    assert old is not None and new is not None
+    changes: list[IntentChange] = []
+    for field in ("hostname", "carrier", "padding_mode"):
+        old_val, new_val = getattr(old, field), getattr(new, field)
+        if old_val != new_val:
+            changes.append(
+                _change(
+                    name="exit",
+                    target=exit_id,
+                    field=f"telegram_web_proxy.{field}",
+                    before=old_val,
+                    after=new_val,
+                )
+            )
     return changes
 
 
@@ -246,6 +298,9 @@ def _without_paths(intent: SetupIntent) -> dict[str, Any]:
     for path in document_paths(data):
         for field in OMITTED_PATH_FIELDS:
             path.pop(field, None)
+    for web_proxy in document_web_proxies(data):
+        for field in OMITTED_WEB_PROXY_FIELDS:
+            web_proxy.pop(field, None)
     return data
 
 

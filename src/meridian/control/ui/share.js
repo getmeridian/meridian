@@ -6,7 +6,9 @@
   M.shareCard = function (share, username) {
     if (!share.subscription_url) {
       return h("div", { class: "stack" },
-        h("p", { class: "muted", text: M.t("person.no_public_url") }), M.connectionDisclosure(share));
+        h("p", { class: "muted", text: M.t("person.no_public_url") }),
+        M.telegramProxySection(share),
+        M.connectionDisclosure(share));
     }
     return h("div", { class: "stack" },
       h("p", { class: "muted small", text: M.t("person.share_text") }),
@@ -28,7 +30,9 @@
                 M.icon("link"), M.t("person.open_page")),
               h("button", { class: "btn btn-ghost btn-sm", type: "button",
                 onclick: function () { M.copy(share.page_url); } }, M.icon("copy"), M.t("person.copy_page"))),
-          ] : h("p", { class: "muted small", text: M.t("person.no_page") }))), M.connectionDisclosure(share));
+          ] : h("p", { class: "muted small", text: M.t("person.no_page") }))),
+      M.telegramProxySection(share),
+      M.connectionDisclosure(share));
   };
 
   M.openShare = function (username) {

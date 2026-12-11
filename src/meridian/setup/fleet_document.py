@@ -19,10 +19,13 @@ from pydantic import ValidationError
 from meridian.core.fleet_document import (
     FLEET_DOCUMENT_SCHEMA,
     OMITTED_PATH_FIELDS,
+    OMITTED_WEB_PROXY_FIELDS,
     document_paths,
+    document_web_proxies,
     intent_server_refs,
     map_server_refs,
 )
+from meridian.core.telegram_web_proxy import generate_web_proxy_base_path
 from meridian.core.topology import ExitIntent, SetupIntent
 from meridian.core.validation import CoreInputError, wrap_validation_error
 from meridian.servers import ServerRegistry
@@ -58,6 +61,9 @@ def fleet_document(intent: SetupIntent, registry: ServerRegistry) -> dict[str, A
     for path in document_paths(data):
         for field in OMITTED_PATH_FIELDS:
             path.pop(field, None)
+    for web_proxy in document_web_proxies(data):
+        for field in OMITTED_WEB_PROXY_FIELDS:
+            web_proxy.pop(field, None)
     return {"schema": FLEET_DOCUMENT_SCHEMA, **data}
 
 
@@ -92,6 +98,14 @@ def intent_from_document(document: dict[str, Any], current: SetupIntent, registr
             "The fleet file lists transport paths, which Meridian keeps itself",
             hint="Remove the `path:` lines from exits' paths; import keeps the saved paths and generates new ones.",
         )
+    listed_proxy = sorted(
+        {field for proxy in document_web_proxies(data) for field in proxy if field in OMITTED_WEB_PROXY_FIELDS}
+    )
+    if listed_proxy:
+        raise CoreInputError(
+            "The fleet file lists Telegram WEB proxy base_path values, which Meridian keeps itself",
+            hint="Remove `base_path:` from `telegram_web_proxy`; import keeps saved base paths and generates new ones.",
+        )
     known = set(intent_server_refs(current))
     unknown: list[str] = []
 
@@ -117,6 +131,7 @@ def intent_from_document(document: dict[str, Any], current: SetupIntent, registr
         for key in ("profile_title", "update_interval_hours", "owner_contact"):
             data["delivery"].setdefault(key, getattr(current.delivery, key))
     _carry_transport_paths(data, current)
+    _carry_web_proxy_base_paths(data, current)
     try:
         intent = SetupIntent.model_validate(data)
         if current.control.backend == "meridian" and not data.get("server_metadata"):
@@ -148,3 +163,22 @@ def _carry_transport_paths(data: dict[str, Any], current: SetupIntent) -> None:
                 None,
             )
             path["path"] = previous.path if previous is not None and previous.path else secrets.token_hex(8)
+
+
+def _carry_web_proxy_base_paths(data: dict[str, Any], current: SetupIntent) -> None:
+    """Keep an exit's saved Telegram WEB proxy ``base_path`` on the same hostname, else generate a new one."""
+    exits: dict[str, ExitIntent] = {exit_.id: exit_ for exit_ in current.exits}
+    listed = data.get("exits")
+    for exit_ in listed if isinstance(listed, list) else []:
+        if not isinstance(exit_, dict):
+            continue
+        web_proxy = exit_.get("telegram_web_proxy")
+        if not isinstance(web_proxy, dict):
+            continue
+        saved = exits.get(str(exit_.get("id", "")))
+        previous = saved.telegram_web_proxy if saved is not None else None
+        hostname = web_proxy.get("hostname")
+        if previous is not None and isinstance(hostname, str) and previous.hostname == hostname.strip().lower():
+            web_proxy["base_path"] = previous.base_path
+        else:
+            web_proxy["base_path"] = generate_web_proxy_base_path()

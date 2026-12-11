@@ -988,6 +988,15 @@
           "title": "Listen Port",
           "type": "integer"
         },
+        "padding_mode": {
+          "default": "dd",
+          "enum": [
+            "plain",
+            "dd"
+          ],
+          "title": "Padding Mode",
+          "type": "string"
+        },
         "public_addr": {
           "default": "",
           "title": "Public Addr",
@@ -998,15 +1007,6 @@
           "maxLength": 2,
           "pattern": "^$|^[A-Za-z]{2}$",
           "title": "Region",
-          "type": "string"
-        },
-        "secret_mode": {
-          "default": "dd",
-          "enum": [
-            "plain",
-            "dd"
-          ],
-          "title": "Secret Mode",
           "type": "string"
         }
       },

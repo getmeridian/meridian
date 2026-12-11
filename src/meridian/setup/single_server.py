@@ -36,7 +36,10 @@ def _resolved_web_proxy(
     *,
     domain: str,
     carrier: TelegramWebProxyCarrier,
+    remove: bool = False,
 ) -> TelegramWebProxyIntent | None:
+    if remove:
+        return None
     if not domain:
         return previous
     normalized = domain.strip().lower()
@@ -49,7 +52,7 @@ def _resolved_web_proxy(
         hostname=normalized,
         base_path=base_path,
         carrier=carrier,
-        secret_mode=previous.secret_mode if previous is not None else "dd",
+        padding_mode=previous.padding_mode if previous is not None else "dd",
     )
 
 
@@ -68,6 +71,7 @@ def single_server_intent(
     region: str = "",
     telegram_proxy_domain: str = "",
     telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
+    no_telegram_proxy: bool = False,
 ) -> SetupIntent:
     """Return the intent for deploying (or redeploying) one server.
 
@@ -95,6 +99,7 @@ def single_server_intent(
                 None,
                 domain=telegram_proxy_domain,
                 carrier=telegram_proxy_carrier,
+                remove=no_telegram_proxy,
             ),
         )
         return SetupIntent(
@@ -132,6 +137,7 @@ def single_server_intent(
                 current.telegram_web_proxy,
                 domain=telegram_proxy_domain,
                 carrier=telegram_proxy_carrier,
+                remove=no_telegram_proxy,
             ),
         }
     )
@@ -164,6 +170,7 @@ def request_intent(
         region=request.country,
         telegram_proxy_domain=request.telegram_proxy_domain,
         telegram_proxy_carrier=request.telegram_proxy_carrier,
+        no_telegram_proxy=request.no_telegram_proxy,
     ).model_copy(update={"harden": request.harden, "forward_client_ips": request.client_ips})
 
 

@@ -110,6 +110,11 @@
       "default": "",
       "title": "Ip"
     },
+    "no_telegram_proxy": {
+      "default": false,
+      "title": "No Telegram Proxy",
+      "type": "boolean"
+    },
     "requested_server": {
       "default": "",
       "maxLength": 120,

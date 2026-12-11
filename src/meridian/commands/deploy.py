@@ -94,6 +94,7 @@ def run(
     self_steal: bool = False,
     telegram_proxy_domain: str = "",
     telegram_proxy_carrier: str = "https",
+    no_telegram_proxy: bool = False,
     request_path: str = "",
     json_output: bool = False,
     events: str = "",
@@ -143,6 +144,7 @@ def run(
                 fingerprint=fingerprint,
                 telegram_proxy_domain=telegram_proxy_domain,
                 telegram_proxy_carrier=telegram_proxy_carrier,
+                no_telegram_proxy=no_telegram_proxy,
             )
         )
         machine_mode = final_json or bool(request_path) or dry_run
@@ -258,6 +260,10 @@ def _execute(
         from meridian.commands.sni import check_own_hostname
 
         check_own_hostname(resolved.conn, request.reality_sni, server_ip=resolved.ip, label=resolved.ip)
+    if request.telegram_proxy_domain:
+        from meridian.commands.sni import check_own_hostname
+
+        check_own_hostname(resolved.conn, request.telegram_proxy_domain, server_ip=resolved.ip, label=resolved.ip)
     if request.reality_sni or not first_deploy:
         sni_candidates = [request.reality_sni]
     else:
@@ -594,6 +600,13 @@ def _print_success(server_ip: str, request: DeployRequest, links: HandoffLinks) 
             err_console.print("    [dim]Keep it DNS only: your own-domain camouflage must reach this server.[/dim]")
         else:
             err_console.print("    [dim]Afterwards: Proxied (orange), SSL/TLS Full (Strict), WebSockets on.[/dim]")
+    if request.telegram_proxy_domain:
+        err_console.print()
+        err_console.print("  [bold]Telegram WEB proxy[/bold]")
+        err_console.print(
+            f"    [dim]A record {request.telegram_proxy_domain} -> {server_ip}; keep it DNS only (grey cloud): "
+            "Telegram WEB proxy fails behind CDN JS challenges.[/dim]"
+        )
     err_console.print()
     line()
     err_console.print(f"\n  [dim]Redeploy with the same settings:  {_redeploy_command(server_ip, request)}[/dim]")
@@ -632,6 +645,10 @@ def _redeploy_command(server_ip: str, request: DeployRequest) -> str:
         parts.append(f"--icon {shlex.quote(request.icon)}")
     if request.color:
         parts.append(f"--color {shlex.quote(request.color)}")
+    if request.telegram_proxy_domain:
+        parts.append(f"--telegram-proxy-domain {shlex.quote(request.telegram_proxy_domain)}")
+        if request.telegram_proxy_carrier != "https":
+            parts.append(f"--telegram-proxy-carrier {shlex.quote(request.telegram_proxy_carrier)}")
     parts.append("--yes")
     return " ".join(parts)
 

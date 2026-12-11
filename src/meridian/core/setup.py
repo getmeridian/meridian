@@ -58,10 +58,6 @@ class SetupExitRole(CoreModel):
     warp: bool = False
     geo_block: bool = False
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
-    telegram_web_proxy: TelegramWebProxyIntent | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
 
 
 class SetupRelayRole(CoreModel):
@@ -117,10 +113,14 @@ class SetupRoleSelection(CoreModel):
 
 
 class SetupExitPaths(CoreModel):
-    """Protocol paths selected for one exit role."""
+    """Protocol paths and optional Telegram WEB proxy selected for one exit role."""
 
     exit_ref: TopologyIdValue
     paths: list[ProtocolPathIntent] = Field(min_length=1)
+    telegram_web_proxy: TelegramWebProxyIntent | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+    )
 
 
 class SetupPathSelection(CoreModel):
@@ -211,7 +211,6 @@ class SetupDraft(CoreModel):
                     warp=exit_.warp,
                     geo_block=exit_.geo_block,
                     egress_overrides=exit_.egress_overrides,
-                    telegram_web_proxy=exit_.telegram_web_proxy,
                 )
                 for exit_ in intent.exits
             ],
@@ -246,6 +245,7 @@ class SetupDraft(CoreModel):
                     SetupExitPaths(
                         exit_ref=exit_.id,
                         paths=exit_.paths,
+                        telegram_web_proxy=exit_.telegram_web_proxy,
                     )
                     for exit_ in intent.exits
                 ]
@@ -333,7 +333,7 @@ class SetupDraft(CoreModel):
         if missing_servers:
             raise ValueError(f"Roles reference servers outside the saved selection: {', '.join(missing_servers)}.")
 
-        paths_by_exit = {selection.exit_ref: selection.paths for selection in self.paths.exits}
+        paths_by_exit = {selection.exit_ref: selection for selection in self.paths.exits}
         role_exit_ids = {exit_.id for exit_ in self.roles.exits}
         if set(paths_by_exit) != role_exit_ids:
             raise ValueError("Configure exactly one protocol-path set for every selected exit.")
@@ -343,11 +343,11 @@ class SetupDraft(CoreModel):
                 id=exit_.id,
                 server_ref=exit_.server_ref,
                 region=exit_.region,
-                paths=paths_by_exit[exit_.id],
+                paths=paths_by_exit[exit_.id].paths,
                 warp=exit_.warp,
                 geo_block=exit_.geo_block,
                 egress_overrides=exit_.egress_overrides,
-                telegram_web_proxy=exit_.telegram_web_proxy,
+                telegram_web_proxy=paths_by_exit[exit_.id].telegram_web_proxy,
             )
             for exit_ in self.roles.exits
         ]

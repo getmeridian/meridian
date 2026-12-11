@@ -285,6 +285,45 @@ def remove_egress_override_from_intent(
     return _validated(payload), removed
 
 
+def set_exit_telegram_web_proxy(
+    intent: SetupIntent,
+    exit_id: str,
+    hostname: str,
+    *,
+    carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
+) -> SetupIntent:
+    """Attach or update an exit's Telegram WEB proxy, preserving ``base_path`` on the same hostname."""
+    exit_before = _exit(intent, exit_id)
+    normalized = hostname.strip().lower()
+    previous = exit_before.telegram_web_proxy
+    same_host = previous is not None and previous.hostname.lower() == normalized
+    base_path = previous.base_path if same_host and previous is not None else generate_web_proxy_base_path()
+    padding_mode = previous.padding_mode if previous is not None else "dd"
+    payload = intent.model_dump(mode="json")
+    for exit_data in payload["exits"]:
+        if exit_data["id"] != exit_id:
+            continue
+        exit_data["telegram_web_proxy"] = TelegramWebProxyIntent(
+            hostname=normalized,
+            base_path=base_path,
+            carrier=carrier,
+            padding_mode=padding_mode,
+        ).model_dump(mode="json")
+        break
+    return _validated(payload)
+
+
+def remove_exit_telegram_web_proxy(intent: SetupIntent, exit_id: str) -> SetupIntent:
+    """Remove an exit's Telegram WEB proxy so the next apply retires its runtime, vhost, and cert."""
+    _exit(intent, exit_id)
+    payload = intent.model_dump(mode="json")
+    for exit_data in payload["exits"]:
+        if exit_data["id"] == exit_id:
+            exit_data.pop("telegram_web_proxy", None)
+            break
+    return _validated(payload)
+
+
 def _exit(intent: SetupIntent, exit_id: str) -> ExitIntent:
     exit_ = next((item for item in intent.exits if item.id == exit_id), None)
     if exit_ is None:

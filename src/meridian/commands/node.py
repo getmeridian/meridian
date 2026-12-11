@@ -131,6 +131,15 @@ def run_add(
         from meridian.commands.sni import check_own_hostname
 
         check_own_hostname(resolved.conn, request.reality_sni, server_ip=resolved.ip, label=request.name or resolved.ip)
+    if request.telegram_proxy_domain:
+        from meridian.commands.sni import check_own_hostname
+
+        check_own_hostname(
+            resolved.conn,
+            request.telegram_proxy_domain,
+            server_ip=resolved.ip,
+            label=request.name or resolved.ip,
+        )
     if existing is None:
         updated = add_exit_to_intent(
             intent,
@@ -149,14 +158,24 @@ def run_add(
         saved_snis = {path.reality_sni for path in existing.paths if path.reality_sni}
         saved_domains = {path.tls_sni for path in existing.paths if path.tls_sni}
         saved_self_steal = any(path.self_steal for path in existing.paths)
+        saved_proxy = existing.telegram_web_proxy
+        proxy_conflict = bool(request.telegram_proxy_domain) and (
+            saved_proxy is None
+            or saved_proxy.hostname != request.telegram_proxy_domain.strip().lower()
+            or saved_proxy.carrier != request.telegram_proxy_carrier
+        )
         if (
             (request.reality_sni and request.reality_sni not in saved_snis)
             or (request.domain and request.domain not in saved_domains)
             or (request.self_steal and not saved_self_steal)
+            or proxy_conflict
         ):
             fail(
                 f"{resolved.ip} is already exit {existing.id} with different settings",
-                hint="Change an existing exit's SNI with `meridian node sni`, or its domain with `meridian setup`.",
+                hint=(
+                    "Change an existing exit with `meridian node sni`, "
+                    "`meridian node telegram-proxy`, or `meridian setup`."
+                ),
                 hint_type="user",
             )
         updated = intent
@@ -253,11 +272,18 @@ def _run_list(*, operation: OperationContext) -> None:
         box=ROUNDED,
         padding=(0, 2),
     )
+    proxy_by_exit = {
+        exit_.id: exit_.telegram_web_proxy
+        for exit_ in (cluster.topology_intent.exits if cluster.topology_intent is not None else [])
+        if exit_.telegram_web_proxy is not None
+    }
     table.add_column("IP", style="bold cyan")
     table.add_column("Name", style="dim")
     table.add_column("Status", justify="center")
     table.add_column("Xray", style="dim")
     table.add_column("Traffic", style="dim")
+    if proxy_by_exit:
+        table.add_column("Telegram WEB", style="dim")
 
     for node in topology.nodes:
         api_node = api_by_uuid.get(node.uuid)
@@ -283,7 +309,11 @@ def _run_list(*, operation: OperationContext) -> None:
         if node.role == "routing_gateway":
             label += " [dim](routing gateway)[/dim]"
 
-        table.add_row(escape(node.ip), label, status_text, xray, traffic)
+        row = [escape(node.ip), label, status_text, xray, traffic]
+        if proxy_by_exit:
+            proxy = proxy_by_exit.get(node.name)
+            row.append(escape(f"{proxy.hostname} ({proxy.carrier})") if proxy is not None else "-")
+        table.add_row(*row)
 
     err_console.print()
     err_console.print(table)

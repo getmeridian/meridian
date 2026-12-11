@@ -744,6 +744,46 @@
       "title": "GrantedInbound",
       "type": "object"
     },
+    "GrantedTelegramProxy": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "carrier": {
+          "title": "Carrier",
+          "type": "string"
+        },
+        "exit_ref": {
+          "title": "Exit Ref",
+          "type": "string"
+        },
+        "granted_by": {
+          "items": {
+            "maxLength": 48,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "type": "string"
+          },
+          "title": "Granted By",
+          "type": "array"
+        },
+        "hostname": {
+          "title": "Hostname",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exit_ref",
+        "hostname",
+        "carrier",
+        "granted_by",
+        "available"
+      ],
+      "title": "GrantedTelegramProxy",
+      "type": "object"
+    },
     "PersonAccess": {
       "additionalProperties": false,
       "properties": {
@@ -771,6 +811,13 @@
           "maxItems": 64,
           "minItems": 1,
           "title": "Profiles",
+          "type": "array"
+        },
+        "telegram_proxies": {
+          "items": {
+            "$ref": "#/$defs/GrantedTelegramProxy"
+          },
+          "title": "Telegram Proxies",
           "type": "array"
         },
         "username": {

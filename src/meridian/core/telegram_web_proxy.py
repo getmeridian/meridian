@@ -23,10 +23,10 @@ from meridian.core.inputs import (
 from meridian.core.models import CoreModel
 
 TelegramWebProxyCarrier = Literal["https", "https-lanes", "websocket", "websocket-lanes"]
-TelegramWebProxySecretMode = Literal["plain", "dd"]
+TelegramWebProxyPaddingMode = Literal["plain", "dd"]
 
 DEFAULT_WEB_PROXY_CARRIER: TelegramWebProxyCarrier = "https"
-DEFAULT_WEB_PROXY_SECRET_MODE: TelegramWebProxySecretMode = "dd"
+DEFAULT_WEB_PROXY_PADDING_MODE: TelegramWebProxyPaddingMode = "dd"
 
 _BASE_PATH_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 _BASE_PATH_ALPHABET = string.ascii_lowercase + string.digits
@@ -75,7 +75,7 @@ def encode_web_proxy_link_secret(
     secret_hex: str,
     *,
     base_path: str,
-    secret_mode: TelegramWebProxySecretMode = DEFAULT_WEB_PROXY_SECRET_MODE,
+    padding_mode: TelegramWebProxyPaddingMode = DEFAULT_WEB_PROXY_PADDING_MODE,
 ) -> str:
     """Encode a 16-byte hex secret per Telegram's WEB proxy link contract.
 
@@ -87,10 +87,10 @@ def encode_web_proxy_link_secret(
     if not _SECRET_HEX_RE.match(normalized):
         raise ValueError("WEB proxy secret must be 32 lowercase hex characters.")
     if not base_path:
-        return f"dd{normalized}" if secret_mode == "dd" else normalized
+        return f"dd{normalized}" if padding_mode == "dd" else normalized
     raw = bytes.fromhex(normalized)
     marked = bytearray([0x70])
-    if secret_mode == "dd":
+    if padding_mode == "dd":
         marked.append(0xDD)
     marked.extend(raw)
     return base64.urlsafe_b64encode(bytes(marked)).rstrip(b"=").decode("ascii")
@@ -101,13 +101,13 @@ def telegram_web_proxy_links(
     base_path: str,
     secret_hex: str,
     *,
-    secret_mode: TelegramWebProxySecretMode = DEFAULT_WEB_PROXY_SECRET_MODE,
+    padding_mode: TelegramWebProxyPaddingMode = DEFAULT_WEB_PROXY_PADDING_MODE,
 ) -> tuple[str, str]:
     """Return ``(tg_url, https_url)`` for one Telegram WEB proxy endpoint."""
     canonical_host = hostname.strip().lower()
     server_raw = f"{canonical_host}/{base_path}" if base_path else canonical_host
     server = quote(server_raw, safe="")
-    secret = encode_web_proxy_link_secret(secret_hex, base_path=base_path, secret_mode=secret_mode)
+    secret = encode_web_proxy_link_secret(secret_hex, base_path=base_path, padding_mode=padding_mode)
     query = f"server={server}&secret={secret}"
     return f"tg://webproxy?{query}", f"https://t.me/webproxy?{query}"
 
@@ -121,9 +121,9 @@ class TelegramWebProxyIntent(CoreModel):
         default=DEFAULT_WEB_PROXY_CARRIER,
         exclude_if=lambda value: value == DEFAULT_WEB_PROXY_CARRIER,
     )
-    secret_mode: TelegramWebProxySecretMode = Field(
-        default=DEFAULT_WEB_PROXY_SECRET_MODE,
-        exclude_if=lambda value: value == DEFAULT_WEB_PROXY_SECRET_MODE,
+    padding_mode: TelegramWebProxyPaddingMode = Field(
+        default=DEFAULT_WEB_PROXY_PADDING_MODE,
+        exclude_if=lambda value: value == DEFAULT_WEB_PROXY_PADDING_MODE,
     )
 
     @field_validator("hostname")
@@ -132,6 +132,14 @@ class TelegramWebProxyIntent(CoreModel):
         if is_ip(value):
             raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
         return value.lower()
+
+
+class TelegramWebProxySummary(CoreModel):
+    """Secret-free Telegram WEB proxy status shown on fleet and server views."""
+
+    hostname: HostnameValue
+    carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
+    padding_mode: TelegramWebProxyPaddingMode = DEFAULT_WEB_PROXY_PADDING_MODE
 
 
 class TelegramWebProxySpec(CoreModel):
@@ -144,7 +152,7 @@ class TelegramWebProxySpec(CoreModel):
     listen_port: PortValue = 19000
     decoy_port: PortValue = 19500
     carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
-    secret_mode: TelegramWebProxySecretMode = DEFAULT_WEB_PROXY_SECRET_MODE
+    padding_mode: TelegramWebProxyPaddingMode = DEFAULT_WEB_PROXY_PADDING_MODE
     region: OptionalCountryCodeValue = Field(default="", exclude_if=lambda value: not value)
     inbound_refs: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
 

@@ -31,6 +31,7 @@ meridian deploy [SERVER] [flags]
 | `--geo-block` / `--no-geo-block` | 启 | 在出口拒绝俄罗斯域名和 IP（`geosite:category-ru` + `geoip:ru`）。Xray JSON 和 Mihomo 订阅已经从设备直接发送它们 |
 | `--telegram-proxy-domain DOMAIN` | (无) | 指向此服务器的专用域名（仅 DNS 的 A 记录），用于可选的 Telegram WEB 代理（`telemt` WEB 模式），使用随机 `base_path` 并在 `/` 返回标准 404 |
 | `--telegram-proxy-carrier MODE` | https | Telegram WEB 代理传输载体：`https`、`https-lanes`、`websocket` 或 `websocket-lanes` |
+| `--no-telegram-proxy` | 关闭 | 禁用并移除此出口上现有的 Telegram WEB 代理 |
 | `--country CC` | 地址注册机构 | 显示在连接名称中和网页面板服务器列表中的两字母国家代码。不指定时，首次部署会向服务器地址所属的区域互联网注册机构查询（通过 IANA 的 RDAP 引导服务，不使用 geo-IP 服务）；重新部署则沿用已保存的国家 |
 | `--yes` | | 跳过确认提示 |
 | `--json` | | 将最终部署结果作为 `meridian.output/v1` 信封发出 |
@@ -347,6 +348,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 ```
 
 | 标志 | 默认值 | 说明 |

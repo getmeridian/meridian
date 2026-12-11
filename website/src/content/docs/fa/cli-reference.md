@@ -31,6 +31,7 @@ meridian deploy [SERVER] [flags]
 | `--geo-block / --no-geo-block` | فعال | دامنه‌های روسی و IP‌های روسی را در exit block کنید (`geosite:category-ru` + `geoip:ru`). اشتراک‌های Xray JSON و Mihomo قبلاً آن‌ها را مستقیم از دستگاه ارسال می‌کنند |
 | `--telegram-proxy-domain DOMAIN` | (هیچ) | دامنهٔ اختصاصی با رکورد فقط DNS به این سرور برای WEB-پروکسی اختیاری تلگرام (`telemt` WEB mode) با `base_path` تصادفی و صفحهٔ 404 پیش‌فرض در `/` |
 | `--telegram-proxy-carrier MODE` | https | حامل انتقال WEB-پروکسی تلگرام: `https`، `https-lanes`، `websocket` یا `websocket-lanes` |
+| `--no-telegram-proxy` | خاموش | غیرفعال و حذف کردن WEB-پروکسی تلگرام موجود روی این خروجی |
 | `--country CC` | رجیستری آدرس | کشور دو‌حرفی که در نام اتصال‌ها و در فهرست سرورهای پنل وب نمایش داده می‌شود. بدون آن، در اولین استقرار از رجیستری اینترنتی منطقه‌ای (RIR) آدرس سرور پرسیده می‌شود (از طریق RDAP bootstrap مربوط به IANA، بدون سرویس geo-IP)؛ در بازاستقرار، کشور ذخیره‌شده حفظ می‌شود |
 | `--yes` | | پرسش تأیید را رد کنید |
 | `--json` | | نتیجه deploy نهایی را به عنوان پاکت `meridian.output/v1` ارسال کنید |
@@ -347,6 +348,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 ```
 
 | پرچم | پیش‌فرض | توضیح |

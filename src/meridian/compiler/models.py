@@ -397,7 +397,7 @@ class WebProxyRuntimePayload(CoreModel):
     listen_port: int = Field(ge=1, le=65535)
     decoy_port: int = Field(ge=1, le=65535)
     carrier: str = "https"
-    secret_mode: str = "dd"
+    padding_mode: str = "dd"
 
 
 class FirewallRulePayload(CoreModel):

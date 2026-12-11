@@ -26,8 +26,8 @@
         else if (name === "dataset") Object.keys(value).forEach(function (k) { el.dataset[k] = value[k]; });
         else if (name === "src" && tag === "img" && !/^data:image\/svg\+xml[;,]/.test(value) && !/^ui\//.test(value)) {
           return; // only the service's own SVG QR codes and shipped icons
-        } else if (name === "href" && !/^(https:\/\/|#|ui\/)/.test(value)) {
-          return; // links open only HTTPS pages or in-app routes
+        } else if (name === "href" && !/^(https:\/\/|tg:\/\/webproxy\?|#|ui\/)/.test(value)) {
+          return; // links open only HTTPS pages, Telegram WEB proxy handoffs, or in-app routes
         } else if (value === true) el.setAttribute(name, "");
         else el.setAttribute(name, String(value));
       });

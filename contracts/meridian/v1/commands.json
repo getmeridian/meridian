@@ -2324,6 +2324,7 @@
         "--no-geo-block",
         "--telegram-proxy-domain",
         "--telegram-proxy-carrier",
+        "--no-telegram-proxy",
         "--user",
         "--ssh-port",
         "--harden",

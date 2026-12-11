@@ -31,6 +31,8 @@ from meridian.cli_options import (
     SSH_PORT_HELP,
     USER_HELP,
     YES_HELP,
+    CancelFile,
+    DeployNoTelegramProxy,
     DeployTelegramProxyCarrier,
     DeployTelegramProxyDomain,
     ForgetUnreachable,
@@ -467,6 +469,7 @@ def deploy_cmd(
     ),
     telegram_proxy_domain: DeployTelegramProxyDomain = "",
     telegram_proxy_carrier: DeployTelegramProxyCarrier = "https",
+    no_telegram_proxy: DeployNoTelegramProxy = False,
     user: Annotated[
         str,
         typer.Option("--user", "-u", help=USER_HELP, show_default=False, rich_help_panel=SERVER_ACCESS),
@@ -527,12 +530,7 @@ def deploy_cmd(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Validate and plan without SSH changes", rich_help_panel=AUTOMATION
     ),
-    cancel_file: str = typer.Option(
-        "",
-        "--cancel-file",
-        hidden=True,
-        help="Stop at the next safe point once this file exists (used by automation)",
-    ),
+    cancel_file: CancelFile = "",
 ) -> None:
     """Deploy one server and get a shareable connection link
 
@@ -573,6 +571,7 @@ def deploy_cmd(
         self_steal=self_steal,
         telegram_proxy_domain=telegram_proxy_domain,
         telegram_proxy_carrier=telegram_proxy_carrier,
+        no_telegram_proxy=no_telegram_proxy,
         request_path=request_path,
         json_output=is_json_mode(),
         events=events,

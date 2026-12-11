@@ -118,3 +118,28 @@ class CamouflageChangeRequest(CoreModel):
     exit_arg: OptionalSelectorValue = ""
     yes: bool = False
     self_steal: bool = False
+
+
+class TelegramProxyChangeRequest(CoreModel):
+    """Request to enable, update, or remove Telegram WEB proxy on an existing exit."""
+
+    target: SelectorValue
+    domain: OptionalHostnameValue = ""
+    carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
+    remove: bool = False
+    yes: bool = False
+
+    @field_validator("carrier", mode="before")
+    @classmethod
+    def blank_carrier_uses_default(cls, value: object) -> object:
+        return DEFAULT_WEB_PROXY_CARRIER if value == "" else value
+
+    @model_validator(mode="after")
+    def validate_action(self) -> Self:
+        if self.remove and self.domain:
+            raise ValueError("Pass either a domain or --remove, not both.")
+        if not self.remove and not self.domain:
+            raise ValueError("Pass a dedicated domain name, or pass --remove to disable Telegram WEB proxy.")
+        if self.domain and is_ip(self.domain):
+            raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
+        return self

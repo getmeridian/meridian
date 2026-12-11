@@ -342,6 +342,42 @@ def node_sni_cmd(
     run_exit_sni(exit, sni, self_steal=self_steal, yes=yes)
 
 
+@node_app.command("telegram-proxy")
+def node_telegram_proxy_cmd(
+    exit: Annotated[str, typer.Argument(metavar="EXIT", help="Exit ID, or the saved name/IP of the exit's server")],
+    domain: Annotated[
+        str,
+        typer.Argument(
+            metavar="DOMAIN",
+            help="Dedicated DNS-only domain for Telegram WEB proxy (omit with --remove)",
+        ),
+    ] = "",
+    carrier: Annotated[
+        str,
+        typer.Option(
+            "--carrier",
+            help="Telegram WEB proxy carrier: https (default), https-lanes, websocket, or websocket-lanes",
+        ),
+    ] = "https",
+    remove: bool = typer.Option(False, "--remove", help="Disable and retire Telegram WEB proxy on this exit"),
+    yes: Yes = False,
+) -> None:
+    """Enable, update, or remove Telegram WEB proxy on an existing exit
+
+    Mounts telemt WEB mode on a dedicated hostname and secret base_path,
+    keeping `/` as stock nginx 404 and syncing per-person secrets live through
+    the control service. Point a DNS-only A record at the exit first.
+
+    [dim]Examples:[/dim]
+      [cyan]meridian node telegram-proxy main tg.example.com[/cyan]
+      [cyan]meridian node telegram-proxy finland tg.example.com --carrier websocket[/cyan]
+      [cyan]meridian node telegram-proxy main --remove --yes[/cyan]
+    """
+    from meridian.commands.telegram_proxy import run_exit_telegram_proxy
+
+    run_exit_telegram_proxy(exit, domain, carrier=carrier, remove=remove, yes=yes)
+
+
 @node_app.command("remove")
 def node_remove_cmd(
     node: str = typer.Argument(..., help="Node IP or name"),

@@ -191,13 +191,13 @@
           "title": "Hostname",
           "type": "string"
         },
-        "secret_mode": {
+        "padding_mode": {
           "default": "dd",
           "enum": [
             "plain",
             "dd"
           ],
-          "title": "Secret Mode",
+          "title": "Padding Mode",
           "type": "string"
         }
       },

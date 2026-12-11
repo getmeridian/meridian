@@ -31,6 +31,7 @@ meridian deploy [SERVER] [flags]
 | `--geo-block` / `--no-geo-block` | on | Refuse Russian domains and IPs (`geosite:category-ru` + `geoip:ru`) at the exit. Xray JSON and Mihomo subscriptions already send them directly from the device |
 | `--telegram-proxy-domain DOMAIN` | (none) | Dedicated domain pointed at this server (DNS-only A record) for an optional Telegram WEB proxy (`telemt` WEB mode) with a random `base_path` and stock 404 at `/` |
 | `--telegram-proxy-carrier MODE` | https | Transport carrier for the Telegram WEB proxy: `https`, `https-lanes`, `websocket`, or `websocket-lanes` |
+| `--no-telegram-proxy` | off | Disable and retire an existing Telegram WEB proxy on this exit |
 | `--country CC` | address registry | Two-letter country shown in connection names and on the web panel's server list. Without it, a first deploy asks the server address's Regional Internet Registry (via IANA's RDAP bootstrap, no geo-IP service); a redeploy keeps the saved country |
 | `--yes` | | Skip confirmation prompts |
 | `--json` | | Emit the final deploy result as a `meridian.output/v1` envelope |
@@ -347,6 +348,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 ```
 
 | Flag | Default | Description |

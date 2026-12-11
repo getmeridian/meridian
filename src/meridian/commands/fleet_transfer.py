@@ -291,7 +291,15 @@ def _check_camouflage(registry: ServerRegistry, current: SetupIntent, updated: S
         for path in exit_.paths
     }
     exits = {exit_.id: exit_ for exit_ in updated.exits}
+    saved_web_proxies = {
+        exit_.id: exit_.telegram_web_proxy.hostname for exit_ in current.exits if exit_.telegram_web_proxy is not None
+    }
     for exit_ in updated.exits:
+        if (
+            exit_.telegram_web_proxy is not None
+            and saved_web_proxies.get(exit_.id) != exit_.telegram_web_proxy.hostname
+        ):
+            require_own_hostname(registry, exit_.server_ref, exit_.telegram_web_proxy.hostname)
         for path in exit_.paths:
             if path.protocol != "reality" or saved.get((exit_.id, "reality")) == (path.reality_sni, path.self_steal):
                 continue

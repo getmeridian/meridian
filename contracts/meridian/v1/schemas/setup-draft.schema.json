@@ -1427,7 +1427,7 @@
     },
     "SetupExitPaths": {
       "additionalProperties": false,
-      "description": "Protocol paths selected for one exit role.",
+      "description": "Protocol paths and optional Telegram WEB proxy selected for one exit role.",
       "properties": {
         "exit_ref": {
           "maxLength": 48,
@@ -1443,6 +1443,17 @@
           "minItems": 1,
           "title": "Paths",
           "type": "array"
+        },
+        "telegram_web_proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TelegramWebProxyIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1488,17 +1499,6 @@
           "pattern": "^[^\\r\\n\\t]+$",
           "title": "Server Ref",
           "type": "string"
-        },
-        "telegram_web_proxy": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TelegramWebProxyIntent"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         },
         "warp": {
           "default": false,
@@ -1740,13 +1740,13 @@
           "title": "Hostname",
           "type": "string"
         },
-        "secret_mode": {
+        "padding_mode": {
           "default": "dd",
           "enum": [
             "plain",
             "dd"
           ],
-          "title": "Secret Mode",
+          "title": "Padding Mode",
           "type": "string"
         }
       },

@@ -62,7 +62,8 @@ def run_upgrade(*, yes: bool = False, latest: bool = False) -> None:
 
     binaries = _binary_targets(cluster, intent, latest=latest)
     realm_target = binaries["realm"][1].version if "realm" in binaries else ""
-    observed = _observe(cluster, registry, intent, realm_target)
+    telemt_target = binaries["telemt"][1].version if "telemt" in binaries else ""
+    observed = _observe(cluster, registry, intent, realm_target, telemt_target)
     _render(observed)
     unavailable = [component for component in observed if not component.available]
     if unavailable:
@@ -73,9 +74,10 @@ def run_upgrade(*, yes: bool = False, latest: bool = False) -> None:
             hint="Restore SSH and service access (check with `meridian check`), then rerun `meridian fleet upgrade`.",
             hint_type="system",
         )
-    if any(component.status == "newer" and component.name == "Realm" for component in observed):
+    if any(component.status == "newer" and component.name in ("Realm", "telemt") for component in observed):
+        newer_name = next(c.name for c in observed if c.status == "newer" and c.name in ("Realm", "telemt"))
         fail(
-            "A relay already runs a newer Realm than the selected version; nothing was downgraded.",
+            f"A server already runs a newer {newer_name} than the selected version; nothing was downgraded.",
             hint="Update Meridian or use fleet upgrade --latest to review a supported upstream version.",
             hint_type="user",
         )
@@ -109,7 +111,7 @@ def run_upgrade(*, yes: bool = False, latest: bool = False) -> None:
 
     _save_pins(cluster, binary_overrides)
     _apply(cluster, registry, intent)
-    after = _observe(cluster, registry, intent, realm_target)
+    after = _observe(cluster, registry, intent, realm_target, telemt_target)
     if any(component.behind or not component.available for component in after):
         _render(after)
         fail(
@@ -124,9 +126,13 @@ def run_upgrade(*, yes: bool = False, latest: bool = False) -> None:
 
 
 def _observe(
-    cluster: ClusterConfig, registry: ServerRegistry, intent: SetupIntent, realm_target: str
+    cluster: ClusterConfig,
+    registry: ServerRegistry,
+    intent: SetupIntent,
+    realm_target: str,
+    telemt_target: str = "",
 ) -> list[Component]:
-    """The control service, each node's agent, and each relay's Realm, read-only."""
+    """The control service, each node's agent, each relay's Realm, and each exit's telemt, read-only."""
     components = list(_observe_service(cluster, intent))
     if realm_target:
         for relay in _observe_relays(registry, intent):
@@ -140,6 +146,20 @@ def _observe(
                     realm_target,
                     "newer" if newer else _status(relay.running, realm_target),
                     relay.error,
+                )
+            )
+    if telemt_target:
+        for proxy_host in _observe_web_proxies(registry, intent):
+            running, target = parse_version(proxy_host.running), parse_version(telemt_target)
+            newer = running is not None and target is not None and running > target
+            components.append(
+                Component(
+                    proxy_host.label,
+                    "telemt",
+                    proxy_host.running,
+                    telemt_target,
+                    "newer" if newer else _status(proxy_host.running, telemt_target),
+                    proxy_host.error,
                 )
             )
     return components
@@ -266,6 +286,43 @@ def _observe_relays(registry: ServerRegistry, intent: SetupIntent) -> list[Relay
             return RelayRealm(server_ref, label, error=detail[-1] if detail else f"exit {result.returncode}")
         # Missing (127) or failing to start (a missing glibc symbol) both mean the next apply installs it.
         return RelayRealm(server_ref, label, parse_realm_version(result.stdout) if result.returncode == 0 else "")
+
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(servers)))) as executor:
+        return list(executor.map(observe, servers))
+
+
+def _observe_web_proxies(registry: ServerRegistry, intent: SetupIntent) -> list[RelayRealm]:
+    """Ask each server hosting a Telegram WEB proxy what version of ``telemt`` it runs."""
+    from meridian.compiler import compile_topology
+    from meridian.compiler.models import WebProxyRuntimePayload
+    from meridian.config import WEB_PROXY_BINARY_PATH
+    from meridian.provision.web_proxy import parse_telemt_version
+    from meridian.resolve import connection_for_entry
+
+    servers = list(
+        dict.fromkeys(
+            resource.payload.server_ref
+            for resource in compile_topology(intent).resources
+            if isinstance(resource.payload, WebProxyRuntimePayload)
+        )
+    )
+
+    def observe(server_ref: str) -> RelayRealm:
+        try:
+            entry = registry.find(server_ref)
+        except LocalStateError as exc:
+            return RelayRealm(server_ref, server_ref, error=str(exc))
+        if entry is None:
+            return RelayRealm(server_ref, server_ref, error="the saved server profile is missing")
+        label = entry.name or entry.host
+        try:
+            result = connection_for_entry(entry).run(f"{WEB_PROXY_BINARY_PATH} --version 2>/dev/null", timeout=15)
+        except Exception as exc:  # noqa: BLE001 - any transport failure is unavailable evidence
+            return RelayRealm(server_ref, label, error=str(exc) or type(exc).__name__)
+        if result.returncode in (124, 255):
+            detail = result.stderr.strip().splitlines()
+            return RelayRealm(server_ref, label, error=detail[-1] if detail else f"exit {result.returncode}")
+        return RelayRealm(server_ref, label, parse_telemt_version(result.stdout) if result.returncode == 0 else "")
 
     with ThreadPoolExecutor(max_workers=min(8, max(1, len(servers)))) as executor:
         return list(executor.map(observe, servers))

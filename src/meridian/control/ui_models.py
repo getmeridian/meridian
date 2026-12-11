@@ -14,7 +14,7 @@ from meridian.core.client_sessions import UserFlowBlocks
 from meridian.core.clients import ClientConnection, SubscriptionFormatUrl
 from meridian.core.models import CoreModel
 from meridian.core.server_allowances import ServerUsage
-from meridian.core.telegram_web_proxy import TelegramWebProxyLink
+from meridian.core.telegram_web_proxy import TelegramWebProxyLink, TelegramWebProxySummary
 from meridian.core.traffic import NodeTrafficEvidence
 
 # Long enough for any passphrase the policy accepts; longer bodies are refused before hashing.
@@ -104,6 +104,10 @@ class ServerView(NodeTrafficEvidence):
     runtime: NodeRuntime | None = None
     runtime_available: bool = False
     capacity: NodeCapacityView | None = None
+    web_proxy: TelegramWebProxySummary | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+    )
 
 
 class FleetView(CoreModel):

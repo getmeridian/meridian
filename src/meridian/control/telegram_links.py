@@ -44,7 +44,7 @@ def person_telegram_web_proxies(
             spec.hostname,
             spec.base_path,
             secret_hex,
-            secret_mode=spec.secret_mode,
+            padding_mode=spec.padding_mode,
         )
         qr_b64 = ""
         if include_qr_b64:

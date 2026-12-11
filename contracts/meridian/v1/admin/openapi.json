@@ -5190,6 +5190,46 @@
         "title": "GrantedInbound",
         "type": "object"
       },
+      "GrantedTelegramProxy": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "carrier": {
+            "title": "Carrier",
+            "type": "string"
+          },
+          "exit_ref": {
+            "title": "Exit Ref",
+            "type": "string"
+          },
+          "granted_by": {
+            "items": {
+              "maxLength": 48,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            "title": "Granted By",
+            "type": "array"
+          },
+          "hostname": {
+            "title": "Hostname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exit_ref",
+          "hostname",
+          "carrier",
+          "granted_by",
+          "available"
+        ],
+        "title": "GrantedTelegramProxy",
+        "type": "object"
+      },
       "HeadersAction": {
         "additionalProperties": false,
         "properties": {
@@ -8044,6 +8084,13 @@
             "maxItems": 64,
             "minItems": 1,
             "title": "Profiles",
+            "type": "array"
+          },
+          "telegram_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/GrantedTelegramProxy"
+            },
+            "title": "Telegram Proxies",
             "type": "array"
           },
           "username": {
@@ -11307,6 +11354,15 @@
             "title": "Listen Port",
             "type": "integer"
           },
+          "padding_mode": {
+            "default": "dd",
+            "enum": [
+              "plain",
+              "dd"
+            ],
+            "title": "Padding Mode",
+            "type": "string"
+          },
           "public_addr": {
             "default": "",
             "title": "Public Addr",
@@ -11317,15 +11373,6 @@
             "maxLength": 2,
             "pattern": "^$|^[A-Za-z]{2}$",
             "title": "Region",
-            "type": "string"
-          },
-          "secret_mode": {
-            "default": "dd",
-            "enum": [
-              "plain",
-              "dd"
-            ],
-            "title": "Secret Mode",
             "type": "string"
           }
         },

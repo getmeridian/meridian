@@ -31,6 +31,7 @@ meridian deploy [SERVER] [flags]
 | `--geo-block` / `--no-geo-block` | вкл. | Блокировать российские домены и IP-адреса (`geosite:category-ru` + `geoip:ru`) на выходном сервере. В профилях Xray JSON и Mihomo такой трафик и так направляется напрямую с устройства |
 | `--telegram-proxy-domain DOMAIN` | (нет) | Выделенный домен с DNS-записью «только DNS» на этот сервер для опционального WEB-прокси Telegram (`telemt` WEB mode) со случайным `base_path` и стандартной страницей 404 на `/` |
 | `--telegram-proxy-carrier MODE` | https | Транспорт WEB-прокси Telegram: `https`, `https-lanes`, `websocket` или `websocket-lanes` |
+| `--no-telegram-proxy` | выкл | Отключить и удалить настроенный WEB-прокси Telegram на этом выходе |
 | `--country CC` | по реестру IP | Двухбуквенный код страны для названий подключений и списка серверов в веб-панели. Если не задан, при первом развёртывании страна определяется по региональному интернет-реестру (через RDAP bootstrap IANA без сторонних сервисов геолокации); при повторном запуске сохранённый код не меняется |
 | `--yes` | | Пропустить запросы подтверждения |
 | `--json` | | Вывести итоговый результат в JSON-конверте `meridian.output/v1` |
@@ -347,6 +348,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 ```
 
 | Параметр | По умолчанию | Описание |

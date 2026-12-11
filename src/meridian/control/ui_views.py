@@ -15,6 +15,7 @@ import segno
 from meridian.control.service import ControlService
 from meridian.control.ui_models import FleetView, ServerView, ShareView
 from meridian.core.attention import AttentionThresholds, derive_server_attention
+from meridian.core.telegram_web_proxy import TelegramWebProxySummary
 
 _QR_DARK = "#1A1D2E"
 _QR_LIGHT = "#FFFFFF"
@@ -40,6 +41,15 @@ def fleet_view(service: ControlService) -> FleetView:
         roles[str(gateway.get("id", ""))] = ("gateway", str(gateway.get("region") or ""))
     display_names = service.display_names()
     traffic = service.traffic.node_totals()
+    settings = service.settings()
+    web_proxies = {
+        spec.exit_ref: TelegramWebProxySummary(
+            hostname=spec.hostname,
+            carrier=spec.carrier,
+            padding_mode=spec.padding_mode,
+        )
+        for spec in settings.telegram_web_proxies
+    }
     servers: list[ServerView] = []
     moment = datetime.fromisoformat(service.now())
     for status in service.list_nodes():
@@ -62,10 +72,10 @@ def fleet_view(service: ControlService) -> FleetView:
                 runtime=status.runtime,
                 runtime_available=status.runtime_available(moment),
                 capacity=service.capacity.view(status.node_id),
+                web_proxy=web_proxies.get(status.node_id),
                 **status.traffic_evidence().model_dump(),
             )
         )
-    settings = service.settings()
     usage = service.server_usage()
     return FleetView(
         server_usage=usage.servers,
