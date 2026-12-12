@@ -11,7 +11,7 @@ _RENDERER_MANIFEST = {
     "agent-spec": "telegram-web-proxy-v4",
     "control-subscriptions": "app-response-rules-v10",
     "control-commands": "cut-off-disclosures-v8",
-    "pwa": "telegram-web-proxy-v8",
+    "pwa": "telegram-web-proxy-v9",
     "control-service": "telegram-web-proxy-v68",
     "control-api": "telegram-web-proxy-v53",
     "control-ui": "telegram-web-proxy-v77",

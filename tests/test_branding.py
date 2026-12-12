@@ -34,9 +34,9 @@ class TestPalette:
 
     def test_page_palettes_match_the_page(self) -> None:
         stylesheet = Path("src/meridian/templates/pwa/styles.css").read_text()
-        # Ocean is the base theme. Every other accepted name needs an actual CSS palette.
+        # Every accepted palette name needs an actual CSS palette override (default is Meridian warm gold).
         overrides = set(re.findall(r'\[data-palette="([^"]+)"\]', stylesheet))
-        assert overrides == set(PAGE_PALETTES) - {"ocean"}
+        assert overrides == set(PAGE_PALETTES)
 
 
 class TestNormalizeIcon:
