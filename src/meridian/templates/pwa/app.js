@@ -715,14 +715,18 @@ var iosButtonIndex = 0;
 function svg(body, size) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
 }
-var ICON_BRAND = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="6 6 52 52" fill="none" aria-hidden="true">' +
-  '<g stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">' +
-  '<path d="M32 9 55 32 32 55 9 32Z"/>' +
-  '<path d="M32 9v14M32 41v14M9 32h14M41 32h14M20.5 20.5l6 6M43.5 20.5l-6 6M20.5 43.5l6-6M43.5 43.5l-6-6"/>' +
-  '</g>' +
-  '<circle cx="32" cy="30" r="4.6" fill="currentColor"/>' +
-  '<path d="M29.6 31.5h4.8L35.6 41h-7.2Z" fill="currentColor"/>' +
-  '</svg>';
+var ICON_BRAND = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="6 6 52 52" fill="none" aria-hidden="true">' +
+  '<defs><mask id="m-kh"><rect width="64" height="64" fill="#fff"/>' +
+  '<circle cx="32" cy="29.4" r="3.9" fill="#000"/>' +
+  '<path d="M29.5 31.8h5L36.2 46H27.8Z" fill="#000"/></mask></defs>' +
+  '<g mask="url(#m-kh)" stroke="currentColor" stroke-width="2.3" stroke-linejoin="miter" stroke-miterlimit="3">' +
+  '<path d="M32 8 56 32 32 56 8 32Z"/><circle cx="32" cy="29.4" r="5.1"/>' +
+  '<path d="M28.6 33 26.7 46.8M35.4 33 37.3 46.8"/>' +
+  '<path d="M32 8V24.3M8 32H26.9M56 32H37.1"/>' +
+  '<path d="M32 8 26.2 25.2M32 8 37.8 25.2M20 20 27.6 26.2M44 20 36.4 26.2"/>' +
+  '<path d="M8 32 26.2 25.2M56 32 37.8 25.2M8 32 25.8 37.4M56 32 38.2 37.4"/>' +
+  '<path d="M20 44 27 37.4M44 44 37 37.4M32 56 26.7 45.6M32 56 37.3 45.6"/></g>' +
+  '<path d="M32 55.4V42.2" stroke="currentColor" stroke-width="2.3"/></svg>';
 var ICON_COPY = svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', 15);
 var ICON_QR = svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/>', 15);
 var ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>', 16);
