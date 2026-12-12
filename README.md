@@ -4,20 +4,31 @@
 
 <h1 align="center">Meridian</h1>
 
+<p align="center"><strong>Self-hosted VPN panel and CLI for Xray</strong></p>
+
 <p align="center">
   <a href="https://github.com/getmeridian/meridian/actions/workflows/ci.yml"><img src="https://github.com/getmeridian/meridian/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pypi.org/project/meridian-vpn/"><img src="https://img.shields.io/pypi/v/meridian-vpn" alt="PyPI"></a>
+  <a href="https://pypi.org/project/meridian-vpn/#history"><img src="https://img.shields.io/badge/PyPI-meridian--vpn-blue" alt="meridian-vpn releases on PyPI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/getmeridian/meridian/stargazers"><img src="https://img.shields.io/github/stars/getmeridian/meridian" alt="GitHub stars"></a>
 </p>
 
-<p align="center"><b>Deploy it right. Share it easily.</b><br>Turn a fresh Debian or Ubuntu VPS into a hardened self-hosted VPN with a built-in web panel, per-person connection pages, and optional Telegram WEB proxy.</p>
+Meridian 4 sets up a VPN on a fresh Debian or Ubuntu VPS without Docker or a domain. The wizard runs on your computer, connects to the server over SSH and configures VLESS Reality, XHTTP and Hysteria2. It tests the connection with real traffic before it gives you a link to share.
+
+Manage access in the built-in **web panel**. Each person gets one private link that opens a **connection page** in a browser or adds a subscription in a VPN app. You can also enable a [Telegram WEB proxy](https://getmeridian.org/en/telegram-proxy/).
+
+<p align="center">
+  <a href="https://getmeridian.org/en/getting-started/"><strong>Get started</strong></a> |
+  <a href="https://getmeridian.org/ru/getting-started/">Русский</a> |
+  <a href="https://getmeridian.org/fa/getting-started/">فارسی</a> |
+  <a href="https://getmeridian.org/zh/getting-started/">简体中文</a> |
+  <a href="https://getmeridian.org/demo/console/">Try the panel</a> |
+  <a href="https://getmeridian.org/demo/">Open a sample link</a>
+</p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/overview.webp" width="760" alt="Meridian sets up firewall, SSH hardening, nginx SNI routing on port 443, Xray (Reality, XHTTP, Hysteria2), control service and web panel, and TLS certificates, then generates a connection page and subscription URL for each person">
 </p>
-
-Meridian runs from your computer over SSH, configures and verifies the server with real traffic, and requires no Docker and no domain to get started. Each person gets their own **connection page** with one-tap setup; you get a self-hosted **web panel** to manage people and monitor servers from any browser.
 
 <p align="center">
   <a href="https://getmeridian.org/#video"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/video/meridian-setup-thumbnail.jpg" width="640" alt="Video: a full meridian setup, start to finish"></a>
@@ -46,15 +57,21 @@ Interactive browser demos with sample data:
 
 ## Install
 
-macOS or Linux (Windows via [WSL](https://getmeridian.org/en/wsl/)):
+These instructions cover **Meridian 4 (beta)**. The default [PyPI release](https://pypi.org/project/meridian-vpn/) is still 3.x. Already running 3.x? Read the [migration guide](https://getmeridian.org/en/installation/#upgrading-from-3x) first.
+
+Run this on macOS or Linux, or in [WSL on Windows](https://getmeridian.org/en/wsl/).
 
 ```bash
 curl -sSf https://getmeridian.org/install.sh | bash
 ```
 
-Or with Python (`uv` / `pipx`): `uv tool install 'meridian-vpn>=4.0.0b0,<5'`
+Or select version 4 with [uv or pipx](https://getmeridian.org/en/installation/#manual-install).
 
-Requirements: a fresh Debian or Ubuntu VPS reachable over SSH with a key (root or passwordless sudo).
+```bash
+uv tool install 'meridian-vpn>=4.0.0b0,<5'
+```
+
+You need SSH access as root or a user with passwordless sudo. If your provider gave you [only a password](https://getmeridian.org/en/deploy/#password-only-servers), the interactive wizard can create and install a key.
 
 ## Quick start
 
@@ -113,6 +130,6 @@ Each connection page recommends the right app for the visitor's device.
 
 - **Guides:** [Getting started](https://getmeridian.org/en/getting-started/) | [Deploy](https://getmeridian.org/en/deploy/) | [Domain mode](https://getmeridian.org/en/domain-mode/) | [Telegram WEB proxy](https://getmeridian.org/en/telegram-proxy/) | [How blocking works](https://getmeridian.org/en/how-blocking-works/) | [Recovery](https://getmeridian.org/en/recovery/)
 - **Reference:** [CLI reference](https://getmeridian.org/en/cli-reference/) | [Architecture](https://getmeridian.org/en/architecture/) | [Security](https://getmeridian.org/en/security/)
-- **AI agents:** run `meridian help agents` or point your agent at [getmeridian.org/llms.txt](https://getmeridian.org/llms.txt)
+- **AI agents:** [CLI guide for agents](https://getmeridian.org/agents.md) (`meridian help agents`) | [Markdown docs index](https://getmeridian.org/llms.txt)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) | [Issues](https://github.com/getmeridian/meridian/issues)
 - **License:** [MIT](LICENSE)
