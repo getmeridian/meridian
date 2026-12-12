@@ -50,9 +50,9 @@ Both presets block QUIC (UDP 443) after direct rules so apps fall back to TCP. U
 
 ```bash
 meridian fleet routing
-meridian fleet routing full --dry-run
-meridian fleet routing full --yes
-meridian fleet routing ru-split --yes
+meridian fleet routing set full --dry-run
+meridian fleet routing set full --yes
+meridian fleet routing set ru-split --yes
 ```
 
 Running `meridian fleet routing` without arguments shows the active policy. Changing it edits topology, displays the review, and applies that exact review after confirmation. Pass `--yes` without a TTY or with `--json`; `--dry-run --json` returns the review without applying. Apps pick up the change at their next subscription refresh (6 hours by default via `delivery.update_interval_hours`) or a manual refresh. The setup wizard defaults to `ru-split`.
@@ -102,7 +102,7 @@ Xray JSON resolves unmatched hostnames through the VPN tunnel so foreign lookups
 
 ## Named policies and DNS
 
-Define custom policies under `delivery.delivery_policies` in an exported fleet file and apply them with `meridian fleet import`. Set `delivery.default_policy` or run `meridian fleet routing work --dry-run` and `meridian fleet routing work --yes`. Built-in preset names (`ru-split`, `full`) cannot be replaced.
+Define custom policies under `delivery.delivery_policies` in an exported fleet file and apply them with `meridian fleet import`. Set `delivery.default_policy` or run `meridian fleet routing set work --dry-run` and `meridian fleet routing set work --yes`. Built-in preset names (`ru-split`, `full`) cannot be replaced.
 
 ```json
 {
@@ -166,13 +166,13 @@ Preview compiled output per format or explain a specific destination offline:
 ```bash
 meridian client preview person --suffix singbox --json
 meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
+meridian fleet routing explain chat.example.test:443 --client person --format singbox --json
 meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
 ```
 
 `client preview` and the console's subscription preview show the effective policy, its source, ordered rules and DNS for every format, omitted features with reasons, and an optional Destination check. Xray previews distinguish individual and fingerprint profiles missing a requested exit. Shared rule numbers run across LAN bypasses, custom rules, and preset tail even when one policy rule serializes into multiple client entries.
 
-`fleet routing explain` evaluates currently applied service settings and any optional private person override, returning the first matched rule and action (omit `--person` for the fleet default). It defaults to TCP and ordinary traffic (`--protocol bittorrent` provides synthetic evidence) and makes no DNS, reachability, or network calls. Geodata is read only from already-cached Xray archives matching Meridian's pinned hash; if an earlier rule needs a missing port or uncached geodata, the result is reported as unknown. Xray checks domains with `IPIfNonMatch` and sends unmatched names via the tunnel without local DNS routing; IP rules match IP-addressed connections. Live app reachability can still change which connection an automatic group selects.
+`fleet routing explain` evaluates currently applied service settings and any optional private person override, returning the first matched rule and action (omit `--client` for the fleet default). It defaults to TCP and ordinary traffic (`--protocol bittorrent` provides synthetic evidence) and makes no DNS, reachability, or network calls. Geodata is read only from already-cached Xray archives matching Meridian's pinned hash; if an earlier rule needs a missing port or uncached geodata, the result is reported as unknown. Xray checks domains with `IPIfNonMatch` and sends unmatched names via the tunnel without local DNS routing; IP rules match IP-addressed connections. Live app reachability can still change which connection an automatic group selects.
 
 | Format / apps | Destination rules | DNS | fake-IP | Via exit | BitTorrent |
 | --- | --- | --- | --- | --- | --- |
@@ -229,9 +229,9 @@ App rules sit second in the [policy precedence](#private-person-routing) order, 
 
 ```bash
 meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --json
-meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --person person --suffix json --json
+meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --client person --suffix json --json
 ```
 
-This command evaluates applied service settings without fetching subscriptions, querying DNS, or writing state. It reports the matched custom or built-in rule, matched operators, format or refusal, effective policy and source, redacted header changes (empty string means removal), and reason. Pass `--person` to include private person and profile choices. Single-line input limits are 512 characters for `User-Agent` and 256 for `Accept`.
+This command evaluates applied service settings without fetching subscriptions, querying DNS, or writing state. It reports the matched custom or built-in rule, matched operators, format or refusal, effective policy and source, redacted header changes (empty string means removal), and reason. Pass `--client` to include private person and profile choices. Single-line input limits are 512 characters for `User-Agent` and 256 for `Accept`.
 
 `POST /api/response-rules/test` accepts `user_agent`, `accept`, `suffix`, and optional `person` (`delivery.test`, plus `people.read` and `people.private` with `person`). The subscription preview under **Settings / Advanced** uses the same engine: leave Person blank to test fleet defaults, or enter a person to inspect entries, omissions, routing, and destination checks (drafts stay in memory).

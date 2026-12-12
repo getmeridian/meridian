@@ -25,10 +25,52 @@ def test_contracts_take_argv_flags_and_help_from_the_command() -> None:
 
     route_add = contracts["route.add"]
     assert route_add.argv == ["route", "add", "EXIT", "[VALUE...]"]
-    assert route_add.machine_flags == ["--via", "--preset", "--name", "--json", "--context"]
+    assert route_add.machine_flags == ["--via", "--preset", "--name", "--yes", "--json", "--context"]
     assert route_add.description == "Send matching destinations through WARP, directly, or nowhere"
     assert command_argv("check", commands["check"]) == ["check", "[SERVER]"]
+    assert command_argv("client.remove", commands["client.remove"]) == ["client", "remove", "[NAME...]"]
+    assert command_argv("relay.remove", commands["relay.remove"]) == ["relay", "remove", "RELAY"]
+    assert command_argv("node.restart", commands["node.restart"]) == ["node", "restart", "NODE"]
+    assert command_argv("server.billing", commands["server.billing"]) == ["server", "billing", "SERVER"]
+    assert command_argv("client.routing", commands["client.routing"]) == ["client", "routing", "NAME", "[POLICY]"]
     assert "dev.preview" not in contracts
+
+
+def test_command_contracts_hide_unlisted_hidden_options_and_keep_allowlisted_machine_flags() -> None:
+    contracts = {contract.command: contract for contract in command_contracts()}
+    deploy_flags = set(contracts["deploy"].machine_flags)
+    assert "--cancel-file" in deploy_flags
+    assert "--client-ips" not in deploy_flags
+    assert "--no-client-ips" not in deploy_flags
+    assert "--yes" in set(contracts["client.add"].machine_flags)
+    # Unlisted hidden options are excluded by default.
+    assert "--cancel-file" not in long_options(public_commands()["deploy"])
+    assert "--cancel-file" in long_options(public_commands()["deploy"], include_hidden=True)
+
+
+def test_every_finalized_json_command_is_marked_stable() -> None:
+    contracts = command_contracts()
+    assert contracts
+    assert all(contract.stability == "stable" for contract in contracts)
+
+
+def test_json_commands_do_not_use_raw_numeric_click_param_types() -> None:
+    """Numeric options on --json commands parse strings inside error_context() to keep the JSON envelope."""
+    for path, command in public_commands().items():
+        if COMMAND_OUTPUTS[path] is None:
+            continue
+        for param in command.params:
+            descriptor = getattr(param, "type_descriptor", None)
+            annotation = getattr(descriptor, "annotation", None)
+            assert annotation not in (int, float), f"{path} {param.name} uses raw numeric CLI type {annotation}"
+
+
+def test_short_flags_for_node_and_relay_add() -> None:
+    commands = public_commands()
+    node_opts = {opt for param in commands["node.add"].params for opt in getattr(param, "opts", ())}
+    relay_opts = {opt for param in commands["relay.add"].params for opt in getattr(param, "opts", ())}
+    assert {"-d", "--domain", "-s", "--sni"} <= node_opts
+    assert {"-s", "--sni"} <= relay_opts
 
 
 def test_leaf_context_option_tracks_typer_descriptor_and_flags() -> None:

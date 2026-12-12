@@ -134,7 +134,7 @@ def test_list_and_bulk_cli_share_profile_filters_and_preserve_profile_counts(tmp
                         "client",
                         "bulk",
                         "disable",
-                        "--match-profile",
+                        "--profile",
                         "limited",
                         "--dry-run",
                         "--json",
@@ -153,7 +153,7 @@ def test_invalid_profile_and_explicit_selection_conflicts_stop_before_service_ac
         with patch("meridian.commands._helpers.ClusterConfig.load") as load:
             for args in (
                 ["client", "list", "--profile", "Invalid profile", "--json"],
-                ["client", "bulk", "disable", "--person", "sample", "--match-profile", "limited", "--json"],
+                ["client", "bulk", "disable", "--client", "sample", "--profile", "limited", "--json"],
             ):
                 result = CliRunner().invoke(app, args)
                 assert result.exit_code == 2

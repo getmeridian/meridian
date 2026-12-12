@@ -17,7 +17,7 @@ from meridian.renderers import emit_json
 _VIA: dict[str, EgressOverrideAction] = {"warp": "warp", "direct": "direct", "block": "block"}
 
 
-def run_add(exit_arg: str, values: list[str], via: str, name: str = "", *, preset: str = "") -> None:
+def run_add(exit_arg: str, values: list[str], via: str, name: str = "", *, preset: str = "", yes: bool = False) -> None:
     """Add one override to an exit and apply the reviewed topology."""
     from meridian.setup.editor import add_egress_override_to_intent
 
@@ -36,6 +36,12 @@ def run_add(exit_arg: str, values: list[str], via: str, name: str = "", *, prese
         action = _VIA.get(via.strip().lower())
         if action is None:
             fail(f"Unknown --via {via!r}", hint="Use --via warp, --via direct, or --via block.", hint_type="user")
+        if is_json_mode() and not yes:
+            fail(
+                "Adding a route requires explicit confirmation in JSON mode",
+                hint="Pass --yes to confirm the mutation.",
+                hint_type="user",
+            )
         cluster, intent = _load()
         exit_ = resolve_exit(intent, exit_arg)
         try:
@@ -44,6 +50,10 @@ def run_add(exit_arg: str, values: list[str], via: str, name: str = "", *, prese
             )
         except ValueError as exc:
             fail(str(exc), hint="Check the exit's overrides with: meridian route list", hint_type="user")
+        if not yes and not confirm(
+            f"Add route {override.id} on {exit_.id}? {_describe(override)} will go {_verb(override)}."
+        ):
+            raise typer.Exit(1)
         _apply(cluster, updated, f"Adding route {override.id}")
         if is_json_mode():
             _emit("route.add", RouteMutationResult(exit=exit_.id, override=override), f"Added route {override.id}")

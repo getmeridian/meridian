@@ -156,7 +156,7 @@ def test_general_has_copyable_commands_and_security_keeps_every_disclosure(local
     assert result["inlineFields"] == 0 and result["hasEditor"]
     assert result["commands"] == [
         "meridian setup",
-        "meridian fleet routing full",
+        "meridian fleet routing set full",
         "meridian node telegram-proxy EXIT DOMAIN",
     ]
     assert result["contactIsText"] and result["injected"] is False

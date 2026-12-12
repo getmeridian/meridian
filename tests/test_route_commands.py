@@ -80,7 +80,7 @@ def test_add_json_envelope_carries_the_new_override(
 ) -> None:
     set_json_mode(True)
 
-    assert _run(lambda: run_add("exit-a", ["geosite:netflix"], "direct"), _intent()) == 0
+    assert _run(lambda: run_add("exit-a", ["geosite:netflix"], "direct", yes=True), _intent()) == 0
 
     envelope = json.loads(capsys.readouterr().out)
     assert envelope["command"] == "route.add"
@@ -88,6 +88,22 @@ def test_add_json_envelope_carries_the_new_override(
         "exit": "exit-a",
         "override": {"id": "direct", "match": "geosite", "values": ["netflix"], "action": "direct"},
     }
+
+
+def test_declined_add_changes_nothing(registry: ServerRegistry) -> None:
+    runtime = _Runtime(ResourceExecutionResult(plan_hash="sha256:plan", generation=2))
+
+    assert _run(lambda: run_add("exit-a", ["example.com"], "warp"), _intent(), runtime, confirmed=False) == 1
+    assert runtime.applied == []
+
+
+def test_json_add_requires_yes(registry: ServerRegistry) -> None:
+    set_json_mode(True)
+    runtime = _Runtime(ResourceExecutionResult(plan_hash="sha256:plan", generation=2))
+
+    assert _run(lambda: run_add("exit-a", ["example.com"], "warp"), _intent(), runtime) == 2
+    assert runtime.applied == []
+    assert _run(lambda: run_add("exit-a", ["example.com"], "warp", yes=True), _intent(), runtime) == 0
 
 
 def test_unknown_via_and_unknown_exit_fail_before_apply(registry: ServerRegistry) -> None:

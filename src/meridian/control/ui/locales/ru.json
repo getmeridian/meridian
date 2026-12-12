@@ -784,7 +784,7 @@
   "bulk.nodes": "Документы серверов, которые изменятся: {count}.",
   "bulk.confirm": "Применить проверенные изменения к {count} людям?",
   "bulk.json_confirm": "Для групповых изменений в режиме JSON нужен --yes; для проверки используйте --dry-run.",
-  "bulk.selection_conflict": "Выберите --person или фильтры поиска.",
+  "bulk.selection_conflict": "Выберите --client или фильтры поиска.",
   "bulk.receipt": "Квитанция операции: {id}",
   "bulk.receipt_title": "Квитанция операции",
   "bulk.undo": "Отменить изменения",

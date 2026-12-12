@@ -43,11 +43,12 @@ def backup_devices_cmd() -> None:
 @backup_app.command("revoke")
 def backup_revoke_cmd(
     device_id: str = typer.Argument(..., metavar="ID", help="Device key ID (backup devices)"),
+    yes: Yes = False,
 ) -> None:
     """Stop sealing snapshots to one device's key"""
     from meridian.commands.backup import run_revoke
 
-    run_revoke(device_id)
+    run_revoke(device_id, yes=yes)
 
 
 def restore_cmd(

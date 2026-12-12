@@ -120,7 +120,7 @@ def test_legacy_profile_assignment_refuses_before_directory_or_service_access(
     argv = (
         ["client", "set", "default", "--profile", "default"]
         if command == "single"
-        else ["client", "bulk", "set-profiles", "--person", "default", "--profile", "default"]
+        else ["client", "bulk", "profiles", "--client", "default", "--set-profile", "default"]
     )
     with (
         patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster),

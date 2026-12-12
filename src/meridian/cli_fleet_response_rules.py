@@ -15,7 +15,9 @@ response_rules_app = typer.Typer(
 def response_rules_test(
     user_agent: str = typer.Option("", "--user-agent", help="Synthetic User-Agent, up to 512 characters"),
     accept: str = typer.Option("", "--accept", help="Synthetic Accept header, up to 256 characters"),
-    person: str | None = typer.Option(None, "--person", help="Include a person's private policy override and profiles"),
+    client: str | None = typer.Option(
+        None, "--client", metavar="NAME", help="Include a client's private policy override and profiles"
+    ),
     suffix: str = typer.Option(
         "", "--suffix", help="Explicit info, json, v2ray-json, mihomo, clash, stash, or singbox suffix"
     ),
@@ -24,4 +26,4 @@ def response_rules_test(
     """Explain the first app rule and its format, refusal, policy, and header changes"""
     from meridian.commands.response_rules import run_test
 
-    run_test(user_agent=user_agent, accept=accept, person=person, suffix=suffix)
+    run_test(user_agent=user_agent, accept=accept, person=client, suffix=suffix)

@@ -39,11 +39,57 @@ def test_bulk_actions_are_public_with_shared_selection_flags():
         "tag",
         "devices",
         "renewal",
-        "delete",
+        "profiles",
+        "remove",
     ):
         result = runner.invoke(app, ["client", "bulk", action, "--help"])
-        assert result.exit_code == 0
-        assert "--search" in unstyle(result.output) and "--attention-reason" in unstyle(result.output)
+        assert result.exit_code == 0, action
+        text = unstyle(result.output)
+        assert "--search" in text and "--attention-reason" in text
+        assert "--profile" in text and "--client" in text
+        assert "--match-profile" not in text and "--person" not in text
+        if action == "profiles":
+            assert "--set-profile" in text
+
+
+def test_bulk_remove_and_profiles_emit_renamed_command_envelopes(tmp_path, tmp_home):
+    from meridian.control.models import ServiceSettings
+    from meridian.core.schema import schema_model
+
+    with serve_control(tmp_path) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as admin:
+        admin.put_settings(ServiceSettings(profile_title="Meridian", access_profiles={"limited": []}))
+        admin.put_user("sample-a")
+        cluster = ClusterConfig(
+            panel=PanelConfig(url=url, api_token=ADMIN_TOKEN, server_ip="198.51.100.1"),
+            topology_intent=single_exit_intent(),
+        )
+        with patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster):
+            runner = CliRunner()
+            profiles = runner.invoke(
+                app,
+                [
+                    "client",
+                    "bulk",
+                    "profiles",
+                    "--client",
+                    "sample-a",
+                    "--set-profile",
+                    "limited",
+                    "--dry-run",
+                    "--json",
+                ],
+            )
+            assert profiles.exit_code == 0, profiles.output
+            profiles_body = json.loads(profiles.stdout)
+            assert profiles_body["command"] == "client.bulk.profiles"
+            schema_model("client-bulk-profiles-envelope").model_validate(profiles_body)
+
+            removed = runner.invoke(app, ["client", "bulk", "remove", "--client", "sample-a", "--yes", "--json"])
+            assert removed.exit_code == 0, removed.output
+            removed_body = json.loads(removed.stdout)
+            assert removed_body["command"] == "client.bulk.remove"
+            schema_model("client-bulk-remove-envelope").model_validate(removed_body)
+            assert admin.get_user("sample-a") is None
 
 
 @pytest.mark.parametrize("locale", ["en", "ru", "fa", "zh"])

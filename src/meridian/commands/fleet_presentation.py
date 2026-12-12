@@ -15,6 +15,7 @@ from meridian.core.errors import MeridianError
 from meridian.core.models import OutputStatus, Summary
 from meridian.core.output import OperationContext, command_envelope
 from meridian.core.presentation import PresentationPatch, PresentationState
+from meridian.core.queries import bounded_integer
 from meridian.i18n import t
 from meridian.renderers import emit_json
 
@@ -73,9 +74,14 @@ def run_presentation_value(
     command = "fleet.title" if field == "profile_title" else "fleet.refresh"
     operation = OperationContext()
     with console.error_context(command, timer=operation.timer):
-        cluster = load_topology_cluster()
+        if field == "update_interval_hours" and isinstance(value, str):
+            try:
+                value = bounded_integer(value, "HOURS", 1, 168)
+            except ValueError as exc:
+                console.fail(str(exc), hint_type="user")
         if value is None and dry_run:
             console.fail(t("presentation.choose"), hint_type="user")
+        cluster = load_topology_cluster()
         try:
             with presentation_client(cluster) as client:
                 state = live_presentation(client)

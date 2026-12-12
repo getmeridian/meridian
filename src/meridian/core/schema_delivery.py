@@ -40,7 +40,6 @@ def delivery_schemas(
         FleetRoutingResult,
         envelope_base=envelope_base,
         failure_data_type=failure_data_type,
-        success_statuses=Literal["ok", "changed", "no_changes"],
         doc="Envelope schema for `meridian fleet routing --json`.",
     )
     _, _, contact_envelope = make_command_envelope(

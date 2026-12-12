@@ -784,7 +784,7 @@
   "bulk.nodes": "Node documents that change: {count}.",
   "bulk.confirm": "Apply these reviewed changes to {count} people?",
   "bulk.json_confirm": "Bulk changes require --yes in JSON mode; use --dry-run for a preview.",
-  "bulk.selection_conflict": "Choose --person or query filters.",
+  "bulk.selection_conflict": "Choose --client or query filters.",
   "bulk.receipt": "Receipt: {id}",
   "bulk.receipt_title": "Operation receipt",
   "bulk.undo": "Undo changes",

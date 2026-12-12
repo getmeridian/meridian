@@ -28,15 +28,16 @@ from meridian.cli_groups import (
 from meridian.cli_options import (
     CONTEXT_HELP,
     JSON_HELP,
-    SSH_PORT_HELP,
     USER_HELP,
     YES_HELP,
     CancelFile,
     DeployNoTelegramProxy,
+    DeploySshPort,
     DeployTelegramProxyCarrier,
     DeployTelegramProxyDomain,
     ForgetUnreachable,
     Json,
+    JsonSshPort,
     SelfSteal,
     SshPort,
     Target,
@@ -78,9 +79,13 @@ _HELP_ORDER = [name for _panel, names in _HELP_LAYOUT for name in names]
 RENAMED: dict[str, str] = {
     "preflight": "check",
     "rage": "doctor",
+    "uninstall": "teardown",
     "node check": "check",
     "relay check": "check",
     "relay deploy": "relay add",
+    "server set": "server billing",
+    "client bulk delete": "client bulk remove",
+    "client bulk set-profiles": "client bulk profiles",
 }
 RENAMED_OPTIONS: dict[str, str] = {"--server": "the first argument"}
 # Removed commands with no successor spelling: the refusal says where the work moved.
@@ -88,6 +93,8 @@ RETIRED_OPTIONS: dict[tuple[str, str], str] = {
     ("client remove", "--proposal"): "`--proposal` has been retired. Use `meridian client remove NAME...`; "
     "people are removed immediately through the control service.",
     ("client show", "--repair-page"): "Connection pages are served automatically. Use `meridian client show NAME`.",
+    ("node add", "--no-harden"): "`--no-harden` has been removed from `meridian node add`: "
+    "fleet servers always keep OS hardening enabled.",
 }
 
 RETIRED: dict[str, str] = {
@@ -136,8 +143,15 @@ class _SectionedGroup(TyperGroup):
                 if command is not None and (not isinstance(command, click.Group) or command.invoke_without_command)
                 else None
             )
+            invocation_name = (
+                "privacy.show"
+                if path == ["privacy"]
+                else "fleet.notice.show"
+                if path == ["fleet", "notice"]
+                else ".".join(path)
+            )
             ctx.meta[_INVOCATION] = _Invocation(
-                name="privacy.show" if path == ["privacy"] else ".".join(path),
+                name=invocation_name,
                 supports_json=leaf is not None and supports_json(leaf),
                 machine_output=leaf is not None and requests_machine_output(ctx, path[-1], leaf, rest),
                 help_requested=requests_help(ctx, args, command, rest),
@@ -223,7 +237,7 @@ def main_callback(
         False, "--json", help="JSON output to stdout (for scripting; not every command supports it)"
     ),
     quiet: bool = typer.Option(False, "--quiet", "-q", help="Suppress progress output"),
-    lang: str = typer.Option("", "--lang", help="Language for the setup wizard: en, ru, fa, zh", show_default=False),
+    lang: str = typer.Option("", "--lang", help="Language for CLI output: en, ru, fa, zh", show_default=False),
     context: str = typer.Option("", "--context", metavar="NAME", help=CONTEXT_HELP, show_default=False),
 ) -> None:
     """Meridian — Deploy and manage self-hosted VPN servers."""
@@ -474,28 +488,12 @@ def deploy_cmd(
         str,
         typer.Option("--user", "-u", help=USER_HELP, show_default=False, rich_help_panel=SERVER_ACCESS),
     ] = "",
-    ssh_port: Annotated[
-        int,
-        typer.Option(
-            "--ssh-port",
-            min=0,
-            max=65535,
-            help=SSH_PORT_HELP,
-            show_default=False,
-            rich_help_panel=SERVER_ACCESS,
-        ),
-    ] = 0,
+    ssh_port: DeploySshPort = None,
     harden: bool = typer.Option(
         True,
         "--harden/--no-harden",
         help="Harden SSH and firewall (disable if other services share the server)",
         rich_help_panel=SERVER_ACCESS,
-    ),
-    client_ips: bool = typer.Option(
-        False,
-        "--client-ips/--no-client-ips",
-        hidden=True,  # the control service cannot forward client IPs yet
-        help="Forward each client's real IP to the server",
     ),
     display_name: str = typer.Option(
         "",
@@ -564,7 +562,6 @@ def deploy_cmd(
         warp=warp,
         geo_block=geo_block,
         hysteria2=hysteria2,
-        client_ips=client_ips,
         country=country,
         ssh_port=ssh_port,
         fingerprint=fingerprint,
@@ -586,7 +583,7 @@ def check_cmd(
     domain: str = typer.Option("", "--domain", "-d", help="Domain to check on a server not deployed yet"),
     sni: str = typer.Option("", "--sni", "-s", help="Camouflage target to check on a server not deployed yet"),
     user: User = "",
-    ssh_port: SshPort = 0,
+    ssh_port: JsonSshPort = None,
     ai: bool = typer.Option(False, "--ai", help="Copy an AI-ready diagnostic prompt to the clipboard"),
     repair: bool = typer.Option(False, "--repair", help="Reinstall and restart a stopped or broken control service"),
     yes: Yes = False,
@@ -740,7 +737,12 @@ def logs_cmd(
 @app.command("panel", rich_help_panel=GET_STARTED)
 def panel_cmd(
     setup_link: bool = typer.Option(
-        False, "--setup-link", hidden=True, help="Print a fresh one-time setup link for the web panel"
+        False,
+        "--setup-link",
+        help=(
+            "Print a one-time setup or recovery link "
+            "(replaces an existing password, TOTP, and passkeys, and signs out all devices)"
+        ),
     ),
 ) -> None:
     """Show the fleet's web panel URL, with a one-time setup link until it has an owner"""

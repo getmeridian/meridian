@@ -60,7 +60,6 @@ class NodeAddRequest(CoreModel):
     sni: OptionalHostnameValue = ""
     domain: OptionalHostnameValue = ""
     country: OptionalCountryCodeValue = ""
-    harden: bool = True
     yes: bool = False
     # Camouflage with the operator's own hostname (sni, else domain) instead of a borrowed site.
     self_steal: bool = False

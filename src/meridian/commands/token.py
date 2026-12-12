@@ -15,6 +15,7 @@ from meridian.control.token_capabilities import capability_catalog, permission
 from meridian.core.errors import LocalStateError, RemnawaveFleetError
 from meridian.core.models import CoreModel, Summary
 from meridian.core.output import OperationContext, command_envelope
+from meridian.core.queries import bounded_integer
 from meridian.core.token_models import DEFAULT_TOKEN_DAYS, TokenCreate, TokenCreateResult, TokenPreview
 from meridian.i18n import current_locale, isolate, t
 from meridian.renderers import emit_json
@@ -93,7 +94,7 @@ def run_create(
     *,
     capabilities: list[str] | None,
     scope: str | None,
-    expires_days: int | None,
+    expires_days: str | int | None,
     expires_at: str | None,
     never_expires: bool,
     dry_run: bool,
@@ -101,9 +102,15 @@ def run_create(
 ) -> None:
     operation = OperationContext()
     with error_context("token.create", timer=operation.timer):
-        days = (
-            expires_days if expires_days is not None or expires_at is not None or never_expires else DEFAULT_TOKEN_DAYS
-        )
+        parsed_days: int | None
+        if isinstance(expires_days, str):
+            try:
+                parsed_days = bounded_integer(expires_days, "--expires-days", 1, 3650)
+            except ValueError as exc:
+                fail(str(exc), hint_type="user")
+        else:
+            parsed_days = expires_days
+        days = parsed_days if parsed_days is not None or expires_at is not None or never_expires else DEFAULT_TOKEN_DAYS
         try:
             request = TokenCreate.model_validate(
                 {

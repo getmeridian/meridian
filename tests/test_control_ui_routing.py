@@ -31,7 +31,7 @@ def test_routing_remains_read_only_in_general_settings(locale: str, policy: str)
     shown = "ru-split" if policy == "absent" else policy
     explanation = "settings.routing_full" if shown == "full" else "settings.routing_ru_split"
     assert shown in result["text"] and catalog[explanation] in result["text"]
-    command = "meridian fleet routing ru-split" if shown == "full" else "meridian fleet routing full"
+    command = "meridian fleet routing set ru-split" if shown == "full" else "meridian fleet routing set full"
     assert command in result["text"]
     assert result["controls"] == 0
     assert all(request["method"] == "GET" for request in result["requests"])

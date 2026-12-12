@@ -336,8 +336,8 @@ meridian fleet contact --text "" --link none --yes
 ## 管理者通知
 
 ```bash
-meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --for person --yes
-meridian fleet notice show --for person --json
+meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --client person --yes
+meridian fleet notice show --client person --json
 meridian fleet notice clear --yes
 ```
 

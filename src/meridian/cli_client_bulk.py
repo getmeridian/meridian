@@ -21,12 +21,12 @@ from meridian.cli_options import (
 )
 from meridian.cli_people import (
     Attention,
+    Clients,
     Expiring,
     Lifecycle,
-    MatchProfile,
     Never,
     Order,
-    Persons,
+    Profile,
     Quota,
     Reason,
     Search,
@@ -48,7 +48,7 @@ def bulk_extend(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -57,12 +57,12 @@ def bulk_extend(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review extend for selected people, then commit the exact preview."""
+    """Extend expiry by days or months for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("extend", locals())
@@ -74,7 +74,7 @@ def bulk_expiry(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -83,12 +83,12 @@ def bulk_expiry(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review expiry for selected people, then commit the exact preview."""
+    """Set or clear the expiry date for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("expiry", locals())
@@ -102,7 +102,7 @@ def bulk_quota(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -111,12 +111,12 @@ def bulk_quota(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review quota for selected people, then commit the exact preview."""
+    """Set or clear traffic limits and reset periods for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("quota", locals())
@@ -127,7 +127,7 @@ def bulk_reset_traffic(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -136,12 +136,12 @@ def bulk_reset_traffic(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Reset selected people's period traffic after reviewing the exact changes."""
+    """Reset period traffic to zero for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("reset-traffic", locals())
@@ -152,7 +152,7 @@ def bulk_enable(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -161,12 +161,12 @@ def bulk_enable(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review enable for selected people, then commit the exact preview."""
+    """Enable selected suspended people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("enable", locals())
@@ -177,7 +177,7 @@ def bulk_disable(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -186,12 +186,12 @@ def bulk_disable(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review disable for selected people, then commit the exact preview."""
+    """Suspend selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("disable", locals())
@@ -203,7 +203,7 @@ def bulk_tag(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -212,12 +212,12 @@ def bulk_tag(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review tag for selected people, then commit the exact preview."""
+    """Set or clear the private tag for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("tag", locals())
@@ -229,7 +229,7 @@ def bulk_devices(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -238,12 +238,12 @@ def bulk_devices(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review devices for selected people, then commit the exact preview."""
+    """Set, exempt, or inherit device caps for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("devices", locals())
@@ -258,7 +258,7 @@ def bulk_renewal(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -267,26 +267,26 @@ def bulk_renewal(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review renewal for selected people, then commit the exact preview."""
+    """Configure or disable automatic renewal for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("renewal", locals())
 
 
-@bulk_app.command("set-profiles", rich_help_panel="Reviewed changes")
-def bulk_set_profiles(
-    profile: list[str] | None = typer.Option(
-        None, "--profile", metavar="PROFILE", help="Replace memberships; repeat for every profile to keep"
+@bulk_app.command("profiles", rich_help_panel="Reviewed changes")
+def bulk_profiles(
+    set_profile: list[str] | None = typer.Option(
+        None, "--set-profile", metavar="PROFILE", help="Replace memberships; repeat for every profile to keep"
     ),
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -295,23 +295,23 @@ def bulk_set_profiles(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review profile membership and lost access for the same frozen selection."""
+    """Replace access profile memberships for selected people"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("set-profiles", locals())
 
 
-@bulk_app.command("delete", rich_help_panel="Reviewed changes")
-def bulk_delete(
+@bulk_app.command("remove", rich_help_panel="Reviewed changes")
+def bulk_remove(
     q: Search = "",
     status: Status = "",
     tag: Tag = None,
-    match_profile: MatchProfile = "",
+    match_profile: Profile = "",
     expiring: Expiring = None,
     quota: Quota = None,
     never: Never = False,
@@ -320,12 +320,12 @@ def bulk_delete(
     lifecycle: Lifecycle = "",
     sort: Sort = "name",
     order: Order = None,
-    persons: Persons = None,
+    clients: Clients = None,
     dry_run: DryRun = False,
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Review delete for selected people, then commit the exact preview."""
+    """Remove selected people atomically through the control service"""
     from meridian.commands.client_bulk import run_bulk
 
     run_bulk("delete", locals())
@@ -338,7 +338,7 @@ def bulk_undo(
     dry_run: DryRun = False,
     _json: Json = False,
 ) -> None:
-    """Undo reversible fields within ten minutes when every person is unchanged."""
+    """Undo reversible fields within ten minutes when every person is unchanged"""
     from meridian.commands.client_bulk import run_receipt
 
     run_receipt(receipt_id, undo=True, yes=yes, dry_run=dry_run)
@@ -349,7 +349,7 @@ def bulk_receipt(
     receipt_id: str = typer.Argument(..., help="ID returned by a bulk commit"),
     _json: Json = False,
 ) -> None:
-    """Read a durable receipt without private notes or credentials."""
+    """Read a durable receipt without private notes or credentials"""
     from meridian.commands.client_bulk import run_receipt
 
     run_receipt(receipt_id)

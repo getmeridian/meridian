@@ -107,7 +107,7 @@ JSON `data` 包含 `plan_hash`、`generation` 和 `actions[]` 带 `status: "conv
 
 ### meridian client
 
-`client set NAME --profile PROFILE` 在服务预览后替换配置成员关系；为每个需保留的配置重复 `--profile`。`--dry-run` 只预览，JSON 写入需要 `--yes`。限额、备注或语言请单独修改。`client bulk set-profiles --profile PROFILE` 使用其他批量操作相同的筛选及固定提交机制，包括可重复的 `--person`、`--search` 和 `--tag`。
+`client set NAME --profile PROFILE` 在服务预览后替换配置成员关系；为每个需保留的配置重复 `--profile`。`--dry-run` 只预览，JSON 写入需要 `--yes`。限额、备注或语言请单独修改。`client bulk profiles --set-profile PROFILE` 使用其他批量操作相同的筛选及固定提交机制，包括可重复的 `--client`、`--search`、`--tag` 和 `--profile`。
 
 
 以下时间安排选项适用于 `client add` 和 `client set`。初始设置仅在创建时应用，后续 apply 会保留管理员修改。`client show` 的 JSON 包含类型明确的字段和服务计算的 `schedule`。`client set --dry-run` 返回 `data.schedule_preview` 与 `applied: false`；JSON 模式保存时间安排需添加 `--yes`。`client extend --days N` 对待激活账户只增加有效天数，不开始计时；激活后延长到期时间，并开始新一轮续期。
@@ -201,9 +201,9 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 
 #### 经审核的批量更改
 
-`client list` 返回前 100 个匹配人员。`--limit 1–500` 设置页面大小，`--cursor VALUE` 继续同一查询。JSON 新增 `total`、`facets` 与可选的 `next_cursor`，摘要针对返回页面。`client bulk ACTION` 使用相同查询，随后冻结预览、显示表格、确认并原子提交。`--dry-run` 仅预览，JSON 提交和撤销需要 `--yes`。精确 `--person USERNAME` 不能与筛选合用。使用 `client bulk receipt ID` 读回执，使用 `client bulk undo ID` 撤销。提交回复丢失时读取回执确认结果。
+`client list` 返回前 100 个匹配人员。`--limit 1–500` 设置页面大小，`--cursor VALUE` 继续同一查询。JSON 新增 `total`、`facets` 与可选的 `next_cursor`，摘要针对返回页面。`client bulk ACTION` 使用相同查询，随后冻结预览、显示表格、确认并原子提交。`--dry-run` 仅预览，JSON 提交和撤销需要 `--yes`。精确 `--client USERNAME` 不能与筛选合用。使用 `client bulk receipt ID` 读回执，使用 `client bulk undo ID` 撤销。提交回复丢失时读取回执确认结果。
 
-`client list --profile PROFILE` 按已分配的访问配置筛选，包括 `default`。批量操作使用 `--match-profile PROFILE`，因此 `set-profiles --profile` 继续表示要分配的配置。JSON 包含考虑其他筛选的 `facets.profile` 计数和每行已保存的 `profiles`。属于多个配置的人员在每个配置中各计一次，在列表中只出现一次。空计数键表示不受当前配置筛选影响的所有匹配人数。格式有效但未知的配置 ID 没有匹配结果；格式无效的 ID 在访问服务前被拒绝。
+`client list --profile PROFILE` 与 `client bulk ACTION --profile PROFILE` 按已分配的访问配置筛选，包括 `default`；`client bulk profiles --set-profile PROFILE` 指定要分配的配置（与 `--tag` / `--set-tag` 一致）。JSON 包含考虑其他筛选的 `facets.profile` 计数和每行已保存的 `profiles`。属于多个配置的人员在每个配置中各计一次，在列表中只出现一次。空计数键表示不受当前配置筛选影响的所有匹配人数。格式有效但未知的配置 ID 没有匹配结果；格式无效的 ID 在访问服务前被拒绝。
 
 提交或撤销回复丢失时，会读取回执核实结果；只有回执记录已撤销时，才会报告撤销成功。控制台保留更新后的回执，并在重新打开时再次读取。`client bulk undo ID --dry-run` 不发送写入请求，只检查操作是否可撤销、尚未撤销且仍在撤销期限内；最终撤销还会检查人员当前状态和入站容量。
 
@@ -224,18 +224,18 @@ JSON 筛选计数对所有有效标签均保持整数，包括 `TOKEN` 和 `API_
 | `meridian client bulk tag --set-tag none` | 设置或清除标签 |
 | `meridian client bulk devices --devices unlimited` | 设置设备限制 |
 | `meridian client bulk renewal --renew-days 30 --renewals 5` | 设置或清除续期 |
-| `meridian client bulk set-profiles --profile PROFILE` | 替换访问配置成员关系（为每个要保留的配置重复 `--profile`） |
-| `meridian client bulk delete` | 通过服务的冻结预览和提交原子删除用户 |
+| `meridian client bulk profiles --set-profile PROFILE` | 替换访问配置成员关系（为每个要保留的配置重复 `--set-profile`） |
+| `meridian client bulk remove` | 通过服务的冻结预览和提交原子移除用户 |
 | `meridian client bulk undo ID` | 十分钟内撤销可逆字段 |
 | `meridian client bulk receipt ID` | 读取持久回执 |
 
-共享筛选：`--search TEXT`、`--status STATUS`、`--tag TAG`、`--match-profile PROFILE`、`--expiring-within DAYS`、`--quota-at-least PERCENT`、`--never-used`、`--attention`、`--attention-reason REASON`、`--lifecycle STATE`、`--sort name|usage|expiry|activity` 与 `--order asc|desc`。`--attention` 匹配任何原因，不能与 `--attention-reason` 同用。周期状态：`pending`、`renewing`、`fixed`、`unlimited`。先按忽略大小写的显示名称，再按完整用户名排序。规则见[客户端管理](/zh/client-management/)。
+共享筛选：`--search TEXT`、`--status STATUS`、`--tag TAG`、`--profile PROFILE`、`--expiring-within DAYS`、`--quota-at-least PERCENT`、`--never-used`、`--attention`、`--attention-reason REASON`、`--lifecycle STATE`、`--sort name|usage|expiry|activity` 与 `--order asc|desc`。`--attention` 匹配任何原因，不能与 `--attention-reason` 同用。周期状态：`pending`、`renewing`、`fixed`、`unlimited`。先按忽略大小写的显示名称，再按完整用户名排序。规则见[客户端管理](/zh/client-management/)。
 
 批量预览将所选人员和行版本冻结十分钟。提交在一个事务中应用所有审核的更改，并返回不含备注或凭据的持久回执。可逆修改可在十分钟内撤销一次；删除和流量重置不可逆。所有人员都由服务管理。
 
 先运行 `meridian client remove sample-a sample-b --dry-run --json` 预览，再运行 `meridian client remove sample-a sample-b --yes --json` 提交。拒绝确认不会写入。允许零人员；`meridian test` 没有活跃人员时报告证据不可用（退出码 3）。`--proposal` 已退役。使用单人 `client remove NAME --cut-off` 披露并关闭已有会话；否则先前传输可能继续。
 
-`meridian client bulk extend --months 1 --person sample-a --dry-run --json`
+`meridian client bulk extend --months 1 --client sample-a --dry-run --json`
 
 `meridian client bulk renewal --renew-months 1`
 
@@ -299,7 +299,7 @@ meridian profile remove limited --yes --json
 ```
 meridian server add [USER@]IP[:PORT]|local [--name NAME] [--user USER] [--ssh-port PORT]
 meridian server list [--json]
-meridian server set NAME [--allowance SIZE] [--reset-day DAY] [--provider TEXT] [--pay-on DATE] [--pay-every month|year|none] [--dry-run] [--yes] [--json]
+meridian server billing SERVER [--allowance SIZE] [--reset-day DAY] [--provider TEXT] [--pay-on DATE] [--pay-every month|year|none] [--dry-run] [--yes] [--json]
 meridian server remove NAME_OR_IP [--yes]
 ```
 
@@ -312,7 +312,7 @@ meridian server remove NAME_OR_IP [--yes]
 
 `server add local` 会保存当前这台机器；之后的命令会直接在本机上运行，而不通过 SSH。名称和地址必须唯一；`server add` 遇到冲突时会报错拒绝，而不会改写已有服务器。`server remove` 仅删除已保存的连接配置，只要该服务器仍在拓扑中承担角色就会拒绝删除。
 
-控制服务保存已声明服务器的流量额度和付款日期。 `server set NAME` 接受已保存的服务器名称、连接配置 ID 或地址。省略的选项保留原值；不带选项时读取当前设置。`server list --json` 返回已保存的连接配置、`metadata` 和计算得到的下次付款日期。控制服务不可用时，仍会列出已保存的服务器，但不会显示当前额度和付款信息。
+控制服务保存已声明服务器的流量额度和付款日期。`server billing SERVER` 接受已保存的服务器名称、连接配置 ID 或地址。省略的选项保留原值；不带选项时读取当前设置。`server list --json` 返回已保存的连接配置、`metadata` 和计算得到的下次付款日期。控制服务不可用时，仍会列出已保存的服务器，但不会显示当前额度和付款信息。
 
 | 服务器设置 | 默认值 | 含义 |
 |---|---|---|
@@ -323,12 +323,12 @@ meridian server remove NAME_OR_IP [--yes]
 | `--pay-every PERIOD` | none | `month`、`year` 或 `none`；重复付款需要指定日期 |
 | `--dry-run` | | 审阅变更，暂不应用 |
 | `--yes`、`-y` | | 应用已审阅的变更并跳过确认；JSON 模式或没有终端时必须使用 |
-| `--json` | | 为 `server list` 或 `server set` 输出 `meridian.output/v1` 信封 |
+| `--json` | | 为 `server list` 或 `server billing` 输出 `meridian.output/v1` 信封 |
 
 ```bash
-meridian server set edge --allowance 20TB --reset-day 15 --provider "示例服务商" --pay-on 2026-11-15 --pay-every month --dry-run --json
-meridian server set edge --allowance 20TB --reset-day 15 --yes
-meridian server set edge --allowance none --pay-on none --yes
+meridian server billing edge --allowance 20TB --reset-day 15 --provider "示例服务商" --pay-on 2026-11-15 --pay-every month --dry-run --json
+meridian server billing edge --allowance 20TB --reset-day 15 --yes
+meridian server billing edge --allowance none --pay-on none --yes
 ```
 
 启用额度或更改重置日时，控制服务从保存设置的那一刻开始计量。本周期此前的用量未知。仅更改额度大小、服务商或付款日期会保留周期用量。每月和每年的付款日期在读取时计算：原日期按 UTC 过去后，自动选择下一次，并在较短月份和闰年之后恢复原始基准日。单次日期过期后保持逾期状态。移除服务器的最后一个角色会删除其信息；迁移出口时，信息仍属于原物理服务器。额度与提醒用于提示，不会阻止流量。
@@ -340,7 +340,7 @@ meridian server set edge --allowance none --pay-on none --yes
 ```
 meridian node add [USER@]IP[:PORT] [flags]
 meridian node list [--json]
-meridian node restart NAME [--core|--all] [--yes] [--json]
+meridian node restart NODE [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
@@ -352,8 +352,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--name NAME` | (自动) | 节点的友好名称 |
 | `--user USER` | 已保存或 root | 节点上的 SSH 用户 |
 | `--ssh-port PORT` | 已保存或 22 | 节点的 SSH 端口（`node add`、`node replace`） |
-| `--sni HOST` | (自动) | 此节点的 Reality 伪装目标（不指定时优先选择节点同子网内的网站，否则为 `www.google.com`） |
-| `--domain DOMAIN` | (无) | 节点域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN；Hysteria2 使用其证书 |
+| `--sni`, `-s HOST` | (自动) | 此节点的 Reality 伪装目标（不指定时优先选择节点同子网内的网站，否则为 `www.google.com`） |
+| `--domain`, `-d DOMAIN` | (无) | 节点域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN；Hysteria2 使用其证书 |
 | `--self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni`：`NEW_SNI` 是你自己的域名 |
 | `--telegram-proxy-domain DOMAIN` | (无) | `node add`：指向此出口的专用仅 DNS 域名，用于可选的 [Telegram WEB 代理](/zh/telegram-proxy/)（`telemt` WEB 模式），或填 `auto` 使用无需域名的快速测试 `sslip.io` 地址 |
 | `--telegram-proxy-carrier MODE` | https | `node add`：Telegram WEB 代理传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
@@ -361,7 +361,6 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--carrier MODE` | https | `node telegram-proxy`：传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
 | `--remove` | 关 | `node telegram-proxy`：关闭并移除此出口上的 Telegram WEB 代理 |
 | `--country CC` | 地址注册机构 | 显示在连接名称中的国家；注册机构信息有误时（任播或租用地址段）请手动指定 |
-| `--harden / --no-harden` | 启 | 操作系统、SSH 和防火墙加固。集群服务器始终保持启用；`--no-harden` 会被拒绝 |
 | `--yes` | | 跳过确认提示 |
 | `--forget-unreachable` | | `node remove`, `node replace`: 被移除的服务器无法通过 SSH 连接（被封锁或已删除）时，忘记其上部署的内容，而不是让清理失败；在你删除它之前，它会继续为原有用户提供服务 |
 | `--force` | | `node remove`：同时删除指向此出口的中继链 |
@@ -400,7 +399,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--exit/-e EXIT` | (add 需要) | 出口服务器 IP 或名称 |
 | `--name NAME` | (自动) | 中继的友好名称（如 "ru-moscow"） |
 | `--port/-p PORT` | 443 | 中继服务器上的监听端口 |
-| `--sni HOST` | 出口的目标 | 此中继的 Reality 伪装目标；省略以使用出口的 |
+| `--sni/-s HOST` | 出口的目标 | 此中继的 Reality 伪装目标；省略以使用出口的 |
 | `--user/-u USER` | 已保存或 root | 中继服务器上的 SSH 用户 |
 | `--ssh-port PORT` | 已保存或 22 | 中继服务器的 SSH 端口（`relay add`） |
 | `--yes/-y` | | 跳过确认提示 |
@@ -420,8 +419,8 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 从出口将选定的目标通过 Cloudflare WARP、直接或不通过任何地方发送，领先于出口的默认出站。
 
 ```
-meridian route add EXIT VALUE... --via warp|direct|block [--name ID] [--json]
-meridian route add EXIT --preset ai [--via warp|direct|block] [--name ID] [--json]
+meridian route add EXIT VALUE... --via warp|direct|block [--name ID] [--yes] [--json]
+meridian route add EXIT --preset ai [--via warp|direct|block] [--name ID] [--yes] [--json]
 meridian route list [EXIT] [--json]
 meridian route remove EXIT ROUTE [--yes] [--json]
 ```
@@ -431,7 +430,7 @@ meridian route remove EXIT ROUTE [--yes] [--json]
 | `--via ACTION` | 使用 `--preset` 时为 `warp`，否则 add 必填 | `warp`、`direct` 或 `block` |
 | `--preset NAME` | | 用命名的目标集合代替 `VALUE`：`ai`（AI 服务） |
 | `--name ID` | 预设名，或带编号的操作 | 路由 ID 显示在 `route list` 并由 `route remove` 使用 |
-| `--yes/-y` | | 跳过删除确认（需要用 `--json`） |
+| `--yes/-y` | | 跳过 `route add` 和 `route remove` 的确认（使用 `--json` 时必需） |
 | `--json` | | 发出 `meridian.output/v1` 信封（`data.override` 用于 add/remove，`data.exits[]` 用于 list） |
 
 `EXIT` 是出口 ID、保存的服务器名称或 IP。每个 `VALUE` 是一个域名（包括子域名）、`geosite:NAME` 或 `geoip:NAME`；一个路由持有一种。
@@ -452,13 +451,16 @@ meridian fleet inventory [--json]
 meridian fleet history [--json]
 meridian fleet events [--since ID] [--limit N] [--json]
 meridian fleet usage [--days N] [--json]
-meridian fleet routing [ru-split|full] [--dry-run] [--yes] [--json]
-meridian fleet response-rules test [--user-agent UA] [--accept TYPE] [--person NAME] [--suffix SUFFIX] [--json]
+meridian fleet routing [--json]
+meridian fleet routing set POLICY [--dry-run] [--yes] [--json]
+meridian fleet routing explain DESTINATION [--client NAME] [--format FORMAT] [--port PORT] [--network tcp|udp] [--protocol other|bittorrent] [--json]
+meridian fleet response-rules test [--user-agent UA] [--accept TYPE] [--client NAME] [--suffix SUFFIX] [--json]
 meridian fleet contact [--text TEXT] [--link LINK|none] [--dry-run] [--yes] [--json]
 meridian fleet title [TITLE] [--dry-run] [--yes] [--json]
 meridian fleet refresh [HOURS] [--dry-run] [--yes] [--json]
-meridian fleet notice show [--for NAME] [--json]
-meridian fleet notice set TEXT [--until WHEN] [--for NAME] [--yes] [--json]
+meridian fleet notice [--client NAME] [--json]
+meridian fleet notice show [--client NAME] [--json]
+meridian fleet notice set TEXT [--until WHEN] [--client NAME] [--dry-run] [--yes] [--json]
 meridian fleet notice clear [--yes] [--json]
 meridian fleet language [auto|en|ru|fa|zh] [--yes] [--json]
 meridian fleet upgrade [--latest | --tested] [--yes]
@@ -474,8 +476,8 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 | `--json` | | 将结果作为 `meridian.output/v1` 信封发出（`status`、`inventory`、`history`、`events`、`usage`、`routing`、`response-rules test`、`contact`、`title`、`refresh`、`notice`、`language`、`export`、`import`） |
 | `--latest` | | 查找所支持主版本内更新的 Realm 与 `telemt`（Telegram WEB 代理）发行版；默认保留已测试或已选择的版本 |
 | `--tested` | | `fleet upgrade`：跳过 GitHub；Realm 和 `telemt` 保持在已测试的版本或你已升级到的版本 |
-| `--yes`, `-y` | | `fleet upgrade`、`fleet routing`、`fleet import`：跳过确认 |
-| `--dry-run` | | `fleet routing`、`fleet import`：显示变更和审查结果，不应用任何内容 |
+| `--yes`, `-y` | | `fleet upgrade`、`fleet routing set`、`fleet notice set`/`clear`、`fleet import`：跳过确认 |
+| `--dry-run` | | `fleet routing set`、`fleet notice set`、`fleet import`：显示变更和预览，不应用任何内容 |
 | `--forget-unreachable` | | `fleet import`：忘记已移除且 SSH 端口无响应的服务器上部署的内容 |
 
 **`fleet status`** — 控制服务健康状态、每个 agent 的最近报告及其是否已应用当前配置、中继监听端口以及客户端数量。没有用户不会降低健康状态；已禁用、达到限额或过期的客户端会正常统计，属于你的主动设置而非故障。中继监听端口可达只能证明 TCP 连通，因此未经完整验证的中继路由会使健康状态保持为 `unknown`；请用 `meridian test` 测试完整路径。退出码 `0` 表示健康，`4` 表示降级，`3` 表示未知。
@@ -496,7 +498,7 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 
 **`fleet upgrade`**: 控制服务和节点 agent 升级到安装的 Meridian 版本，并保留节点身份。中继和 Telegram WEB 代理默认使用此版本 Meridian 测试过的 Realm 与 `telemt` 版本，或此集群此前选定的更高版本。只有指定 `--latest` 时才会在 GitHub 上查找同一主版本的新发行版。Meridian 保存所选版本，并按公布的 SHA-256 校验每个归档。命令先显示版本，确认后应用方案，再运行 `meridian check`。若无法读取版本，会在更改前以退出码 3 停止。
 
-**`fleet routing`** — 从本地拓扑读取当前客户端路由策略，并解释两种选项。`ru-split`（默认）让匹配规则的俄罗斯目的地、私有地址和局域网直连；`full` 让互联网流量通过 VPN，包括俄罗斯目的地，同时保留私有地址和局域网直连。两者都会阻止 QUIC。 仅在 `ru-split` 下，Xray JSON 才会直连已识别的 BitTorrent 对等节点。`full` 下的公网对等连接通过 VPN。传入策略即可编辑拓扑、审核、确认，并应用此次审核的内容。没有终端或使用 `--json` 时，更改需要 `--yes`；`--dry-run` 显示审核结果而不应用。JSON 返回 `data.client_routing`、`choices[]` 以及适用的审核和应用结果。应用会在下次刷新订阅或手动刷新后收到策略。网页面板在“设置”中只读显示策略。出口地理封锁单独设置；Base64 链接不携带路由规则。有关格式限制及如何在出口允许俄罗斯目的地，请参见[客户端路由](/zh/split-routing/)。
+**`fleet routing`** — 从本地拓扑读取当前客户端路由策略，并解释两种选项。`ru-split`（默认）让匹配规则的俄罗斯目的地、私有地址和局域网直连；`full` 让互联网流量通过 VPN，包括俄罗斯目的地，同时保留私有地址和局域网直连。两者都会阻止 QUIC。 仅在 `ru-split` 下，Xray JSON 才会直连已识别的 BitTorrent 对等节点。`full` 下的公网对等连接通过 VPN。使用 `fleet routing set POLICY` 编辑拓扑、审核、确认并应用此次审核的内容。没有终端或使用 `--json` 时，更改需要 `--yes`；`--dry-run` 显示审核结果而不应用。JSON 返回 `data.client_routing`、`choices[]` 以及适用的审核和应用结果。应用会在下次刷新订阅或手动刷新后收到策略。网页面板在“设置”中只读显示策略。出口地理封锁单独设置；Base64 链接不携带路由规则。有关格式限制及如何在出口允许俄罗斯目的地，请参见[客户端路由](/zh/split-routing/)。
 
 **`fleet export`** — 把集群已审查的拓扑输出为可编辑的 YAML 文件：出口及其协议路径、中继、网关、出口池、路由规则、路由和访问配置。导出文件不包含用户、订阅名称、刷新间隔、公开联系方式、服务器额度或付款信息。已保存的服务器按名称列出，没有名称时使用地址。文件以 `schema: meridian.fleet/v1` 开头。Reality 密钥、API 令牌、客户端链接以及 XHTTP 和 WSS 的传输路径都留在 Meridian 中，不会列出。`--json` 在 `data.document` 下返回同一份文档。
 
@@ -510,19 +512,19 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 
 **`fleet contact`** — 在**设置 → 常规**中或用 `fleet contact` 修改公开说明和支持链接。在面板修改联系方式前需要重新确认身份。未指定的字段保持原值；`--text ""` 清除说明，`--link none` 清除链接。JSON 返回 `data.owner_contact` 和 `data.version`。 在旧文件中，省略 `owner_contact` 会保留当前联系方式。显式提供时会替换整个联系方式：`owner_contact: {}` 清空两个字段，只提供文本则删除旧链接。预览会显示每一项更改。
 
-**服务器流量额度** — `fleet status` 和网页面板的“服务器”页面显示周期用量、服务商、重置日、下次付款日期以及服务器提醒。用量是已接受用户流量的估算值（上传 + 下载），不包含协议开销、服务器自身下载以及中继转发流量。报告计入接收时所在的 UTC 周期，因此延迟报告可能增加后一个周期的用量。中继及未运行 agent 的控制服务器显示 **未计量**，不显示用量数字。 在**服务器**中或用 `meridian server set NAME` 修改付款信息。只需要连接控制服务，即使出口离线也可保存。
+**服务器流量额度** — `fleet status` 和网页面板的“服务器”页面显示周期用量、服务商、重置日、下次付款日期以及服务器提醒。用量是已接受用户流量的估算值（上传 + 下载），不包含协议开销、服务器自身下载以及中继转发流量。报告计入接收时所在的 UTC 周期，因此延迟报告可能增加后一个周期的用量。中继及未运行 agent 的控制服务器显示 **未计量**，不显示用量数字。 在**服务器**中或用 `meridian server billing SERVER` 修改付款信息。只需要连接控制服务，即使出口离线也可保存。
 
 `GET /api/servers` 需要 read 权限，返回 `server-usage` 合同：服务器信息、UTC 周期边界、已计数字节、计量开始时间、下次付款以及计量范围。`GET /api/attention` 增加 `servers[]`：达到 80% 时为 `allowance_near`，达到 100% 时为 `allowance_exceeded`，付款日期在 7 天内时为 `payment_due`，已过期的单次日期为 `payment_overdue`。查询参数 `allowance_percent` 和 `allowance_exceeded_percent` 的范围是 1–100，前者不得高于后者；`payment_days` 的范围是 1–30。额度与付款提醒会设置 `summary.needs_attention`；部署健康状态和退出码继续表示服务运行状态。
 
-通知由管理者维护，保存在控制服务中。`fleet notice set` 先显示预览，再请求确认；`--until WHEN` 设置到期时间，`--for NAME` 使用真实账户信息，JSON 修改需要 `--yes`。`fleet notice show` 读取通知；`fleet notice clear` 确认清除。参见[客户端管理](/zh/client-management/)。
+通知由管理者维护，保存在控制服务中。直接运行 `fleet notice` 等效于 `fleet notice show`。`fleet notice set` 先显示预览，再请求确认；`--until WHEN` 设置到期时间，`--client NAME` 使用真实账户信息，`--dry-run` 仅预览而不保存，JSON 修改需要 `--yes`。`fleet notice clear` 确认清除。参见[客户端管理](/zh/client-management/)。
 
 默认 `auto` 使连接页和帮助页跟随每个人的浏览器语言，应用状态提示保持英语。明确选择 `en`、`ru`、`fa` 或 `zh` 可设置页面的初始语言和应用提示语言。`fleet language` 读取设置，`fleet language CODE --yes --json` 保存设置。`client set NAME --language CODE` 设置用户语言，`--language default` 恢复全局默认值。用户在页面上保存的选择优先，且随时可以切换语言。状态代码保持英文。这些服务设置在经过审核的应用操作和加密备份中保留。
 
 
-**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` 切换集群默认客户端路由策略；`meridian fleet routing explain DESTINATION [--person NAME] [--format FORMAT] [--port N] [--network tcp|udp] [--protocol other|bittorrent] [--json]` 按已应用的服务设置离线解释首次匹配的规则，不发起 DNS 或网络请求。策略规则、格式能力及 `POST /api/delivery-policies/explain` 见[分流路由](/zh/split-routing/)。
+**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` 切换集群默认客户端路由策略；`meridian fleet routing explain DESTINATION [--client NAME] [--format FORMAT] [--port PORT] [--network tcp|udp] [--protocol other|bittorrent] [--json]` 按已应用的服务设置离线解释首次匹配的规则，不发起 DNS 或网络请求。策略规则、格式能力及 `POST /api/delivery-policies/explain` 见[分流路由](/zh/split-routing/)。
 
 
-**`fleet response-rules test`** 使用 `--user-agent UA`、可选的 `--accept TYPE`、`--person NAME`、`--suffix SUFFIX` 及 `--json` 读取已应用的应用规则，解释首个自定义或内置匹配、格式或拒绝、策略来源和脱敏后的响应头修改。输入临时保留，限 512/256 个字符；不会获取订阅、查询 DNS、注册设备或写入状态。`--person` 接受 1–64 个字符的账户名或显示名；空值或超长值会返回输入错误（退出码 2）。规则在 `delivery.response_rules` 中编辑，通过 `fleet export` 导出并用 `fleet import` 审阅。应用规则需要 Meridian 控制服务；使用 Remnawave 时，请先运行 `meridian migrate` 再添加规则。[路由指南](/zh/split-routing/)说明字段、优先级和拒绝行为。
+**`fleet response-rules test`** 使用 `--user-agent UA`、可选的 `--accept TYPE`、`--client NAME`、`--suffix SUFFIX` 及 `--json` 读取已应用的应用规则，解释首个自定义或内置匹配、格式或拒绝、策略来源和脱敏后的响应头修改。输入临时保留，限 512/256 个字符；不会获取订阅、查询 DNS、注册设备或写入状态。`--client` 接受 1–64 个字符的账户名或显示名；空值或超长值会返回输入错误（退出码 2）。规则在 `delivery.response_rules` 中编辑，通过 `fleet export` 导出并用 `fleet import` 审阅。应用规则需要 Meridian 控制服务；使用 Remnawave 时，请先运行 `meridian migrate` 再添加规则。[路由指南](/zh/split-routing/)说明字段、优先级和拒绝行为。
 
 ### meridian context
 
@@ -710,13 +712,13 @@ meridian teardown [SERVER] [--user USER] [--ssh-port PORT] [--yes] [--discard-ba
 meridian backup pull [--name NAME]
 meridian backup recovery-key [--yes]
 meridian backup devices
-meridian backup revoke ID
+meridian backup revoke ID [--yes]
 ```
 
 | 标志 | 默认值 | 说明 |
 |------|---------|-------------|
 | `--name NAME` | 这台电脑的主机名 | `backup pull`：这台机器的密钥首次注册时使用的名称 |
-| `--yes`, `-y` | | `backup recovery-key`：不询问直接替换已有的恢复密钥 |
+| `--yes`, `-y` | | `backup recovery-key`、`backup revoke`：跳过确认提示 |
 
 每个修改集群的命令执行之后，Meridian 都会把控制服务的最新快照保存到 `cluster.yml` 旁边的 `snapshots/` 中（保留最近几份）。快照包含用户、限额、流量、修订、API 令牌，以及这台机器的 `cluster.yml` 和 `servers.json` 副本，因此可以在一台什么都没有的机器上重建集群。它加密给每台已注册机器的密钥和恢复密钥，从不包含签名密钥、会话或网页面板密码。保存失败只会给出警告，绝不会让触发它的命令失败。
 
@@ -854,12 +856,12 @@ meridian help [agents | COMMAND...]
 | `--verbose` | 启用调试日志 |
 | `--quiet`, `-q` | 压制进度输出 |
 | `--context NAME` | 操作另一组服务器（[meridian context](#meridian-context)）；默认：`MERIDIAN_CONTEXT`，否则为当前上下文。也可以写在命令之后，如 `meridian deploy 203.0.113.5 --context work` |
-| `--lang CODE` | 设置向导的语言：`en`、`ru`、`fa` 或 `zh`（默认：已保存的选择，否则询问） |
+| `--lang CODE` | CLI 输出语言：`en`、`ru`、`fa` 或 `zh`（默认：`MERIDIAN_LANG`、已保存的选择或终端语言） |
 | `--json` | 从支持它的命令请求 JSON 信封；其他命令明确失败 |
 | `--install-completion` | 为当前 shell 安装补全 |
 | `--show-completion` | 为当前 shell 打印补全脚本 |
 
-JSON 输出使用 `meridian.output/v1` 信封（`schema`、`command`、`operation_id`、`status`、`summary`、`data`、`warnings`、`errors`）。所有列出了 `--json` 的命令都支持该格式：`deploy`、`plan`、`apply`、`check`、`test`、`probe`，所有 `client`、`route`、`profile`、`privacy`、`token` 和 `api` 命令，除 `upgrade` 外的所有 `fleet` 子命令，以及 `node list`/`restart`、`relay list`、`server list`/`set` 和 `context list`。全局 `--json` 与子命令自身的 `--json` 等效。所有敏感信息在输出为 JSON 前都会自动脱敏。运行 `meridian api commands --json` 可查看完整契约列表。
+JSON 输出使用 `meridian.output/v1` 信封（`schema`、`command`、`operation_id`、`status`、`summary`、`data`、`warnings`、`errors`）。所有列出了 `--json` 的命令都支持该格式：`deploy`、`plan`、`apply`、`check`、`test`、`probe`，所有 `client`、`route`、`profile`、`privacy`、`token` 和 `api` 命令，除 `upgrade` 外的所有 `fleet` 子命令，以及 `node list`/`restart`、`relay list`、`server list`/`billing` 和 `context list`。全局 `--json` 与子命令自身的 `--json` 等效。所有敏感信息在输出为 JSON 前都会自动脱敏。运行 `meridian api commands --json` 可查看完整契约列表。
 
 ## 常见服务器选项
 

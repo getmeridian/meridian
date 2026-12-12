@@ -22,7 +22,7 @@ from meridian.i18n import t
 from meridian.renderers import emit_json
 from meridian.servers import ServerRegistry
 
-COMMAND = "server.set"
+COMMAND = "server.billing"
 
 
 def run_set(

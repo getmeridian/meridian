@@ -107,7 +107,7 @@ Every apply is recorded in the control service as a revision (see `meridian flee
 
 ### meridian client
 
-`client set NAME --profile PROFILE` replaces profile membership after a service review; repeat `--profile` for every profile to keep. `--dry-run` previews without saving and JSON writes need `--yes`. Use a separate command for account limits, notes, or language. `client bulk set-profiles --profile PROFILE` uses the same selection flags and frozen commit as other bulk actions, including repeated `--person`, `--search`, and `--tag`.
+`client set NAME --profile PROFILE` replaces profile membership after a service review; repeat `--profile` for every profile to keep. `--dry-run` previews without saving and JSON writes need `--yes`. Use a separate command for account limits, notes, or language. `client bulk profiles --set-profile PROFILE` uses the same selection flags and frozen commit as other bulk actions, including repeated `--client`, `--search`, `--tag`, and `--profile`.
 
 
 The schedule options below work with `client add` and `client set`. New settings are applied only at creation; later applies preserve operator edits. `client show` carries the typed fields and the service’s computed `schedule` in JSON. `client set --dry-run` returns `data.schedule_preview` and `applied: false`; schedule changes in JSON need `--yes`. `client extend --days N` adds days to a pending first-use duration without activating it; after activation it extends the expiry and starts a new renewal series.
@@ -201,9 +201,9 @@ Private metadata: `client set NAME --note TEXT --tag TAG` edits only the supplie
 
 #### Reviewed bulk changes
 
-`client list` shows the first 100 matches. `--limit 1–500` sets page size; `--cursor VALUE` continues the same query. JSON adds `total`, contextual `facets`, and optional `next_cursor`; summary counts describe the returned page. `client bulk ACTION` uses the same query, freezes a preview, shows a table, confirms, and commits atomically. `--dry-run` returns the preview only; JSON commit and undo require `--yes`. Exact `--person USERNAME` selection cannot be combined with filters. Read receipts with `client bulk receipt ID`; undo unchanged reversible fields with `client bulk undo ID`. A lost commit reply is resolved by reading the receipt.
+`client list` shows the first 100 matches. `--limit 1–500` sets page size; `--cursor VALUE` continues the same query. JSON adds `total`, contextual `facets`, and optional `next_cursor`; summary counts describe the returned page. `client bulk ACTION` uses the same query, freezes a preview, shows a table, confirms, and commits atomically. `--dry-run` returns the preview only; JSON commit and undo require `--yes`. Exact `--client USERNAME` selection cannot be combined with filters. Read receipts with `client bulk receipt ID`; undo unchanged reversible fields with `client bulk undo ID`. A lost commit reply is resolved by reading the receipt.
 
-`client list --profile PROFILE` filters saved access membership, including `default`; bulk actions use `--match-profile PROFILE` so `set-profiles --profile` remains the membership to assign. JSON includes contextual `facets.profile` counts and each row's saved `profiles`. A multi-profile person is counted once per profile and once in the list. The empty facet key counts all matching people, independently of the active profile filter. Unknown valid profile IDs match nobody; invalid IDs are refused before service access.
+`client list --profile PROFILE` and `client bulk ACTION --profile PROFILE` filter saved access membership, including `default`; `client bulk profiles --set-profile PROFILE` sets the membership to assign (matching `--tag` / `--set-tag`). JSON includes contextual `facets.profile` counts and each row's saved `profiles`. A multi-profile person is counted once per profile and once in the list. The empty facet key counts all matching people, independently of the active profile filter. Unknown valid profile IDs match nobody; invalid IDs are refused before service access.
 
 A lost commit or undo reply is checked by reading the receipt; undo is confirmed only when the receipt records that it was undone. The console keeps that updated receipt and reads it again when you reopen it. `client bulk undo ID --dry-run` checks that the receipt is reversible, has not been undone, and is still within its undo window without sending a write; the final undo also checks live people and inbound capacity.
 
@@ -224,18 +224,18 @@ Undo writes the original choices, then enforces expiry and quota rules just like
 | `meridian client bulk tag --set-tag none` | Set or clear tag |
 | `meridian client bulk devices --devices unlimited` | Set device cap |
 | `meridian client bulk renewal --renew-days 30 --renewals 5` | Set or clear renewal |
-| `meridian client bulk set-profiles --profile PROFILE` | Replace access profile memberships (repeat `--profile` for each profile to keep) |
-| `meridian client bulk delete` | Delete people atomically through a frozen service preview and commit |
+| `meridian client bulk profiles --set-profile PROFILE` | Replace access profile memberships (repeat `--set-profile` for each profile to keep) |
+| `meridian client bulk remove` | Remove people atomically through a frozen service preview and commit |
 | `meridian client bulk undo ID` | Undo reversible fields within ten minutes |
 | `meridian client bulk receipt ID` | Read a durable receipt |
 
-Shared filters: `--search TEXT`, `--status STATUS`, `--tag TAG`, `--match-profile PROFILE`, `--expiring-within DAYS`, `--quota-at-least PERCENT`, `--never-used`, `--attention`, `--attention-reason REASON`, `--lifecycle STATE`, `--sort name|usage|expiry|activity`, `--order asc|desc`. Use either `--attention` (any default reason) or `--attention-reason`. Lifecycle choices: `pending`, `renewing`, `fixed`, `unlimited`. Names sort by case-folded display name, then exact username. See [client management](/en/client-management/) for review and privacy rules.
+Shared filters: `--search TEXT`, `--status STATUS`, `--tag TAG`, `--profile PROFILE`, `--expiring-within DAYS`, `--quota-at-least PERCENT`, `--never-used`, `--attention`, `--attention-reason REASON`, `--lifecycle STATE`, `--sort name|usage|expiry|activity`, `--order asc|desc`. Use either `--attention` (any default reason) or `--attention-reason`. Lifecycle choices: `pending`, `renewing`, `fixed`, `unlimited`. Names sort by case-folded display name, then exact username. See [client management](/en/client-management/) for review and privacy rules.
 
 Bulk previews freeze the selected people and row versions for ten minutes. Commit applies every reviewed change in one transaction and returns a durable receipt without notes or credentials. Reversible edits may be undone once within ten minutes; deletion and traffic reset are irreversible. Every person has the same service ownership.
 
 Use `meridian client remove sample-a sample-b --dry-run --json` to preview, then `meridian client remove sample-a sample-b --yes --json` to commit. Declining the review writes nothing. Zero people is allowed; `meridian test` without an active person reports unavailable evidence (exit 3). `--proposal` is retired. Use single-person `client remove NAME --cut-off` to disclose and close existing sessions; earlier transfers may otherwise continue.
 
-`meridian client bulk extend --months 1 --person sample-a --dry-run --json`
+`meridian client bulk extend --months 1 --client sample-a --dry-run --json`
 
 `meridian client bulk renewal --renew-months 1`
 
@@ -299,7 +299,7 @@ Manage saved SSH servers (`~/.config/meridian/servers.json`).
 ```
 meridian server add [USER@]IP[:PORT]|local [--name NAME] [--user USER] [--ssh-port PORT]
 meridian server list [--json]
-meridian server set NAME [--allowance SIZE] [--reset-day DAY] [--provider TEXT] [--pay-on DATE] [--pay-every month|year|none] [--dry-run] [--yes] [--json]
+meridian server billing SERVER [--allowance SIZE] [--reset-day DAY] [--provider TEXT] [--pay-on DATE] [--pay-every month|year|none] [--dry-run] [--yes] [--json]
 meridian server remove NAME_OR_IP [--yes]
 ```
 
@@ -312,7 +312,7 @@ meridian server remove NAME_OR_IP [--yes]
 
 `server add local` saves the machine you are on; later commands run on it directly instead of over SSH. Names and addresses must be unique; `server add` refuses collisions instead of retargeting an existing server. `server remove` deletes only the saved profile and refuses while the server still has a role in your topology.
 
-The control service stores allowances and payment dates for the fleet’s declared servers. `server set NAME` accepts a saved server name, profile ID, or address. Omitted options keep their values; a bare command reads them. `server list --json` returns saved profiles with `metadata` and the computed next payment date. If the control service is unavailable, the list still shows saved profiles but omits current billing details.
+The control service stores allowances and payment dates for the fleet’s declared servers. `server billing SERVER` accepts a saved server name, profile ID, or address. Omitted options keep their values; a bare command reads them. `server list --json` returns saved profiles with `metadata` and the computed next payment date. If the control service is unavailable, the list still shows saved profiles but omits current billing details.
 
 | Server setting | Default | Meaning |
 |---|---|---|
@@ -323,12 +323,12 @@ The control service stores allowances and payment dates for the fleet’s declar
 | `--pay-every PERIOD` | none | `month`, `year`, or `none`; a repeat needs a payment date |
 | `--dry-run` | | Review the metadata edit without applying it |
 | `--yes`, `-y` | | Apply the reviewed change without confirmation; required with JSON or without a terminal |
-| `--json` | | A `meridian.output/v1` envelope for `server list` or `server set` |
+| `--json` | | A `meridian.output/v1` envelope for `server list` or `server billing` |
 
 ```bash
-meridian server set edge --allowance 20TB --reset-day 15 --provider "Example provider" --pay-on 2026-11-15 --pay-every month --dry-run --json
-meridian server set edge --allowance 20TB --reset-day 15 --yes
-meridian server set edge --allowance none --pay-on none --yes
+meridian server billing edge --allowance 20TB --reset-day 15 --provider "Example provider" --pay-on 2026-11-15 --pay-every month --dry-run --json
+meridian server billing edge --allowance 20TB --reset-day 15 --yes
+meridian server billing edge --allowance none --pay-on none --yes
 ```
 
 When you enable an allowance or change its reset day, counting starts as soon as the control service saves the change. Earlier traffic in the current period is unknown. Changing only the allowance amount, provider, or payment date preserves period use. Monthly and yearly payment repeats advance on read after the date passes in UTC, preserving the original day through short months and leap years; one-off dates stay overdue. Removing a server's final role drops its metadata; moving an exit keeps metadata with the physical server. Allowances and reminders are informational and do not block traffic.
@@ -340,7 +340,7 @@ Manage exit servers. The first server is set up with `meridian setup` (or `merid
 ```
 meridian node add [USER@]IP[:PORT] [flags]
 meridian node list [--json]
-meridian node restart NAME [--core|--all] [--yes] [--json]
+meridian node restart NODE [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
@@ -352,8 +352,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--name NAME` | (auto) | Friendly name for the node |
 | `--user USER` | saved, else root | SSH user on the node |
 | `--ssh-port PORT` | saved, else 22 | SSH port on the node (`node add`, `node replace`) |
-| `--sni HOST` | (auto) | Reality camouflage target for this node (without it, prefers a site in the node's own subnet, else `www.google.com`) |
-| `--domain DOMAIN` | (none) | Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN; Hysteria2 uses its certificate |
+| `--sni`, `-s HOST` | (auto) | Reality camouflage target for this node (without it, prefers a site in the node's own subnet, else `www.google.com`) |
+| `--domain`, `-d DOMAIN` | (none) | Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN; Hysteria2 uses its certificate |
 | `--self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni`: `NEW_SNI` is your own domain |
 | `--telegram-proxy-domain DOMAIN` | (none) | `node add`: dedicated DNS-only domain pointed at this exit for an optional [Telegram WEB proxy](/en/telegram-proxy/) (`telemt` WEB mode), or `auto` for a quick-test `sslip.io` address without a domain |
 | `--telegram-proxy-carrier MODE` | https | `node add`: transport carrier for the Telegram WEB proxy (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
@@ -361,7 +361,6 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--carrier MODE` | https | `node telegram-proxy`: transport carrier (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
 | `--remove` | off | `node telegram-proxy`: disable and retire the Telegram WEB proxy on this exit |
 | `--country CC` | address registry | Country shown in connection names; set it when the registry is wrong (anycast or leased ranges) |
-| `--harden / --no-harden` | on | OS, SSH, and firewall hardening. Fleet servers always keep it; `--no-harden` is refused |
 | `--yes` | | Skip confirmation prompts |
 | `--forget-unreachable` | | `node remove`, `node replace`: Forget what was deployed on a removed server that doesn't answer over SSH (blocked or deleted) instead of failing its cleanup; it keeps serving its old users until you delete it |
 | `--force` | | `node remove`: also remove the relay chains that route to this exit |
@@ -400,7 +399,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--exit/-e EXIT` | (required for add) | Exit server IP or name |
 | `--name NAME` | (auto) | Friendly name for the relay (e.g. "ru-moscow") |
 | `--port/-p PORT` | 443 | Listen port on the relay server |
-| `--sni HOST` | exit's target | Reality camouflage target for this relay; omit to use the exit's |
+| `--sni/-s HOST` | exit's target | Reality camouflage target for this relay; omit to use the exit's |
 | `--user/-u USER` | saved, else root | SSH user on the relay |
 | `--ssh-port PORT` | saved, else 22 | SSH port on the relay server (`relay add`) |
 | `--yes/-y` | | Skip confirmation prompts |
@@ -420,8 +419,8 @@ To check a relay's hops, run `meridian check RELAY`.
 Send chosen destinations from an exit through Cloudflare WARP, directly, or nowhere, ahead of the exit's default egress.
 
 ```
-meridian route add EXIT VALUE... --via warp|direct|block [--name ID] [--json]
-meridian route add EXIT --preset ai [--via warp|direct|block] [--name ID] [--json]
+meridian route add EXIT VALUE... --via warp|direct|block [--name ID] [--yes] [--json]
+meridian route add EXIT --preset ai [--via warp|direct|block] [--name ID] [--yes] [--json]
 meridian route list [EXIT] [--json]
 meridian route remove EXIT ROUTE [--yes] [--json]
 ```
@@ -431,7 +430,7 @@ meridian route remove EXIT ROUTE [--yes] [--json]
 | `--via ACTION` | `warp` with `--preset`, else required for add | `warp`, `direct`, or `block` |
 | `--preset NAME` | | Add a named destination set instead of `VALUE`s: `ai` (AI services) |
 | `--name ID` | the preset, or the action, numbered | Route ID shown by `route list` and used by `route remove` |
-| `--yes/-y` | | Skip the removal confirmation (required with `--json`) |
+| `--yes/-y` | | Skip confirmation for `route add` and `route remove` (required with `--json`) |
 | `--json` | | Emit a `meridian.output/v1` envelope (`data.override` for add/remove, `data.exits[]` for list) |
 
 `EXIT` is an exit ID, saved server name, or IP. Each `VALUE` is a domain (subdomains included), `geosite:NAME`, or `geoip:NAME`; one route holds one kind.
@@ -452,13 +451,16 @@ meridian fleet inventory [--json]
 meridian fleet history [--json]
 meridian fleet events [--since ID] [--limit N] [--json]
 meridian fleet usage [--days N] [--json]
-meridian fleet routing [ru-split|full] [--dry-run] [--yes] [--json]
-meridian fleet response-rules test [--user-agent UA] [--accept TYPE] [--person NAME] [--suffix SUFFIX] [--json]
+meridian fleet routing [--json]
+meridian fleet routing set POLICY [--dry-run] [--yes] [--json]
+meridian fleet routing explain DESTINATION [--client NAME] [--format FORMAT] [--port PORT] [--network tcp|udp] [--protocol other|bittorrent] [--json]
+meridian fleet response-rules test [--user-agent UA] [--accept TYPE] [--client NAME] [--suffix SUFFIX] [--json]
 meridian fleet contact [--text TEXT] [--link LINK|none] [--dry-run] [--yes] [--json]
 meridian fleet title [TITLE] [--dry-run] [--yes] [--json]
 meridian fleet refresh [HOURS] [--dry-run] [--yes] [--json]
-meridian fleet notice show [--for NAME] [--json]
-meridian fleet notice set TEXT [--until WHEN] [--for NAME] [--yes] [--json]
+meridian fleet notice [--client NAME] [--json]
+meridian fleet notice show [--client NAME] [--json]
+meridian fleet notice set TEXT [--until WHEN] [--client NAME] [--dry-run] [--yes] [--json]
 meridian fleet notice clear [--yes] [--json]
 meridian fleet language [auto|en|ru|fa|zh] [--yes] [--json]
 meridian fleet upgrade [--latest | --tested] [--yes]
@@ -474,8 +476,8 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 | `--json` | | Emit the result as a `meridian.output/v1` envelope (`status`, `inventory`, `history`, `events`, `usage`, `routing`, `response-rules test`, `contact`, `title`, `refresh`, `notice`, `language`, `export`, `import`) |
 | `--latest` | | Look up newer Realm and `telemt` (Telegram WEB proxy) releases in their supported majors; the default keeps the tested or selected versions |
 | `--tested` | | `fleet upgrade`: skip GitHub; Realm and `telemt` stay on the tested versions or what you already upgraded to |
-| `--yes`, `-y` | | `fleet upgrade`, `fleet routing`, `fleet import`: skip the confirmation |
-| `--dry-run` | | `fleet routing`, `fleet import`: show the changes and the review, apply nothing |
+| `--yes`, `-y` | | `fleet upgrade`, `fleet routing set`, `fleet notice set`/`clear`, `fleet import`: skip the confirmation |
+| `--dry-run` | | `fleet routing set`, `fleet notice set`, `fleet import`: show the changes and preview, apply nothing |
 | `--forget-unreachable` | | `fleet import`: forget what was deployed on a removed server whose SSH port does not answer |
 
 **`fleet status`** — control service health, each agent's last report and whether it applied the current configuration, relay listeners, and client counts. An empty people directory does not degrade health; disabled, limited, or expired clients are counted but are your choice, not a fault. A reachable relay listener only proves TCP, so unverified relay routes keep health `unknown`; use `meridian test` to check the full path. Exit `0` means healthy, `4` degraded, and `3` unknown.
@@ -496,7 +498,7 @@ Custom token events show the effective capability labels in your CLI language; c
 
 **`fleet upgrade`**: The control service and node agents upgrade to the installed Meridian version and keep their identities. Relays and Telegram WEB proxies use the Realm and `telemt` versions tested with this release, or newer versions already selected for this fleet. Only `--latest` looks up newer same-major releases on GitHub; Meridian records each version and verifies each archive against its published SHA-256. The command shows the versions before it asks you to apply, then runs `meridian check`. An unreadable component stops the upgrade before changes (exit 3).
 
-**`fleet routing`** — reads the current client policy from local topology and explains both choices. `ru-split` (default) sends matched Russian destinations and private/LAN ranges directly; `full` tunnels internet traffic, including Russian destinations, and keeps private/LAN ranges direct. Both block QUIC. Xray JSON sends recognized BitTorrent peers directly only with `ru-split`. Under `full`, public peers use the VPN. Pass a policy to edit the intent, review it, confirm, and apply exactly that review. Without a terminal or with `--json`, a change requires `--yes`; `--dry-run` shows the review without applying it. JSON returns `data.client_routing`, `choices[]`, and the review and apply when present. Apps receive the choice on their next subscription refresh or a manual refresh. The web panel shows it read-only in Settings. Exit geo-blocking stays separate; Base64 links carry no routing rules. See [Client routing](/en/split-routing/) for format limits and how to allow Russian destinations at an exit.
+**`fleet routing`** — reads the current client policy from local topology and explains both choices. `ru-split` (default) sends matched Russian destinations and private/LAN ranges directly; `full` tunnels internet traffic, including Russian destinations, and keeps private/LAN ranges direct. Both block QUIC. Xray JSON sends recognized BitTorrent peers directly only with `ru-split`. Under `full`, public peers use the VPN. Use `fleet routing set POLICY` to edit the intent, review it, confirm, and apply exactly that review. Without a terminal or with `--json`, a change requires `--yes`; `--dry-run` shows the review without applying it. JSON returns `data.client_routing`, `choices[]`, and the review and apply when present. Apps receive the choice on their next subscription refresh or a manual refresh. The web panel shows it read-only in Settings. Exit geo-blocking stays separate; Base64 links carry no routing rules. See [Client routing](/en/split-routing/) for format limits and how to allow Russian destinations at an exit.
 
 **`fleet export`** — prints your fleet's reviewed topology as a YAML file you can edit: exits and their protocol paths, relays, gateways, egress pools, routing rules, routes, and access profiles. The file omits people, the subscription title and refresh interval, the public contact, and server billing. Saved servers appear by name, or by address if unnamed. The file starts with `schema: meridian.fleet/v1`. Reality keys, API tokens, client links, and the XHTTP and WSS transport paths stay in Meridian and are not listed. `--json` returns the same document under `data.document`.
 
@@ -510,19 +512,19 @@ To import a JSON export, pass only the contents of `data.document`. Exports pres
 
 **`fleet contact`** — Use **Settings → General** in the panel or `fleet contact` to read and change the public instructions and support link. A panel contact edit requires a recent owner sign-in. Omitted CLI flags keep their current values; `--text ""` clears the text and `--link none` clears the link. JSON returns `data.owner_contact` and `data.version`. For a legacy file, omit `owner_contact` to keep the live contact. Supplying it replaces the entire contact: `owner_contact: {}` clears both fields; a text-only object clears the previous link. The preview lists each change.
 
-**Server allowances** — `fleet status` and the Servers screen in the web panel show current period use, provider, reset day, next payment date, and server attention. Usage is approximate accepted user traffic (upload + download): protocol overhead, the server's own downloads, and relay forwarding are excluded. Reports count in their UTC receipt period, so delayed reports can affect a later period. Relays and a control server without an agent say **not measured**, with no usage figure. Edit billing in **Servers** or with `meridian server set NAME`. The control service is sufficient even if an exit is offline.
+**Server allowances** — `fleet status` and the Servers screen in the web panel show current period use, provider, reset day, next payment date, and server attention. Usage is approximate accepted user traffic (upload + download): protocol overhead, the server's own downloads, and relay forwarding are excluded. Reports count in their UTC receipt period, so delayed reports can affect a later period. Relays and a control server without an agent say **not measured**, with no usage figure. Edit billing in **Servers** or with `meridian server billing SERVER`. The control service is sufficient even if an exit is offline.
 
 `GET /api/servers` needs read scope and returns the `server-usage` contract: metadata, UTC period boundaries, counted bytes, tracking start, next payment, and measurement coverage. `GET /api/attention` adds `servers[]` with `allowance_near` at 80%, `allowance_exceeded` at 100%, `payment_due` within 7 days, and `payment_overdue` for past one-off dates. Its `allowance_percent` and `allowance_exceeded_percent` query thresholds are bounded to 1–100, with the first no higher than the second; `payment_days` is 1–30. Billing warnings set `summary.needs_attention`; fleet health and exit codes continue to describe runtime health.
 
-The service notice is operator-owned. `fleet notice set` shows a rendered preview before confirmation; `--until WHEN` sets its expiry, `--for NAME` uses real account values, and JSON changes require `--yes`. `fleet notice show` reads it; `fleet notice clear` confirms removal. See [Client management](/en/client-management/).
+The service notice is operator-owned. Bare `fleet notice` is `fleet notice show`. `fleet notice set` shows a rendered preview before confirmation; `--until WHEN` sets its expiry, `--client NAME` uses real account values, `--dry-run` previews without saving, and JSON changes require `--yes`. `fleet notice clear` confirms removal. See [Client management](/en/client-management/).
 
 The default `auto` follows each person's browser on connection and support pages and keeps app status remarks in English. An explicit `en`, `ru`, `fa`, or `zh` sets the starting page language and app remarks. `fleet language` reads it; `fleet language CODE --yes --json` saves it. `client set NAME --language CODE` sets a person override; `--language default` follows the fleet. Saved page choices take priority, and people can still switch on the page. Status codes stay English. These service settings survive reviewed applies and encrypted backups.
 
 
-**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` switches the fleet's default client-routing policy; `meridian fleet routing explain DESTINATION [--person NAME] [--format FORMAT] [--port N] [--network tcp|udp] [--protocol other|bittorrent] [--json]` runs an offline first-match explanation against applied service settings without DNS or network requests. See [Split routing](/en/split-routing/) for policy rules, format capabilities, and `POST /api/delivery-policies/explain`.
+**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` switches the fleet's default client-routing policy; `meridian fleet routing explain DESTINATION [--client NAME] [--format FORMAT] [--port PORT] [--network tcp|udp] [--protocol other|bittorrent] [--json]` runs an offline first-match explanation against applied service settings without DNS or network requests. See [Split routing](/en/split-routing/) for policy rules, format capabilities, and `POST /api/delivery-policies/explain`.
 
 
-**`fleet response-rules test`** reads applied app rules with `--user-agent UA`, optional `--accept TYPE`, `--person NAME`, `--suffix SUFFIX`, and `--json`. It explains the first custom or built-in rule, format or refusal, policy source, and redacted header changes. Inputs are transient and bounded to 512/256 characters; no subscription, DNS lookup, device registration, or write occurs. `--person` accepts an account or display name of 1–64 characters; an empty or longer value fails with a user error (exit 2). Rules are edited in `delivery.response_rules` through `fleet export` and reviewed `fleet import`. App rules require Meridian's control service; on Remnawave, run `meridian migrate` before adding any. [Response rules](/en/split-routing/#response-rules-by-app) describes fields, precedence, and refusal behavior.
+**`fleet response-rules test`** reads applied app rules with `--user-agent UA`, optional `--accept TYPE`, `--client NAME`, `--suffix SUFFIX`, and `--json`. It explains the first custom or built-in rule, format or refusal, policy source, and redacted header changes. Inputs are transient and bounded to 512/256 characters; no subscription, DNS lookup, device registration, or write occurs. `--client` accepts an account or display name of 1–64 characters; an empty or longer value fails with a user error (exit 2). Rules are edited in `delivery.response_rules` through `fleet export` and reviewed `fleet import`. App rules require Meridian's control service; on Remnawave, run `meridian migrate` before adding any. [Response rules](/en/split-routing/#response-rules-by-app) describes fields, precedence, and refusal behavior.
 
 ### meridian context
 
@@ -710,13 +712,13 @@ Encrypted snapshots of the control service's state, the machines that receive th
 meridian backup pull [--name NAME]
 meridian backup recovery-key [--yes]
 meridian backup devices
-meridian backup revoke ID
+meridian backup revoke ID [--yes]
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--name NAME` | this computer's host name | `backup pull`: name this machine's key gets when it is first registered |
-| `--yes`, `-y` | | `backup recovery-key`: replace an existing recovery key without asking |
+| `--yes`, `-y` | | `backup recovery-key`, `backup revoke`: skip the confirmation prompt |
 
 After every command that changes the fleet, Meridian saves the control service's newest snapshot in `snapshots/` beside `cluster.yml` (the newest few are kept). A snapshot holds users, limits, traffic, revisions, API tokens, and a copy of this machine's `cluster.yml` and `servers.json`, so it can rebuild the fleet on a machine with nothing else. It is encrypted to every registered machine's key and to the recovery key, and never carries signing keys, sessions, or the web panel password. A failed save warns and never fails the command that triggered it.
 
@@ -854,12 +856,12 @@ Global options go before the command, for example `meridian --quiet doctor`. Com
 | `--verbose` | Enable debug logging |
 | `--quiet`, `-q` | Suppress progress output |
 | `--context NAME` | Work on another fleet ([meridian context](#meridian-context)); default: `MERIDIAN_CONTEXT`, else the current context. Also accepted after the command, as in `meridian deploy 203.0.113.5 --context work` |
-| `--lang CODE` | Language for the setup wizard: `en`, `ru`, `fa`, or `zh` (default: saved choice, else asked) |
+| `--lang CODE` | Language for CLI output: `en`, `ru`, `fa`, or `zh` (default: `MERIDIAN_LANG`, saved choice, or terminal locale) |
 | `--json` | Request a JSON envelope from a command that supports it; other commands fail explicitly |
 | `--install-completion` | Install shell completion for the current shell |
 | `--show-completion` | Print the completion script for the current shell |
 
-JSON output uses the `meridian.output/v1` envelope (`schema`, `command`, `operation_id`, `status`, `summary`, `data`, `warnings`, `errors`). It is supported by every command that lists `--json`: `deploy`, `plan`, `apply`, `check`, `test`, `probe`, all `client`, `route`, `profile`, `privacy`, `token`, and `api` commands, every `fleet` subcommand except `upgrade`, `node list`/`restart`, `relay list`, `server list`/`set`, and `context list`. The global `--json` and a command's own `--json` are interchangeable. Secrets are redacted before JSON leaves the process. Run `meridian api commands --json` to discover the contracts.
+JSON output uses the `meridian.output/v1` envelope (`schema`, `command`, `operation_id`, `status`, `summary`, `data`, `warnings`, `errors`). It is supported by every command that lists `--json`: `deploy`, `plan`, `apply`, `check`, `test`, `probe`, all `client`, `route`, `profile`, `privacy`, `token`, and `api` commands, every `fleet` subcommand except `upgrade`, `node list`/`restart`, `relay list`, `server list`/`billing`, and `context list`. The global `--json` and a command's own `--json` are interchangeable. Secrets are redacted before JSON leaves the process. Run `meridian api commands --json` to discover the contracts.
 
 ## Common server options
 

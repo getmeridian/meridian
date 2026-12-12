@@ -173,8 +173,14 @@ def run_devices() -> None:
     err_console.print()
 
 
-def run_revoke(device_id: str) -> None:
+def run_revoke(device_id: str, *, yes: bool = False) -> None:
     cluster = load_topology_cluster()
+    if not yes and not confirm(
+        f"Revoke backup key {device_id}? Later snapshots will not be sealed to it.", default=False
+    ):
+        if not has_tty():
+            err_console.print("  [dim]No terminal to confirm on; pass --yes to revoke without asking.[/dim]")
+        raise typer.Exit(1)
     try:
         with backup_client(cluster, report_mutations=True) as client:
             record = client.revoke_device_key(device_id)

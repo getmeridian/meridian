@@ -37,7 +37,7 @@
     var named = policy !== "full" && policy !== "ru-split";
     return { policy: policy,
       explanation: M.t(named ? "policy.named" : policy === "full" ? "settings.routing_full" : "settings.routing_ru_split"),
-      command: named ? "meridian fleet routing set POLICY" : "meridian fleet routing " + (policy === "full" ? "ru-split" : "full") };
+      command: "meridian fleet routing set " + (named ? "POLICY" : policy === "full" ? "ru-split" : "full") };
   }
 
   function fact(label, value, caption, command, tip) {

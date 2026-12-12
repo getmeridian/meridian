@@ -784,7 +784,7 @@
   "bulk.nodes": "将更改的节点文档：{count}。",
   "bulk.confirm": "将已审核的更改应用到 {count} 人？",
   "bulk.json_confirm": "JSON 模式下的批量更改需要 --yes；使用 --dry-run 进行预览。",
-  "bulk.selection_conflict": "请选择 --person 或查询筛选条件。",
+  "bulk.selection_conflict": "请选择 --client 或查询筛选条件。",
   "bulk.receipt": "操作回执：{id}",
   "bulk.receipt_title": "操作回执",
   "bulk.undo": "撤销更改",

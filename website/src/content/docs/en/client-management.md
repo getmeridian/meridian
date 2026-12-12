@@ -336,8 +336,8 @@ Sets a one-line plain-text instruction (up to 120 characters) and an `https:`, `
 ## Notices from the owner
 
 ```bash
-meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --for person --yes
-meridian fleet notice show --for person --json
+meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --client person --yes
+meridian fleet notice show --client person --json
 meridian fleet notice clear --yes
 ```
 
