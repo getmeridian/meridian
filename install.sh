@@ -20,8 +20,8 @@ info()  { printf "  ${C}→${R} %s\n" "$*"; }
 ok()    { printf "  ${G}✓${R} %s\n" "$*"; }
 fail()  { printf "\n  ${RED}✗ %s${R}\n" "$*" >&2; exit 1; }
 
-PYPI_PACKAGE="meridian-vpn"
-# release.yml fills this in on the website's copy while main carries a beta,
+PYPI_PACKAGE="meridian-vpn>=4,<5"
+# ci.yml fills this in on the website's copy while main carries a beta,
 # so the site's installer matches the docs it publishes.
 MERIDIAN_DEFAULT_VERSION=""
 MERIDIAN_VERSION="${MERIDIAN_VERSION:-$MERIDIAN_DEFAULT_VERSION}"
