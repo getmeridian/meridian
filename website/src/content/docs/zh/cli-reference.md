@@ -579,7 +579,7 @@ meridian check [CONTROL-SERVER] --repair [--yes] [--user USER] [--ssh-port PORT]
 
 - 服务仍在响应：请使用 `meridian apply`；
 - 服务器缺少配置（`/etc/ctld/config.json`）或数据库：使用 [`meridian restore`](#meridian-restore) 从快照重建；
-- 服务器记录的安装版本与当前 Meridian 不同：按错误提示运行对应的版本（例如 `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`）。开发用的源码检出会用自己的构建覆盖较旧的版本。
+- 服务器记录的安装版本与当前 Meridian 不同：按错误提示运行对应的版本（例如 `uvx --from 'meridian-vpn==4.0.0' meridian check --repair`）。开发用的源码检出会用自己的构建覆盖较旧的版本。
 
 ### meridian scan
 

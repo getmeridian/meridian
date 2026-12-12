@@ -6,6 +6,12 @@ contact_links:
   - name: Documentation
     url: https://getmeridian.org
     about: Full setup guide, architecture details, and troubleshooting
+  - name: Troubleshooting
+    url: https://getmeridian.org/en/troubleshooting/
+    about: Common setup, certificate, and connection issues before opening a bug report
+  - name: Upgrading from Meridian 3.x
+    url: https://getmeridian.org/en/installation/#upgrading-from-3x
+    about: How to keep 3.x servers running or move to a fresh Meridian 4 VPS
   - name: Try the demos
     url: https://getmeridian.org/demo/
     about: The connection page and web panel in your browser, on invented data

@@ -579,7 +579,7 @@ meridian check [CONTROL-SERVER] --repair [--yes] [--user USER] [--ssh-port PORT]
 
 - سرویسی که پاسخ می‌دهد: از `meridian apply` استفاده کنید؛
 - سروری بدون پیکربندی (`/etc/ctld/config.json`) یا پایگاه داده: آن را با [`meridian restore`](#meridian-restore) از یک snapshot بازسازی کنید؛
-- سروری که نصب ثبت‌شده‌اش نسخه‌ای غیر از نسخهٔ این Meridian است: همان‌طور که خطا می‌گوید، release منطبق را اجرا کنید (مثلاً `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`). یک checkout توسعه build خودش را روی نسخهٔ قدیمی‌تر نصب می‌کند.
+- سروری که نصب ثبت‌شده‌اش نسخه‌ای غیر از نسخهٔ این Meridian است: همان‌طور که خطا می‌گوید، release منطبق را اجرا کنید (مثلاً `uvx --from 'meridian-vpn==4.0.0' meridian check --repair`). یک checkout توسعه build خودش را روی نسخهٔ قدیمی‌تر نصب می‌کند.
 
 ### meridian scan
 

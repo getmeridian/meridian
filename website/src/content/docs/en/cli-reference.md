@@ -579,7 +579,7 @@ Missing evidence is never treated as success. Exit `0` means every check passed,
 
 - a service that answers: use `meridian apply`;
 - a server without its configuration (`/etc/ctld/config.json`) or database: rebuild it from a snapshot with [`meridian restore`](#meridian-restore);
-- a server whose recorded install is another version than this Meridian: run the matching release, as the error says (for example `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`). A development checkout installs its own build over an older one.
+- a server whose recorded install is another version than this Meridian: run the matching release, as the error says (for example `uvx --from 'meridian-vpn==4.0.0' meridian check --repair`). A development checkout installs its own build over an older one.
 
 ### meridian scan
 

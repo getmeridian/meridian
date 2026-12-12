@@ -22,7 +22,7 @@ This script:
 Choose a published [GitHub release](https://github.com/getmeridian/meridian/releases) with `install.sh` and `SHA256SUMS` attached. Set `VERSION` below to its tag without the leading `v`, then download and verify the files:
 
 ```
-VERSION=4.0.0b24  # example: use the release you chose
+VERSION=4.0.0  # example: use the release you chose
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/install.sh
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/SHA256SUMS
 sha256sum -c SHA256SUMS          # macOS: shasum -a 256 -c SHA256SUMS
@@ -36,15 +36,15 @@ To check the copy at getmeridian.org instead, compare `curl -sSf https://getmeri
 
 With uv (recommended):
 ```
-uv tool install 'meridian-vpn>=4.0.0b0,<5'
+uv tool install meridian-vpn
 ```
 
 With pipx:
 ```
-pipx install 'meridian-vpn>=4.0.0b0,<5'
+pipx install meridian-vpn
 ```
 
-These commands select Meridian 4, including 4.x prereleases. To install the latest stable release regardless of major version, run `uv tool install meridian-vpn` or `pipx install meridian-vpn`. These guides describe Meridian 4.
+To stay within the 4.x release line explicitly, use `'meridian-vpn>=4,<5'`. These guides describe Meridian 4.
 
 ## Update
 

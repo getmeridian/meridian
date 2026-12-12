@@ -22,7 +22,7 @@ curl -sSf https://getmeridian.org/install.sh | bash
 از [انتشارهای GitHub](https://github.com/getmeridian/meridian/releases) نسخه‌ای را انتخاب کنید که `install.sh` و `SHA256SUMS` را به پیوست دارد. در مثال زیر، برچسب انتشار را بدون `v` ابتدایی در `VERSION` قرار دهید و سپس فایل‌ها را دانلود و بررسی کنید:
 
 ```
-VERSION=4.0.0b24  # نمونه: نسخه‌ای را که انتخاب کردید وارد کنید
+VERSION=4.0.0  # نمونه: نسخه‌ای را که انتخاب کردید وارد کنید
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/install.sh
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/SHA256SUMS
 sha256sum -c SHA256SUMS          # macOS: shasum -a 256 -c SHA256SUMS
@@ -36,15 +36,15 @@ MERIDIAN_VERSION=$VERSION bash install.sh
 
 با uv (توصیه شده):
 ```
-uv tool install 'meridian-vpn>=4.0.0b0,<5'
+uv tool install meridian-vpn
 ```
 
 با pipx:
 ```
-pipx install 'meridian-vpn>=4.0.0b0,<5'
+pipx install meridian-vpn
 ```
 
-این فرمان‌ها Meridian 4 را نصب می‌کنند و نسخه‌های پیش‌انتشار 4.x را هم می‌پذیرند. برای نصب آخرین نسخهٔ پایدار، بدون محدود کردن نسخهٔ اصلی، `uv tool install meridian-vpn` یا `pipx install meridian-vpn` را اجرا کنید. این راهنما برای Meridian 4 است.
+برای محدود کردن نصب به شاخهٔ 4.x از `'meridian-vpn>=4,<5'` استفاده کنید. این راهنما برای Meridian 4 است.
 
 ## به‌روزرسانی
 

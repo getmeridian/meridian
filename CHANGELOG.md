@@ -4,13 +4,41 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [4.0.0] - Unreleased
+## [4.0.0] - 2026-12-13
 
-Meridian 4 is a new foundation. Its own control service and web management
-panel replace 3x-ui; one reviewed topology in `~/.config/meridian/cluster.yml`
-describes your whole fleet; a small agent on every server applies it; and no
-server needs Docker. The first sections list what changed in each beta,
-newest first; the last is what 4.0 changes compared with 3.x.
+Meridian 4 replaces 3x-ui, Docker, and external panels with a native, self-contained stack that runs on a 1 GB RAM / 1 vCPU Debian or Ubuntu VPS. One reviewed topology in `~/.config/meridian/cluster.yml` describes your fleet, a small SQLite-backed control service (`ctld`) serves subscriptions and the built-in web panel, and an outbound-only Rust agent (`netagent`) reconciles every server.
+
+### Read first: upgrading from Meridian 3.x
+
+- **Not an in-place upgrade.** Meridian 4 cannot manage servers deployed by 3.x, and existing 3.x links cannot carry over. Your 3.x servers keep working unchanged.
+- **Keep 3.x for existing servers:** run `uv tool install 'meridian-vpn<4'` (or one-off commands with `uvx --from 'meridian-vpn<4' meridian ...`). Meridian 4 stores state in `~/.config/meridian` and leaves `~/.meridian` untouched, so both versions coexist on one computer.
+- **Move to Meridian 4:** deploy a fresh Debian or Ubuntu VPS with `4.0.0` (`meridian setup` or `meridian deploy`), share the new personal connection links, then retire the old VPS at your hosting provider only if it is dedicated to Meridian 3.x (on a shared server, back up and separate services first). Meridian 4's `meridian teardown` refuses to touch 3.x/2.x servers to preserve host ownership safety; to reuse a dedicated 3.x VPS, reinstall its OS at the provider or run 3.x's `uvx --from 'meridian-vpn<4' meridian teardown <ip>` first. See the [3.x upgrade guide](https://getmeridian.org/en/installation/#upgrading-from-3x).
+- **Early 4.0 beta fleets (Remnawave, `4.0.0b1`–`4.0.0b8`):** that is a separate path — `meridian migrate` moves an early v4 Remnawave fleet onto the native control service in place while keeping existing links ([deploy guide](https://getmeridian.org/en/deploy/#moving-from-remnawave)). Native control-service beta fleets (`4.0.0b9`–`4.0.0b24`) upgrade in place with `meridian plan` and `meridian apply`.
+
+### Highlights
+
+- **Zero-Docker native stack (`1 GB RAM / 1 vCPU`):** `ctld` + WAL SQLite, static musl `netagent` (outbound-only Ed25519-signed protocol, zero inbound admin ports on exits), Xray (`VLESS+Reality`, `XHTTP`, `Hysteria2` on UDP/443, optional `WSS` in domain mode), and nginx TCP/443 SNI demux with stock-404 decoy and suppressed request logging.
+- **Built-in Owner Console (`meridian panel`):** browser management panel protected by owner password + TOTP or WebAuthn passkeys and step-up identity checks. Manage people, links, QR codes, expiry, quotas, device limits, bulk edits, cut-offs, presentation settings, server billing/health, and backup freshness.
+- **Personal Connection Pages (PWA):** four locales (`en`, `ru`, `fa` RTL, `zh`), per-platform app recommendations (Happ, FlClashX, Hiddify, v2RayTun, v2rayNG, Shadowrocket, Sing-box, Mihomo/Stash), one-tap import, QR codes, `<noscript>` subscription link handoff, privacy-preserving offline reconnect (`Cache-Control: no-store`, zero personal data cached), and 96 KB TSPU self-check.
+- **Optional Telegram WEB proxy (`telemt` 3.5.17):** direct connection for official Telegram apps without a VPN client behind a dedicated DNS-only subdomain and stock-404 decoy (`meridian node telegram-proxy EXIT DOMAIN|--auto`), with zero-disruption SIGHUP hot reload preserving unrelated sessions, local offline expiry enforcement on disconnected exits, and quiet privacy-safe logging.
+- **Offline access enforcement:** disconnected exits enforce the last known expiry deadlines locally for VLESS+Reality, XHTTP, Hysteria2, and Telegram WEB without interrupting active transfers or other people, and pick up renewals automatically once the control server reconnects.
+- **Encrypted backups & replacement-server recovery:** `age`-encrypted off-server snapshots (`meridian backup pull`) with a separate offline recovery key, verified replacement-VPS restore (`meridian restore --to NEW-SERVER`) with fleet-epoch fencing against returning old controllers, and guarded last-server `meridian teardown`.
+- **Multi-server fleets & routing:** guided four-language `meridian setup`, reviewed `plan` / `apply`, domestic Realm relays, split-routing gateways with failover, access profiles, delivery policies, app response rules, and multi-fleet `meridian context`.
+- **Finalized 4.0 CLI & release pipeline:** consistent command and flag contracts (`client bulk remove|profiles` with `--profile`/`--set-profile`, unified `--client` selector across commands, `server billing`, read-only `fleet routing` + `fleet routing set`, confirmation/`--yes` on `backup revoke` and `route add`, `meridian.output/v1` JSON envelopes), and PyPI-first release ordering with a v4 floor in `install.sh`.
+- **Refreshed four-language website, blog, and WSL guide:** complete `en`/`ru`/`fa`/`zh` documentation, editorial blog with interactive Meridian 4 demos, Windows/WSL 2 guide, and machine-readable Markdown/AI endpoints (`/llms.txt`, `/agents.md`, `/ai/reference.md`).
+
+For release-by-release details across `4.0.0b1`–`4.0.0b24`, see [4.0.0 beta history](https://github.com/getmeridian/meridian/blob/main/CHANGELOG.md#400-beta---2026-10-12-to-2026-12-12).
+
+## [4.0.0-beta] - 2026-10-12 to 2026-12-12
+
+Detailed history of Meridian 4.0 pre-releases (`4.0.0b1` through `4.0.0b24`), newest first, followed by the full comparison with 3.x.
+
+### Since 4.0.0b24
+
+- Added full Telegram WEB proxy parity (`netagent` 0.2.20): typed `web_proxy_config` + `web_proxy_users` resources with offline expiry enforcement on disconnected exits, zero-disruption SIGHUP hot reload confirmed via authenticated loopback read-only `[server.api]` (fixing systemd `ReadOnlyPaths=` inode pinning, 0-user `_idle` reload validation, and startup-frozen `max_profiles`), quiet `--log-level silent`, disabled forensic observation buckets (`beobachten = false`), and privacy-preserving `X-Forwarded-For`.
+- Finalized 4.0.0 CLI consistency: renamed `client bulk delete` → `remove`, `client bulk set-profiles` → `profiles` with symmetric `--profile`/`--set-profile` filters, unified `--client` selector across `client bulk`, `fleet routing explain`, `fleet response-rules test`, and `fleet notice`, renamed `server set` → `server billing`, removed the typo-swallowing `fleet routing` fallback, added `--yes` confirmation to `backup revoke` and `route add`, made bare `fleet notice` read-only with `--dry-run` on `set`, un-hid `panel --setup-link`, removed dead `node add --harden/--no-harden` and `deploy --client-ips`, fixed 5 numeric CLI parameters to emit valid JSON error envelopes, and graduated finalized CLI contracts to `stable`.
+- Reconciled Meridian 3.x migration guard (`legacy_guard.py`) and four-language installation docs with v4's fail-closed `meridian teardown`, tightened scoped `people.edit` vs `people.private` write authorization, disabled unmodified packaged `nginx.org` `conf.d/default.conf` on port 80, added stale-snapshot and active API-token review prompts on `meridian restore`, and ordered `release.yml` so PyPI publishes and serves `4.0.0` before GitHub Release and GitHub Pages update.
+- Merged the four-language editorial blog overhaul, Meridian 4 flagship post, WSL 2 guide, refreshed faceted compass-keyhole emblem, hero globe/README positioning (#160), and search/AI discovery metadata checks (#159).
 
 ### Since 4.0.0b23
 
@@ -554,7 +582,9 @@ newest first; the last is what 4.0 changes compared with 3.x.
   cannot carry over. Your 3.x servers keep working.
 - To keep managing them, stay on 3.x: `uv tool install 'meridian-vpn<4'`.
 - To move: deploy a fresh server with 4.0, give your users the new links, then
-  `meridian teardown` the old server (it also removes 3x-ui).
+  retire the old VPS at your provider only if it is dedicated to Meridian 3.x
+  (on a shared server, back up and separate services first; Meridian 4's
+  `meridian teardown` refuses to touch 3.x servers).
 - 3.x and 4.0 cannot share a server, since both need port 443. 4.0 refuses to
   deploy onto a server that still runs 3.x (or 2.x) instead of taking it over.
 - Requires Python 3.11+.

@@ -75,8 +75,8 @@ curl -sSf https://getmeridian.org/install.sh | bash
 meridian setup
 ```
 
-> Prefer Python tooling? `uv tool install 'meridian-vpn>=4.0.0b0,<5'`
-> You only need SSH access to a fresh Debian or Ubuntu VPS (root or passwordless `sudo`). No Docker and no domain required.
+> Prefer Python tooling? `uv tool install meridian-vpn` (or `pipx install meridian-vpn`).
+> You only need SSH access to a fresh Debian or Ubuntu VPS (root or passwordless `sudo`). No Docker and no domain required. Coming from Meridian 3.x? Read the [3.x upgrade guide](https://getmeridian.org/en/installation/#upgrading-from-3x) first.
 
 `meridian setup` walks through server selection, camouflage, optional domain or Telegram WEB proxy, and your first users, showing the exact plan before changing anything on the server. To deploy a single server non-interactively:
 

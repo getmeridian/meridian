@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 authors = [{ name = "uburuntu" }]
 keywords = ["vpn", "vpn-panel", "self-hosted", "proxy", "vless", "reality", "xhttp", "hysteria2", "xray", "telegram-proxy", "vps"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Topic :: Internet :: Proxy Servers",
     "Topic :: System :: Networking",
