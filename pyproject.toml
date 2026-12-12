@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "meridian-vpn"
 dynamic = ["version"]
-description = "Deploy a self-hosted VPN server with a built-in web panel and shareable connection pages"
+description = "Self-hosted VPN panel and CLI for Xray on Debian and Ubuntu, with a private connection link for each person"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "uburuntu" }]
-keywords = ["vpn", "vpn-panel", "self-hosted", "proxy", "vless", "reality", "xhttp", "hysteria2", "xray"]
+keywords = ["vpn", "vpn-panel", "self-hosted", "proxy", "vless", "reality", "xhttp", "hysteria2", "xray", "telegram-proxy", "vps"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -43,6 +43,8 @@ meridian = "meridian.cli:app"
 
 [project.urls]
 Homepage = "https://getmeridian.org"
+Documentation = "https://getmeridian.org/en/getting-started/"
+Changelog = "https://github.com/getmeridian/meridian/blob/main/CHANGELOG.md"
 Repository = "https://github.com/getmeridian/meridian"
 Issues = "https://github.com/getmeridian/meridian/issues"
 

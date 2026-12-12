@@ -12,6 +12,10 @@ describes your whole fleet; a small agent on every server applies it; and no
 server needs Docker. The first sections list what changed in each beta,
 newest first; the last is what 4.0 changes compared with 3.x.
 
+### Since 4.0.0b24
+
+- Clarified how to install Meridian 4 from PyPI and which guide to use for an existing 3.x server. Updated the titles of the main VPN guides in all four languages and added version information to the documentation for AI agents.
+
 ### Since 4.0.0b23
 
 - Added a four-choice Telegram WEB proxy step in `meridian setup` (skip, own DNS-only subdomain, free subdomain guide for `dynv6.net`/`dpdns.org`/`duckdns.org`, or zero-setup `sslip.io` quick test) and `--auto` / `--telegram-proxy-domain auto` support in `meridian node telegram-proxy`, `meridian deploy`, and `meridian node add`, with plain-language trade-offs when choosing a shared reflector address (shared Let's Encrypt limits, IP visibility, and IP-tied links).

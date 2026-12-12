@@ -1,6 +1,8 @@
 ---
-title: Choosing hosting
-description: How to pick and test a VPS for an exit or a relay before you commit to it.
+title: Choose a VPS for a self-hosted VPN
+description: Compare network routes, latency and bandwidth for VPN exits and relays. Test a VPS address before paying for a longer term.
+sidebar:
+  label: Choosing hosting
 ---
 
 Meridian configures the server correctly, but it can't change where the server lives. A perfect Reality setup on an address that your users' network blocks still doesn't connect. This page helps you pick and test hosting before you spend much on it.

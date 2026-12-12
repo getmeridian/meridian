@@ -18,6 +18,7 @@ import CommandBuilder from './CommandBuilder.astro';
 import ArchitectureDiagram from './ArchitectureDiagram.astro';
 import Showcase from './Showcase.astro';
 import { LOCALES, LOCALE_INFO, homeOf, landingT, type LandingKey, type Locale } from '../i18n';
+import { PACKAGE, REPOSITORY, projectVersion } from '../lib/project.mjs';
 
 interface Props {
   locale: Locale;
@@ -34,6 +35,10 @@ const steps = ([1, 2, 3, 4, 5, 6] as const).map((n) => ({
 const accordion = (key: string) => ({ title: t(key as LandingKey), body: t(`${key}.body` as LandingKey) });
 const tech = ['tech.dpi', 'tech.probe', 'tech.fp', 'tech.throttle'].map(accordion);
 const arch = ['arch.standalone', 'arch.domain', 'arch.relay', 'arch.telegram'].map(accordion);
+const demoGuides = [
+  { href: `/${locale}/client-management/`, label: t('showcase.usersDocs') },
+  { href: `/${locale}/connecting/`, label: t('showcase.connectDocs') },
+] as const;
 const guides = [
   { href: `/${locale}/architecture/`, label: t('arch.docs') },
   { href: `/${locale}/how-blocking-works/`, label: t('tech.blockingDocs') },
@@ -57,13 +62,33 @@ const faq = {
     acceptedAnswer: { '@type': 'Answer', text: plain(item.body.replace(/<\/p><p>/g, ' ')) },
   })),
 };
-const organization = {
+// Keep the publisher, project and package distinct even when they share the name Meridian.
+const project = {
   '@context': 'https://schema.org',
-  '@type': 'Organization',
+  '@type': 'WebSite',
+  '@id': new URL('/#website', site).href,
   name: 'Meridian',
-  url: site.href.replace(/\/$/, ''),
-  logo: new URL('/img/logo-512.png', site).href,
-  sameAs: ['https://github.com/getmeridian/meridian'],
+  url: site.href,
+  publisher: {
+    '@type': 'Organization',
+    '@id': new URL('/#organization', site).href,
+    name: 'Meridian',
+    url: site.href,
+    logo: new URL('/img/logo-512.png', site).href,
+    sameAs: 'https://github.com/getmeridian',
+  },
+  about: {
+    '@type': 'SoftwareSourceCode',
+    '@id': new URL('/#software', site).href,
+    name: 'Meridian',
+    alternateName: 'meridian-vpn',
+    description: t('page.description'),
+    version: projectVersion(),
+    codeRepository: REPOSITORY,
+    sameAs: PACKAGE,
+    license: `${REPOSITORY}/blob/main/LICENSE`,
+    programmingLanguage: ['Python', 'Rust'],
+  },
 };
 ---
 
@@ -87,8 +112,9 @@ const organization = {
   <Fragment slot="head">
     <!-- Keep cold fragment visits aligned when WebKit applies the page styles. -->
     <link rel="expect" href="#main" blocking="render" />
-    <script type="application/ld+json" set:html={JSON.stringify(organization)} />
-    <script type="application/ld+json" set:html={JSON.stringify(faq)} />
+    <link rel="help" type="text/plain" href="/llms.txt" hreflang="en" title="Meridian documentation index" />
+    <script type="application/ld+json" set:html={JSON.stringify(project).replaceAll('<', '\\u003c')} />
+    <script type="application/ld+json" set:html={JSON.stringify(faq).replaceAll('<', '\\u003c')} />
   </Fragment>
 
   <main id="main">
@@ -98,6 +124,11 @@ const organization = {
       <div class="container">
         <SectionHead id="tour-title" title={t('showcase.title')} />
         <Showcase locale={locale} />
+        <div class="notes__links">
+          {demoGuides.map(({ href, label }) => (
+            <a class="atlas-link" href={href}>{label} <span class="atlas-forward"><AtlasIcon name="arrow" size={16} /></span></a>
+          ))}
+        </div>
         <div class="landing__extra">
           <Accordion title={t('connect.title')}>
             <div id="connect"><AppGrid note={t('connect.apps.more')} /></div>

@@ -2,14 +2,14 @@ import type { LandingStrings } from './en';
 
 export const ru: LandingStrings = {
   // Page metadata
-  'page.title': 'Meridian — VPN на своём сервере',
+  'page.title': 'Meridian | Свой VPN на VPS с панелью управления Xray',
   'page.description':
-    'Настройте VPN на сервере с Debian или Ubuntu. В панели управления Meridian можно добавить пользователей и получить для каждого отдельную ссылку и QR-код для подключения.',
+    'Настройте VLESS Reality, XHTTP и Hysteria2 на VPS с Debian или Ubuntu без Docker и домена. Выдавайте личные ссылки и QR-коды через веб-панель.',
   'page.ogAlt': 'Meridian: свой VPN для семьи и друзей',
 
   // Hero
   'hero.title': 'Свой VPN <em>для семьи и&nbsp;друзей</em>',
-  'hero.sub': 'Meridian настроит VPN на вашем сервере. В панели управления вы получите отдельную ссылку для каждого, кого хотите подключить.',
+  'hero.sub': 'Meridian 4 настроит VPN на вашем VPS с помощью Xray. Docker и домен не нужны. Выдавайте личные ссылки и управляйте доступом через веб-панель.',
   'hero.cta': 'Настроить VPN',
   'hero.demo': 'Открыть демо',
   'hero.grab': 'Вращать глобус или показать маршруты',
@@ -30,7 +30,7 @@ export const ru: LandingStrings = {
   'setup.desc': 'Понадобится VPS с чистой установкой Debian или Ubuntu и доступом по SSH. Обе команды выполните в терминале на своём компьютере.',
   'setup.step1.label': 'Установите Meridian',
   'setup.step2.label': 'Запустите мастер',
-  'setup.hint': 'Прежде чем менять настройки сервера, мастер покажет план и попросит его подтвердить. <a href="{base}/getting-started/">Пошаговая инструкция</a>.',
+  'setup.hint': 'Перед настройкой сервера мастер покажет план. <a href="{base}/getting-started/">Пошаговая инструкция</a> и <a href="{base}/agents/">руководство для работы с ИИ-агентом</a>.',
   'setup.video': 'Настройка сервера (3:46)',
   'setup.videoLabel': 'Видео: настройка собственного VPN с помощью Meridian',
   'setup.details': 'Что мастер настроит на сервере',
@@ -169,6 +169,8 @@ export const ru: LandingStrings = {
 
   // Showcase
   'showcase.title': 'Демоверсии',
+  'showcase.usersDocs': 'Управление пользователями',
+  'showcase.connectDocs': 'Подключение по ссылке',
   'showcase.page.title': 'Страница подключения',
   'showcase.page.text': 'По личной ссылке можно добавить VPN в приложение, подключить Telegram WEB-прокси в одно нажатие, проверить расход трафика и срок доступа.',
   'showcase.console.title': 'Панель управления',

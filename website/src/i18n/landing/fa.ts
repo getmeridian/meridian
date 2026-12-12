@@ -2,14 +2,14 @@ import type { LandingStrings } from './en';
 
 export const fa: LandingStrings = {
   // Page metadata
-  'page.title': 'Meridian — VPN خودمیزبان، با استقرار درست',
+  'page.title': 'Meridian | راه‌اندازی VPN شخصی با پنل مدیریت Xray',
   'page.description':
-    'با یک دستور، یک سرور VPN مقاوم‌شده با VLESS+Reality، پنل وب توکار و لینک اشتراک‌گذاری آماده می‌شود. متن‌باز.',
+    'روی VPS با Debian یا Ubuntu بدون Docker و دامنه، VLESS Reality، XHTTP و Hysteria2 راه‌اندازی کنید و از پنل وب برای هر نفر لینک خصوصی و کد QR بفرستید.',
   'page.ogAlt': 'Meridian: VPN خودتان، با یک لینک خصوصی.',
 
   // Hero
   'hero.title': 'VPN خودتان، <em>با یک لینک خصوصی.</em>',
-  'hero.sub': 'Meridian روی سرور شما VPN راه می‌اندازد. ترافیک اتصال Reality شبیه HTTPS معمولی است و هر نفر با لینک خصوصی خودش وصل می‌شود.',
+  'hero.sub': 'Meridian 4 روی VPS شما با Xray یک VPN راه می‌اندازد. نیازی به Docker یا دامنه ندارید. از پنل وب دسترسی‌ها را مدیریت کنید و به هر نفر یک لینک خصوصی بدهید.',
   'hero.cta': 'راه‌اندازی Meridian',
   'hero.demo': 'دیدن نمونه‌ها',
   'hero.grab': 'چرخاندن کره یا نمایش مسیرها',
@@ -30,7 +30,7 @@ export const fa: LandingStrings = {
   'setup.desc': 'به یک VPS با نصب تازهٔ Debian یا Ubuntu و دسترسی SSH نیاز دارید. هر دو فرمان را در ترمینال رایانهٔ خودتان اجرا کنید.',
   'setup.step1.label': 'نصب ابزار خط فرمان',
   'setup.step2.label': 'اجرای راه‌انداز',
-  'setup.hint': 'پیش از تغییر سرور، راه‌انداز برنامهٔ کار را نشان می‌دهد. <a href="{base}/getting-started/">راهنمای راه‌اندازی</a>.',
+  'setup.hint': 'راه‌انداز پیش از تغییر سرور برنامهٔ کار را نشان می‌دهد. <a href="{base}/getting-started/">راهنمای راه‌اندازی</a> یا <a href="{base}/agents/">راهنمای کار با عامل هوش مصنوعی</a> را بخوانید.',
   'setup.video': 'ویدیوی راه‌اندازی به انگلیسی (۳:۲۴)',
   'setup.videoLabel': 'ویدیو: راه‌اندازی VPN شخصی با Meridian',
   'setup.details': 'پشت صحنه چه اتفاقی می‌افتد',
@@ -163,6 +163,8 @@ export const fa: LandingStrings = {
 
   // Showcase
   'showcase.title': 'دموها',
+  'showcase.usersDocs': 'مدیریت کاربران VPN',
+  'showcase.connectDocs': 'اتصال با لینک',
   'showcase.page.title': 'صفحهٔ اتصال',
   'showcase.page.text': 'هر نفر با لینک شخصی خود VPN را به برنامه اضافه می‌کند، در صورت فعال بودن پروکسی WEB تلگرام را با یک لمس باز می‌کند، و میزان مصرف و تاریخ انقضای دسترسی را می‌بیند.',
   'showcase.console.title': 'پنل مدیریت',

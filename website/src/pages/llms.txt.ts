@@ -1,18 +1,22 @@
 import type { APIRoute } from 'astro';
-import { docsInOrder, markdownResponse, SITE } from '../lib/docs-markdown';
+import { LOCALES, LOCALE_INFO } from '../i18n/locales';
+import { docsInOrder, markdownResponse } from '../lib/docs-markdown';
+import { PACKAGE, REPOSITORY, SITE, projectVersion } from '../lib/project.mjs';
 
 export const GET: APIRoute = async () => {
   const docs = await docsInOrder('en');
+  const version = projectVersion();
   const lines = [
     '# Meridian',
     '',
-    '> Deploy a hardened self-hosted VPN server with one command. Meridian sets up VLESS+Reality, XHTTP, and Hysteria2 behind a hardened firewall, verifies real traffic, and gives you a built-in web panel and a connection page for each person.',
+    `> Meridian ${version} (meridian-vpn) is an open-source, self-hosted VPN panel and CLI for Xray. It sets up VLESS Reality, XHTTP and Hysteria2 on a Debian or Ubuntu VPS without Docker or a domain.`,
     '',
-    'Driving the CLI as an agent? Start with the agent guide, also printed by `meridian help agents`.',
+    `Server owners can install the documented release with \`uv tool install 'meridian-vpn==${version}'\` and run \`meridian setup\` interactively. Someone who received a private link only needs a client app. Keep connection and subscription links private.`,
     '',
     '## Agents',
     '',
-    `- [Agent guide](${SITE}/agents.md): how Meridian works and how to drive it safely`,
+    `- [CLI guide for agents](${SITE}/agents.md): read before running commands, also available as \`meridian help agents\``,
+    `- [Troubleshooting reference](${SITE}/ai/reference.md): command reference, architecture and diagnostics in one file`,
     '',
     '## Docs',
     '',
@@ -20,8 +24,12 @@ export const GET: APIRoute = async () => {
     '',
     '## Optional',
     '',
-    `- [All docs in one file](${SITE}/llms-full.txt)`,
-    '- [Source code](https://github.com/getmeridian/meridian)',
+    ...LOCALES.filter((locale) => locale !== 'en').map(
+      (locale) => `- [${LOCALE_INFO[locale].label}](${SITE}/${locale}/getting-started.md): localized setup guide`,
+    ),
+    `- [All English guides](${SITE}/llms-full.txt)`,
+    `- [Source code](${REPOSITORY})`,
+    `- [meridian-vpn ${version} on PyPI](${PACKAGE}${version}/)`,
     '',
   ];
   return markdownResponse(lines.join('\n'));

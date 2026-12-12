@@ -2,14 +2,14 @@ import type { LandingStrings } from './en';
 
 export const zh: LandingStrings = {
   // Page metadata
-  'page.title': 'Meridian — 自托管 VPN，一键正确部署',
+  'page.title': 'Meridian | 自建 VPN 的 Xray 管理面板和命令行工具',
   'page.description':
-    '一条命令即可部署加固后的 VLESS+Reality VPN 服务器，自带网页面板与可分享的连接页面。开源。',
+    '在 Debian 或 Ubuntu VPS 上部署 VLESS Reality、XHTTP 和 Hysteria2，无需 Docker 或域名。通过网页面板管理用户，为每个人生成专属链接和二维码。',
   'page.ogAlt': 'Meridian：自建 VPN，一人一条链接。',
 
   // Hero
   'hero.title': '自建 VPN，<em>一人一条链接。</em>',
-  'hero.sub': 'Meridian 在你的服务器上搭建 VPN，Reality 连接看起来像普通的 HTTPS 流量。你邀请的每个人都有自己的专属链接。',
+  'hero.sub': 'Meridian 4 在你的 VPS 上用 Xray 搭建 VPN，无需 Docker 或域名。你可以在网页面板中管理访问权限，为每个人分发专属链接。',
   'hero.cta': '开始搭建',
   'hero.demo': '体验演示',
   'hero.grab': '旋转地球或查看连接路线',
@@ -30,7 +30,7 @@ export const zh: LandingStrings = {
   'setup.desc': '准备一台全新安装 Debian 或 Ubuntu 的 VPS，并确认可以通过 SSH 登录。在自己电脑的终端运行以下两条命令。',
   'setup.step1.label': '安装命令行工具',
   'setup.step2.label': '启动设置向导',
-  'setup.hint': '向导会在修改服务器之前展示计划。<a href="{base}/getting-started/">阅读设置指南</a>。',
+  'setup.hint': '向导会在修改服务器之前展示计划。请阅读<a href="{base}/getting-started/">搭建指南</a>，或了解如何<a href="{base}/agents/">使用 AI 编程助手</a>。',
   'setup.video': '设置演示（英语，3:24）',
   'setup.videoLabel': '视频：用 Meridian 搭建个人 VPN',
   'setup.details': '幕后发生了什么',
@@ -163,6 +163,8 @@ export const zh: LandingStrings = {
 
   // Showcase
   'showcase.title': '在线演示',
+  'showcase.usersDocs': '管理 VPN 用户',
+  'showcase.connectDocs': '通过链接连接 VPN',
   'showcase.page.title': '连接页面',
   'showcase.page.text': '受邀用户通过专属链接将 VPN 添加到应用、一键打开可选的 Telegram WEB 代理，还可查看流量用量和到期时间。',
   'showcase.console.title': '管理控制台',

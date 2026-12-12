@@ -1,6 +1,8 @@
 ---
-title: 安装
-description: 在你的本地计算机上安装 Meridian CLI。
+title: 安装 Meridian 4 命令行工具
+description: 在 macOS、Linux 或 Windows 的 WSL 中安装 meridian-vpn。了解如何验证安装脚本、用 uv 或 pipx 指定版本 4，以及如何从 3.x 迁移。
+sidebar:
+  label: 安装
 ---
 
 ## 快速安装

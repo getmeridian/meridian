@@ -7,14 +7,14 @@
  */
 export const en = {
   // Page metadata
-  'page.title': 'Meridian — Self-Hosted VPN, Deployed Right',
+  'page.title': 'Meridian | Self-hosted VPN panel and CLI for Xray',
   'page.description':
-    'One command deploys a hardened VLESS+Reality VPN server with a built-in web panel and a link to share. Open source.',
+    'Run VLESS Reality, XHTTP and Hysteria2 on a Debian or Ubuntu VPS without Docker or a domain. Manage access in a web panel and share a private link per person.',
   'page.ogAlt': 'Meridian: Your own VPN. A link to share.',
 
   // Hero
   'hero.title': 'Your own VPN. <em>A link to share.</em>',
-  'hero.sub': 'Meridian sets up a VPN on your server that can blend in with ordinary web traffic. Each person you invite gets a private connection link.',
+  'hero.sub': 'Meridian 4 sets up an Xray VPN on your VPS without Docker or a domain. Give each person a private link from the web panel.',
   'hero.cta': 'Set up Meridian',
   'hero.demo': 'Try the demos',
   'hero.grab': 'Spin globe or trace connections',
@@ -35,7 +35,7 @@ export const en = {
   'setup.desc': 'You need SSH access to a fresh Debian or Ubuntu VPS. Run both commands on your own computer.',
   'setup.step1.label': 'Install the CLI',
   'setup.step2.label': 'Start the wizard',
-  'setup.hint': 'The wizard shows you the plan before it changes your server. <a href="{base}/getting-started/">Read the setup guide</a>.',
+  'setup.hint': 'The wizard shows you a plan before it changes your server. <a href="{base}/getting-started/">Follow the setup guide</a> or <a href="{base}/agents/">use an AI coding agent</a>.',
   'setup.video': 'Setup walkthrough (3:24)',
   'setup.videoLabel': 'Video: setting up a personal VPN with Meridian',
   'setup.details': 'What happens behind the scenes',
@@ -168,6 +168,8 @@ export const en = {
 
   // Showcase
   'showcase.title': 'Demos',
+  'showcase.usersDocs': 'Manage VPN users',
+  'showcase.connectDocs': 'Connect with a link',
   'showcase.page.title': 'Connection page',
   'showcase.page.text': 'Each person gets a private link to add the VPN to their app, open an optional one-tap Telegram WEB proxy, check usage, and see when access expires.',
   'showcase.console.title': 'Owner console',

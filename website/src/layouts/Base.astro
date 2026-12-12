@@ -6,8 +6,7 @@
  * static HTML. Pages without a locale version (blog, 404) keep English content and
  * swap only the shell text (nav, footer, `data-t`) to the reader's language.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { projectVersion } from '../lib/project.mjs';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { LOCALE_INFO, LOCALES, dirOf, type Locale } from '../i18n/locales';
@@ -44,7 +43,7 @@ const info = LOCALE_INFO[locale];
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 // figures/og.html renders one card per locale; pages without a locale version share the English one.
 const ogImageURL = new URL(ogImage ?? (localized && locale !== 'en' ? `/img/og-${locale}.jpg` : '/img/og.jpg'), Astro.site);
-const version = fs.readFileSync(path.resolve('../VERSION'), 'utf8').trim();
+const version = projectVersion();
 const bodyFont = {
   en: ['/fonts/source-sans-3-latin.woff2'],
   ru: ['/fonts/source-sans-3-latin.woff2', '/fonts/source-sans-3-cyrillic.woff2'],
