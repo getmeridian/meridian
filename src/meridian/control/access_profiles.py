@@ -14,6 +14,7 @@ from meridian.control.command_models import CutOffNode, CutOffPlan
 from meridian.control.formats.entries import presentation_pairs
 from meridian.control.models import ClientEndpoint, NodeSpec, UserRecord
 from meridian.control.profile_declarations import has_non_default_memberships, read_profile_declarations_hash
+from meridian.control.service_settings import read_settings
 from meridian.control.store import Store
 from meridian.core.access_profile_views import (
     AccessChange,
@@ -23,6 +24,7 @@ from meridian.core.access_profile_views import (
     AccessProfileSummary,
     GrantedConnection,
     GrantedInbound,
+    GrantedTelegramProxy,
     PersonAccess,
 )
 from meridian.core.access_profiles import DEFAULT_ACCESS_PROFILE, access_reasons, may_use_inbound
@@ -68,7 +70,34 @@ class AccessProfileLedger:
                             available=endpoint.enabled and user.status == "active",
                         )
                     )
-            return PersonAccess(username=username, profiles=user.profiles, inbounds=inbounds, connections=connections)
+            telegram_proxies: list[GrantedTelegramProxy] = []
+            for spec in read_settings(self.store).telegram_web_proxies:
+                if not spec.inbound_refs:
+                    proxy_reasons = [DEFAULT_ACCESS_PROFILE] if DEFAULT_ACCESS_PROFILE in user.profiles else []
+                else:
+                    matched: list[str] = []
+                    for inbound_ref in spec.inbound_refs:
+                        for reason in access_reasons(user.profiles, profiles, inbound_ref):
+                            if reason not in matched:
+                                matched.append(reason)
+                    proxy_reasons = matched
+                if proxy_reasons:
+                    telegram_proxies.append(
+                        GrantedTelegramProxy(
+                            exit_ref=spec.exit_ref,
+                            hostname=spec.hostname,
+                            carrier=spec.carrier,
+                            granted_by=proxy_reasons,
+                            available=user.status == "active",
+                        )
+                    )
+            return PersonAccess(
+                username=username,
+                profiles=user.profiles,
+                inbounds=inbounds,
+                connections=connections,
+                telegram_proxies=telegram_proxies,
+            )
 
     def catalog(self) -> AccessProfileCatalog:
         with self.store.lock:

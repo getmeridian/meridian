@@ -41,6 +41,7 @@ from meridian.core.setup import (
     SetupRoutingSelection,
     SetupStage,
 )
+from meridian.core.telegram_web_proxy import TelegramWebProxyIntent, generate_web_proxy_base_path
 from meridian.core.topology import (
     AccessIntent,
     ControlPlaneIntent,
@@ -357,6 +358,14 @@ class SetupWizard:
         self.prompt.explain(t("paths.sni_explain"))
         self.prompt.explain(t("paths.methods_explain"))
         selections: list[SetupExitPaths] = []
+        previous_proxies = {
+            selection.exit_ref: selection.telegram_web_proxy
+            for selection in (draft.paths.exits if draft.paths else [])
+            if selection.telegram_web_proxy is not None
+        }
+        reserved_names: set[str] = set()
+        if draft.roles.control.public_hostname:
+            reserved_names.add(draft.roles.control.public_hostname.lower())
         for exit_ in draft.roles.exits:
             title, host = hosts.get(exit_.server_ref, (exit_.id, ""))
             self.prompt.say(t("paths.exit_header", server=title, address=host), style="bold")
@@ -385,11 +394,68 @@ class SetupWizard:
             domain = self.prompt.ask(t("paths.domain", address=host), validate=validate_optional_hostname_value)
             if domain:
                 self.prompt.explain(t("paths.wss_warning"))
+            exit_reserved = reserved_names | {name.lower() for name in (reality_sni, domain) if name}
+            web_proxy = self._telegram_web_proxy(
+                exit_.server_ref,
+                host,
+                previous=previous_proxies.get(exit_.id),
+                reserved=exit_reserved,
+            )
+            if web_proxy is not None:
+                reserved_names.add(web_proxy.hostname.lower())
             paths = default_exit_paths(
                 exit_.id, address=host, reality_sni=reality_sni, domain=domain, self_steal=self_steal
             )
-            selections.append(SetupExitPaths(exit_ref=exit_.id, paths=paths))
+            selections.append(SetupExitPaths(exit_ref=exit_.id, paths=paths, telegram_web_proxy=web_proxy))
         self.service.configure_paths(SetupPathSelection(exits=selections))
+
+    def _telegram_web_proxy(
+        self,
+        server_ref: str,
+        address: str,
+        *,
+        previous: TelegramWebProxyIntent | None,
+        reserved: set[str],
+    ) -> TelegramWebProxyIntent | None:
+        """Ask for an optional dedicated Telegram WEB proxy domain for one exit."""
+
+        def validate_proxy_domain(value: str) -> str:
+            cleaned = validate_optional_hostname_value(value)
+            if not cleaned:
+                return ""
+            if is_ip(cleaned):
+                raise ValueError(t("paths.own_not_ip"))
+            if cleaned.lower() in reserved:
+                raise ValueError(t("paths.telegram_proxy_dedicated"))
+            return cleaned.lower()
+
+        hostname = self.prompt.ask(
+            t("paths.telegram_proxy_domain", address=address),
+            default=previous.hostname if previous is not None else "",
+            validate=validate_proxy_domain,
+        )
+        if not hostname:
+            return None
+        if self.check_own_domain is not None:
+            found = self.check_own_domain(server_ref, hostname)
+            if found.state == "unresolved":
+                self.prompt.say(t("paths.own_unresolved", sni=hostname, address=address), style="warn")
+            elif found.state == "elsewhere":
+                self.prompt.say(
+                    t("paths.own_elsewhere", sni=hostname, addresses=", ".join(found.addresses), address=address),
+                    style="warn",
+                )
+        base_path = (
+            previous.base_path
+            if previous is not None and previous.hostname == hostname
+            else generate_web_proxy_base_path()
+        )
+        return TelegramWebProxyIntent(
+            hostname=hostname,
+            base_path=base_path,
+            carrier=previous.carrier if previous is not None else "https",
+            padding_mode=previous.padding_mode if previous is not None else "dd",
+        )
 
     def _own_domain(self, server_ref: str, address: str) -> str:
         """Ask for the operator's self-steal domain and say where it points from the exit."""
@@ -546,6 +612,15 @@ class SetupWizard:
             if reality is not None:
                 camouflage = "review.camouflage_own" if reality.self_steal else "review.camouflage"
                 row("", t(camouflage, sni=reality.reality_sni))
+            if exit_.telegram_web_proxy is not None:
+                row(
+                    "",
+                    t(
+                        "review.telegram_proxy",
+                        hostname=exit_.telegram_web_proxy.hostname,
+                        carrier=exit_.telegram_web_proxy.carrier,
+                    ),
+                )
         for relay in intent.transparent_relays:
             hops = " → ".join(server(ref) for ref in relay.hop_server_refs)
             row(t("review.relay"), f"{hops} → {relay.exit_ref}")

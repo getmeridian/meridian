@@ -74,6 +74,46 @@
       ],
       "title": "SubscriptionFormatUrl",
       "type": "object"
+    },
+    "TelegramWebProxyLink": {
+      "additionalProperties": false,
+      "description": "Per-person Telegram WEB proxy handoff link (never printed as an MTProto host/secret pair).",
+      "properties": {
+        "hostname": {
+          "title": "Hostname",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "qr_b64": {
+          "default": "",
+          "title": "Qr B64",
+          "type": "string"
+        },
+        "qr_svg": {
+          "default": "",
+          "title": "Qr Svg",
+          "type": "string"
+        },
+        "tg_url": {
+          "title": "Tg Url",
+          "type": "string"
+        },
+        "web_url": {
+          "title": "Web Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "hostname",
+        "tg_url",
+        "web_url"
+      ],
+      "title": "TelegramWebProxyLink",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -110,6 +150,13 @@
     "subscription_url": {
       "title": "Subscription Url",
       "type": "string"
+    },
+    "telegram_proxies": {
+      "items": {
+        "$ref": "#/$defs/TelegramWebProxyLink"
+      },
+      "title": "Telegram Proxies",
+      "type": "array"
     },
     "username": {
       "title": "Username",

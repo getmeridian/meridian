@@ -48,6 +48,7 @@ EXEC = {
     "ctld": "/opt/ctld/bin/meridian serve --config /etc/ctld/config.json",
     "netagent": "/usr/local/bin/netagent run --bootstrap /etc/netagent/bootstrap.json --state-dir /var/lib/netagent",
     "netcore": "/usr/local/lib/netagent/netcore run -c /etc/netagent/core.json",
+    "netweb": "/usr/local/bin/netweb run --log-level normal /etc/netagent/netweb.toml",
 }
 LEGACY = ("/opt/3x-ui", "/opt/remnawave", "/opt/ctlsvc", "/opt/remnanode", "/opt/netagent")
 
@@ -58,6 +59,8 @@ RUNTIMES = [
         "/var/lib/netagent",
         "/usr/local/lib/netagent",
         "/usr/local/bin/netagent",
+        "/usr/local/bin/netweb",
+        "/var/lib/netweb",
         "/opt/ctld",
         "/etc/ctld",
         str(STATE),
@@ -378,7 +381,7 @@ def recover_preparation(journal: Retirement, txn: dict[str, Any]) -> None:
             raise Refuse("The original unit could not be restored. Inspect the private retirement journal.")
         if unit in txn["enabled"] and not enabled(unit):
             command("systemctl", "enable", unit)
-    for u in ("ctld", "netcore", "netagent", "nginx"):
+    for u in ("ctld", "netcore", "netweb", "netagent", "nginx"):
         if u in txn["active"]:
             if not active(u):
                 command("systemctl", "start", u)
@@ -585,7 +588,7 @@ def new_teardown(
         command("/usr/sbin/nginx", "-c", "/etc/nginx/nginx.conf", "-t")
         if "nginx" in previously_active:
             command("systemctl", "reload", "nginx")
-        for unit in ("netagent", "netcore", "nginx"):
+        for unit in ("netagent", "netcore", "netweb", "nginx"):
             if unit in txn["units"]:
                 command("systemctl", "stop", unit)
         for unit in startup:

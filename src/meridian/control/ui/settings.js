@@ -50,6 +50,7 @@
     var publicUrl = h("bdi", { class: "link-text", dir: "ltr" });
     var contactText = h("bdi", { dir: "auto" }), contactLink = h("bdi", { class: "link-text", dir: "ltr" });
     var routing = h("bdi", { class: "settings-fact-value mono", dir: "ltr" });
+    var telegramProxies = h("bdi", { class: "settings-fact-value mono", dir: "ltr", "data-settings-telegram-proxies": "" });
     var explanation = h("p"), command = h("span"), error = h("p", { class: "form-error", role: "alert" });
     function show(state) {
       title.textContent = state.profile_title;
@@ -73,6 +74,10 @@
       show(settings); publicUrl.textContent = settings.public_url || M.t("settings.no_public_url");
       var facts = routingFacts(settings);
       routing.textContent = facts.policy; explanation.textContent = facts.explanation;
+      var proxies = settings.telegram_web_proxies || [];
+      telegramProxies.textContent = proxies.length
+        ? proxies.map(function (item) { return item.hostname + " (" + item.carrier + ")"; }).join(", ")
+        : M.t("settings.telegram_proxy_none");
       M.mount(command, M.command(facts.command));
     }, function (e) { error.textContent = M.errorText(e); });
     return h("section", { class: "card" },
@@ -82,7 +87,9 @@
         M.keyValue(M.t("presentation.interval"), interval),
         M.keyValue(M.t("settings.owner_contact"), h("div", { class: "stack-sm" }, contactText, contactLink), M.t("tip.owner_contact")),
         fact(M.t("settings.public_url"), publicUrl, M.t("settings.address_caption"), M.command("meridian setup"), M.t("tip.public_url")),
-        fact(M.t("settings.client_routing"), routing, M.t("settings.routing_hint"), command, M.t("tip.client_routing"))),
+        fact(M.t("settings.client_routing"), routing, M.t("settings.routing_hint"), command, M.t("tip.client_routing")),
+        fact(M.t("settings.telegram_proxy"), telegramProxies, M.t("settings.telegram_proxy_hint"),
+          M.command("meridian node telegram-proxy EXIT DOMAIN"), M.t("tip.telegram_proxy"))),
       M.learnMore([h("p", { text: M.t("settings.public_url_hint") }), explanation]));
   }
 

@@ -5,6 +5,31 @@
   var h = M.h;
   var FORMATS = { "xray-json": "Xray JSON", mihomo: "Mihomo", singbox: "sing-box" };
 
+  M.telegramProxySection = function (share) {
+    var telegramProxies = share.telegram_proxies || [];
+    if (!telegramProxies.length) return null;
+    return h("section", { class: "stack-sm", "data-telegram-proxies": "" },
+      h("h3", { text: M.t("person.telegram_web_proxies") }),
+      telegramProxies.map(function (proxy) {
+        return h("section", { class: "connection-entry stack-sm" },
+          h("h4", { class: "connection-remark", dir: "auto", text: proxy.label }),
+          h("code", { class: "link-text", dir: "ltr", text: proxy.web_url }),
+          h("div", { class: "row-actions" },
+            h("a", { class: "btn btn-soft btn-sm", href: proxy.tg_url }, M.icon("link"), M.t("person.open_telegram_proxy")),
+            h("button", { class: "btn btn-ghost btn-sm", type: "button",
+              onclick: function () { M.copy(proxy.web_url); } }, M.icon("copy"), M.t("person.copy_link")),
+            proxy.qr_svg ? h("button", { class: "btn btn-ghost btn-sm", type: "button",
+              onclick: function () {
+                M.dialog(M.t("person.connection_qr", { name: proxy.label }), function () {
+                  return [h("img", { class: "qr connection-qr", src: proxy.qr_svg,
+                    width: "280", height: "280", alt: M.t("person.qr_alt") }),
+                    M.qrExportActions(proxy.qr_svg, { name: M.displayName(share.username), username: share.username,
+                      title: share.profile_title || (M.state.fleet && M.state.fleet.profile_title) || "Meridian" })];
+                });
+              } }, M.t("person.show_qr")) : null));
+      }));
+  };
+
   M.connectionDisclosure = function (share) {
     var entries = share.connections || [];
     var formats = share.formats || [];

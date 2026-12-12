@@ -1427,7 +1427,7 @@
     },
     "SetupExitPaths": {
       "additionalProperties": false,
-      "description": "Protocol paths selected for one exit role.",
+      "description": "Protocol paths and optional Telegram WEB proxy selected for one exit role.",
       "properties": {
         "exit_ref": {
           "maxLength": 48,
@@ -1443,6 +1443,17 @@
           "minItems": 1,
           "title": "Paths",
           "type": "array"
+        },
+        "telegram_web_proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TelegramWebProxyIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1701,6 +1712,49 @@
         "default_egress_ref"
       ],
       "title": "SetupRoutingSelection",
+      "type": "object"
+    },
+    "TelegramWebProxyIntent": {
+      "additionalProperties": false,
+      "description": "Optional Telegram WEB proxy (`telemt` WEB mode) attached to an exit server.",
+      "properties": {
+        "base_path": {
+          "title": "Base Path",
+          "type": "string"
+        },
+        "carrier": {
+          "default": "https",
+          "enum": [
+            "https",
+            "https-lanes",
+            "websocket",
+            "websocket-lanes"
+          ],
+          "title": "Carrier",
+          "type": "string"
+        },
+        "hostname": {
+          "maxLength": 253,
+          "minLength": 1,
+          "pattern": "^(?=.{1,253}\\.?$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.?$",
+          "title": "Hostname",
+          "type": "string"
+        },
+        "padding_mode": {
+          "default": "dd",
+          "enum": [
+            "plain",
+            "dd"
+          ],
+          "title": "Padding Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hostname",
+        "base_path"
+      ],
+      "title": "TelegramWebProxyIntent",
       "type": "object"
     },
     "UserCreate": {

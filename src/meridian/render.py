@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from meridian.core.languages import DEFAULT_FLEET_LANGUAGE, FleetLanguage, language_or_english
 from meridian.core.notices import RenderedNotice
 from meridian.core.owner_contact import OwnerContact
+from meridian.core.telegram_web_proxy import TelegramWebProxyLink
 from meridian.models import ProtocolURL
 
 if TYPE_CHECKING:
@@ -589,6 +590,7 @@ def render_config_json(
     exit_countries: list[str] | None = None,
     owner_contact: OwnerContact | None = None,
     notice: RenderedNotice | None = None,
+    telegram_proxies: list[TelegramWebProxyLink] | None = None,
 ) -> str:
     """Render per-client config.json for the PWA shell.
 
@@ -635,6 +637,16 @@ def render_config_json(
         config["owner_contact"] = owner_contact.to_data()
     if notice is not None:
         config["notice"] = notice.to_data()
+    if telegram_proxies:
+        config["telegram_proxies"] = [
+            {
+                "label": proxy.label,
+                "tg_url": proxy.tg_url,
+                "web_url": proxy.web_url,
+                **({"qr_b64": proxy.qr_b64} if proxy.qr_b64 else {}),
+            }
+            for proxy in telegram_proxies
+        ]
     if subscription_url:
         from meridian.urls import generate_qr_base64
 

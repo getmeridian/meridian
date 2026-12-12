@@ -104,6 +104,7 @@ COMMAND_SECTIONS: dict[str, str] = {
     "node remove": "### meridian node",
     "node replace": "### meridian node",
     "node sni": "### meridian node",
+    "node telegram-proxy": "### meridian node",
     "fleet status": "### meridian fleet",
     "fleet inventory": "### meridian fleet",
     "fleet notice show": "### meridian fleet",

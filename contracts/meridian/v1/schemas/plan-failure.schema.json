@@ -155,6 +155,7 @@
             "subscription_settings",
             "nginx_artifact",
             "realm_hop",
+            "web_proxy_runtime",
             "firewall_rule",
             "certificate",
             "routing_gateway",

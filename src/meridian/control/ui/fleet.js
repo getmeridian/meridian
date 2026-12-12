@@ -197,7 +197,12 @@
         term(M.t("servers.revision"), M.t("tip.server_revision")),
         h("dd", {}, M.t("servers.revisions", {
           applied: M.count(server.applied_revision), current: M.count(server.revision) })),
-        term(M.t("servers.traffic"), M.t("tip.server_traffic")), h("dd", { text: M.bytes(server.traffic_bytes) })),
+        term(M.t("servers.traffic"), M.t("tip.server_traffic")), h("dd", { text: M.bytes(server.traffic_bytes) }),
+        server.web_proxy ? [
+          h("dt", { text: M.t("servers.telegram_proxy") }),
+          h("dd", { class: "mono", dir: "ltr", "data-server-web-proxy": "",
+            text: server.web_proxy.hostname + " (" + server.web_proxy.carrier + ")" }),
+        ] : null),
       M.detailedSection(M.t("capacity.title"), M.serverCapacity(server.capacity), "capacity"),
       usage ? M.detailedSection(M.t("server_allowance.title"), allowanceDetails(usage, attention, billingChanged), "allowance")
         : h("p", { class: "muted small", text: M.t("server_allowance.approximate") }),

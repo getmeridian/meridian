@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+
+from pydantic import TypeAdapter
 
 from meridian.control.access_memberships import profile_access_hash, read_access_profiles, save_access_profiles
 from meridian.control.delivery_policy_settings import read_delivery_policies, save_delivery_policies
@@ -25,6 +28,25 @@ from meridian.control.response_rule_settings import read_response_rules, save_re
 from meridian.control.server_allowances import save_server_settings, server_settings
 from meridian.control.store import Store
 from meridian.control.times import utc_now
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
+
+_WEB_PROXIES_KEY = "telegram_web_proxies"
+_WEB_PROXIES_ADAPTER = TypeAdapter(list[TelegramWebProxySpec])
+
+
+def _read_web_proxies(store: Store) -> list[TelegramWebProxySpec]:
+    raw = store.meta(_WEB_PROXIES_KEY)
+    if not raw:
+        return []
+    return _WEB_PROXIES_ADAPTER.validate_json(raw)
+
+
+def _save_web_proxies(store: Store, proxies: list[TelegramWebProxySpec]) -> None:
+    if proxies:
+        payload = json.dumps([item.model_dump(mode="json") for item in proxies], ensure_ascii=True)
+        store.set_meta(_WEB_PROXIES_KEY, payload)
+    else:
+        store.set_meta(_WEB_PROXIES_KEY, "")
 
 
 def save_settings(
@@ -65,6 +87,7 @@ def save_settings(
         save_update_interval_hours(store, settings.update_interval_hours)
         save_client_routing(store, settings.client_routing)
         save_page_settings(store, settings)
+        _save_web_proxies(store, settings.telegram_web_proxies)
         save_server_settings(store, settings.servers, now())
         if read_presentation(store) != previous:
             store.set_meta(VERSION_KEY, str(previous.version + 1))
@@ -87,5 +110,6 @@ def read_settings(store: Store) -> ServiceSettings:
         profile_policies=policies.profile_policies,
         response_rules=read_response_rules(store),
         servers=server_settings(store),
+        telegram_web_proxies=_read_web_proxies(store),
         **page_settings(store).model_dump(),
     )

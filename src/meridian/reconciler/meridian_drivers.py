@@ -46,6 +46,7 @@ from meridian.host_runtime import (
     AGENT_STATE_DIR,
     AGENT_UNIT,
     CORE_UNIT,
+    WEB_PROXY_UNIT,
 )
 from meridian.reconciler.agent_spec import build_node_spec
 from meridian.reconciler.agent_upgrade import (
@@ -377,7 +378,7 @@ class AgentRuntimeDriver:
         ):
             return
         conn = self.context.connection_for(binding.server_ref)
-        units = f"{AGENT_UNIT} {CORE_UNIT}"
+        units = f"{AGENT_UNIT} {CORE_UNIT} {WEB_PROXY_UNIT}"
         # One unit per systemctl call: a multi-unit `disable --now` stops nothing when one is missing.
         stop_each = f'for unit in {units}; do systemctl disable --now "$unit" >/dev/null 2>&1; done;'
         paths = " ".join(
@@ -385,6 +386,7 @@ class AgentRuntimeDriver:
             for path in (
                 f"/etc/systemd/system/{AGENT_UNIT}",
                 f"/etc/systemd/system/{CORE_UNIT}",
+                f"/etc/systemd/system/{WEB_PROXY_UNIT}",
                 AGENT_BINARY,
                 STAGED_BINARY,
                 PREVIOUS_BINARY,
@@ -425,12 +427,18 @@ class NodeWorkloadDriver:
         credentials = self.context.service_credentials(payload.profile, action.generation)
         if (keys is None and _needs_keys(payload.profile)) or credentials is None:
             return _observation(action, exists=False, connected=False, remote_id="")
+        web_proxy = (
+            payload.web_proxy.model_copy(update={"public_addr": f"{self.context.address(payload.server_ref)}:443"})
+            if payload.web_proxy is not None
+            else None
+        )
         spec = build_node_spec(
             payload.profile,
             keys,
             credentials,
             arch=self.context.architecture(payload.server_ref),
             access_profiles=payload.access_profiles,
+            web_proxy=web_proxy,
         )
         with self.context.client() as client:
             status = client.node(payload.workload_ref)
@@ -457,12 +465,18 @@ class NodeWorkloadDriver:
                 f"Routing gateway {payload.workload_ref} dials an exit that has no Reality keys yet.",
                 hint="Apply the plan again; the exit workloads it routes to come first.",
             )
+        web_proxy = (
+            payload.web_proxy.model_copy(update={"public_addr": f"{self.context.address(payload.server_ref)}:443"})
+            if payload.web_proxy is not None
+            else None
+        )
         spec = build_node_spec(
             payload.profile,
             keys,
             credentials,
             arch=self.context.architecture(payload.server_ref),
             access_profiles=payload.access_profiles,
+            web_proxy=web_proxy,
         )
         with self.context.client() as client:
             status = client.put_node(payload.workload_ref, spec)
@@ -671,6 +685,7 @@ class ServiceSettingsDriver:
             server_icon=self.context.cluster.branding.icon,
             color=self.context.cluster.branding.color,
             exit_countries=payload.exit_countries,
+            telegram_web_proxies=payload.telegram_web_proxies,
         )
 
 

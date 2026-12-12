@@ -28,11 +28,23 @@ class GrantedConnection(CoreModel):
     available: bool
 
 
+class GrantedTelegramProxy(CoreModel):
+    exit_ref: str
+    hostname: str
+    carrier: str
+    granted_by: list[TopologyIdValue]
+    available: bool
+
+
 class PersonAccess(CoreModel):
     username: str
     profiles: ProfileMembership
     inbounds: list[GrantedInbound]
     connections: list[GrantedConnection]
+    telegram_proxies: list[GrantedTelegramProxy] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+    )
 
 
 class AccessProfileSummary(CoreModel):

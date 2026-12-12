@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from meridian import __version__
-from meridian.binary_pins import REALM_SHA256_PIN_PREFIX, effective_binary_pins
+from meridian.binary_pins import REALM_SHA256_PIN_PREFIX, TELEMT_SHA256_PIN_PREFIX, effective_binary_pins
 from meridian.cluster import ClusterConfig, ManagedResourceBinding
 from meridian.compiler import (
     DeploymentContract,
@@ -154,16 +154,29 @@ class SetupRuntime:
         cluster = cluster if cluster is not None else self._cluster_loader()
         intent = _draft_intent(draft)
         entries = self._entries(sorted(deployment_server_refs(intent)))
-        realm = effective_binary_pins(cluster.binary_pins)["realm"]
+        pins = effective_binary_pins(cluster.binary_pins)
+        realm = pins["realm"]
+        runtime_pins: dict[str, str] = {
+            "acme_server": ACME_SERVER,
+            "meridian_version": __version__,
+            **{f"{REALM_SHA256_PIN_PREFIX}{target}": digest for target, digest in sorted(realm.sha256.items())},
+            "realm_version": realm.version,
+            "xray_version": XRAY_VERSION,
+        }
+        if any(exit_.telegram_web_proxy is not None for exit_ in intent.exits):
+            telemt = pins["telemt"]
+            runtime_pins.update(
+                {
+                    **{
+                        f"{TELEMT_SHA256_PIN_PREFIX}{target}": digest
+                        for target, digest in sorted(telemt.sha256.items())
+                    },
+                    "telemt_version": telemt.version,
+                }
+            )
         contract = DeploymentContract(
             server_targets={server_ref: _deployment_target(entry) for server_ref, entry in entries.items()},
-            runtime_pins={
-                "acme_server": ACME_SERVER,
-                "meridian_version": __version__,
-                **{f"{REALM_SHA256_PIN_PREFIX}{target}": digest for target, digest in sorted(realm.sha256.items())},
-                "realm_version": realm.version,
-                "xray_version": XRAY_VERSION,
-            },
+            runtime_pins=runtime_pins,
             renderer_contract=RENDERER_CONTRACT,
         )
         plan = compile_topology(intent, deployment_contract=contract)

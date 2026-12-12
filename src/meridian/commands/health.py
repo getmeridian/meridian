@@ -55,6 +55,7 @@ from meridian.host_runtime import (
     AGENT_UNIT,
     CONTROL_SERVICE_UNIT,
     CORE_UNIT,
+    WEB_PROXY_UNIT,
 )
 from meridian.resolve import connection_for_entry, local_entry, merge_target
 from meridian.servers import ServerEntry, ServerRegistry
@@ -321,7 +322,14 @@ def _server_report(
     message = "Running on this server" if conn.local_mode else f"Connected as {conn.user}"
     checks.append(finish_check("ssh", "SSH", [finding("ssh", "passed", message)], started))
 
-    checks.extend(_service_unit_checks(conn, roles, entry.host))
+    has_web_proxy = bool(
+        cluster.topology_intent is not None
+        and any(
+            exit_.server_ref == entry.id and exit_.telegram_web_proxy is not None
+            for exit_ in cluster.topology_intent.exits
+        )
+    )
+    checks.extend(_service_unit_checks(conn, roles, entry.host, has_web_proxy=has_web_proxy))
     if "exit" in roles:
         checks.append(check_exit_dns(conn))
 
@@ -362,8 +370,10 @@ def _server_report(
     return health_report(label, "server", checks, server_ref=entry.id, roles=roles)
 
 
-def _service_unit_checks(conn: ServerConnection, roles: list[str], host: str) -> list[VerificationCheck]:
-    """The control service, agent, and core units each role runs."""
+def _service_unit_checks(
+    conn: ServerConnection, roles: list[str], host: str, *, has_web_proxy: bool = False
+) -> list[VerificationCheck]:
+    """The control service, agent, core, and optional web-proxy units each role runs."""
     logs = f"meridian logs {host} --component"
     units: list[tuple[str, str, str]] = []
     if "control" in roles:
@@ -375,6 +385,14 @@ def _service_unit_checks(conn: ServerConnection, roles: list[str], host: str) ->
         # The agent owns the core and repairs it on its next reconcile pass.
         units.append(
             (CORE_UNIT, "Proxy core unit", f"The node agent restarts it within 5 minutes; if not: {logs} node")
+        )
+    if has_web_proxy:
+        units.append(
+            (
+                WEB_PROXY_UNIT,
+                "Telegram WEB proxy unit",
+                f"The node agent manages it from ctld; inspect with {logs} node, then: meridian apply",
+            )
         )
     return [
         check_from_result(f"unit:{unit}", label, check_unit_active(conn, unit, remediation=fix))

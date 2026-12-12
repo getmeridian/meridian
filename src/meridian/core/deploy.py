@@ -16,8 +16,10 @@ from meridian.core.inputs import (
     OptionalPaletteValue,
     OptionalServerReferenceValue,
     OptionalSshUserValue,
+    is_ip,
 )
 from meridian.core.models import CoreModel
+from meridian.core.telegram_web_proxy import DEFAULT_WEB_PROXY_CARRIER, TelegramWebProxyCarrier
 from meridian.core.topology import TlsFingerprint
 from meridian.core.workflow import InputField, InputOption, InputSection, WorkflowPlan
 
@@ -47,16 +49,29 @@ class DeployRequest(CoreModel):
     fingerprint: TlsFingerprint | None = None
     # Camouflage with the operator's own hostname (sni, else domain) instead of a borrowed site.
     self_steal: bool = False
+    # Dedicated domain for an optional Telegram WEB proxy (`telemt` WEB mode) on this exit.
+    telegram_proxy_domain: OptionalHostnameValue = ""
+    telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
+    no_telegram_proxy: bool = False
 
     @field_validator("fingerprint", mode="before")
     @classmethod
     def blank_fingerprint_keeps_saved(cls, value: object) -> object:
         return None if value == "" else value
 
+    @field_validator("telegram_proxy_carrier", mode="before")
+    @classmethod
+    def blank_carrier_uses_default(cls, value: object) -> object:
+        return DEFAULT_WEB_PROXY_CARRIER if value == "" else value
+
     @model_validator(mode="after")
     def self_steal_needs_a_hostname(self) -> Self:
         if self.self_steal and not (self.sni or self.domain):
             raise ValueError("Self-steal needs your own domain: pass it with --sni or --domain.")
+        if self.no_telegram_proxy and self.telegram_proxy_domain:
+            raise ValueError("Pass either --telegram-proxy-domain or --no-telegram-proxy, not both.")
+        if self.telegram_proxy_domain and is_ip(self.telegram_proxy_domain):
+            raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
         return self
 
     @property
@@ -209,6 +224,13 @@ def _deploy_input_fields(request: DeployRequest) -> list[InputField]:
             help_text="Blocks RU destinations on this server. Regional exit routing is configured separately.",
         ),
         InputField(
+            id="telegram_proxy_domain",
+            label="Telegram WEB proxy domain",
+            kind="text",
+            default=request.telegram_proxy_domain,
+            help_text="Optional dedicated DNS-only domain for Telegram WEB proxy (telemt WEB mode).",
+        ),
+        InputField(
             id="confirm",
             label="Confirm deployment",
             kind="confirmation",
@@ -246,6 +268,6 @@ def _deploy_input_sections(fields: list[InputField]) -> list[InputSection]:
         InputSection(
             id="advanced",
             title="Advanced options",
-            field_ids=keep(["warp", "geo_block", "confirm"]),
+            field_ids=keep(["warp", "geo_block", "telegram_proxy_domain", "confirm"]),
         ),
     ]

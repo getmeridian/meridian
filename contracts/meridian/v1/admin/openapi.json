@@ -2816,6 +2816,13 @@
             "title": "Subscription Url",
             "type": "string"
           },
+          "telegram_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/TelegramWebProxyLink"
+            },
+            "title": "Telegram Proxies",
+            "type": "array"
+          },
           "username": {
             "title": "Username",
             "type": "string"
@@ -5183,6 +5190,46 @@
         "title": "GrantedInbound",
         "type": "object"
       },
+      "GrantedTelegramProxy": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "carrier": {
+            "title": "Carrier",
+            "type": "string"
+          },
+          "exit_ref": {
+            "title": "Exit Ref",
+            "type": "string"
+          },
+          "granted_by": {
+            "items": {
+              "maxLength": 48,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            "title": "Granted By",
+            "type": "array"
+          },
+          "hostname": {
+            "title": "Hostname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exit_ref",
+          "hostname",
+          "carrier",
+          "granted_by",
+          "available"
+        ],
+        "title": "GrantedTelegramProxy",
+        "type": "object"
+      },
       "HeadersAction": {
         "additionalProperties": false,
         "properties": {
@@ -6568,6 +6615,18 @@
             "maxItems": 1000,
             "title": "Resources",
             "type": "array"
+          },
+          "web_proxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelegramWebProxySpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional Telegram WEB proxy (`telemt` WEB mode) configured live for active people."
           }
         },
         "required": [
@@ -8025,6 +8084,13 @@
             "maxItems": 64,
             "minItems": 1,
             "title": "Profiles",
+            "type": "array"
+          },
+          "telegram_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/GrantedTelegramProxy"
+            },
+            "title": "Telegram Proxies",
             "type": "array"
           },
           "username": {
@@ -10580,6 +10646,13 @@
             "title": "Servers",
             "type": "object"
           },
+          "telegram_web_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/TelegramWebProxySpec"
+            },
+            "title": "Telegram Web Proxies",
+            "type": "array"
+          },
           "update_interval_hours": {
             "default": 6,
             "maximum": 168,
@@ -10800,6 +10873,13 @@
             },
             "title": "Servers",
             "type": "object"
+          },
+          "telegram_web_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/TelegramWebProxySpec"
+            },
+            "title": "Telegram Web Proxies",
+            "type": "array"
           },
           "update_interval_hours": {
             "default": 6,
@@ -11178,6 +11258,130 @@
           "state"
         ],
         "title": "SystemdUnitResource",
+        "type": "object"
+      },
+      "TelegramWebProxyLink": {
+        "additionalProperties": false,
+        "description": "Per-person Telegram WEB proxy handoff link (never printed as an MTProto host/secret pair).",
+        "properties": {
+          "hostname": {
+            "title": "Hostname",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "qr_b64": {
+            "default": "",
+            "title": "Qr B64",
+            "type": "string"
+          },
+          "qr_svg": {
+            "default": "",
+            "title": "Qr Svg",
+            "type": "string"
+          },
+          "tg_url": {
+            "title": "Tg Url",
+            "type": "string"
+          },
+          "web_url": {
+            "title": "Web Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "hostname",
+          "tg_url",
+          "web_url"
+        ],
+        "title": "TelegramWebProxyLink",
+        "type": "object"
+      },
+      "TelegramWebProxySpec": {
+        "additionalProperties": false,
+        "description": "Concrete runtime specification stored in `NodeSpec` and `ServiceSettings`.",
+        "properties": {
+          "base_path": {
+            "title": "Base Path",
+            "type": "string"
+          },
+          "carrier": {
+            "default": "https",
+            "enum": [
+              "https",
+              "https-lanes",
+              "websocket",
+              "websocket-lanes"
+            ],
+            "title": "Carrier",
+            "type": "string"
+          },
+          "decoy_port": {
+            "default": 19500,
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Decoy Port",
+            "type": "integer"
+          },
+          "exit_ref": {
+            "maxLength": 48,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Exit Ref",
+            "type": "string"
+          },
+          "hostname": {
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^(?=.{1,253}\\.?$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.?$",
+            "title": "Hostname",
+            "type": "string"
+          },
+          "inbound_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inbound Refs",
+            "type": "array"
+          },
+          "listen_port": {
+            "default": 19000,
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Listen Port",
+            "type": "integer"
+          },
+          "padding_mode": {
+            "default": "dd",
+            "enum": [
+              "plain",
+              "dd"
+            ],
+            "title": "Padding Mode",
+            "type": "string"
+          },
+          "public_addr": {
+            "default": "",
+            "title": "Public Addr",
+            "type": "string"
+          },
+          "region": {
+            "default": "",
+            "maxLength": 2,
+            "pattern": "^$|^[A-Za-z]{2}$",
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exit_ref",
+          "hostname",
+          "base_path"
+        ],
+        "title": "TelegramWebProxySpec",
         "type": "object"
       },
       "TokenCreate": {
@@ -14079,7 +14283,7 @@
   "info": {
     "description": "Explicit-capability bearer-token operations behind the operator's private console address. Capabilities are declared per action and frozen on tokens. Compatible read/propose/approve/people/admin presets expand to equivalent grants; credentials and private metadata require explicit permissions. Node enrollment, agent, subscription, page, and console-session surfaces are internal or public and are excluded from this document.",
     "title": "Meridian admin API",
-    "version": "4.0.0b22"
+    "version": "4.0.0b23"
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "openapi": "3.1.0",

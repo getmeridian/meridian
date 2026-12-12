@@ -37,10 +37,13 @@ from meridian.compiler.models import (
     ServerBaselinePayload,
     ServiceSettingsPayload,
     SubscriptionSettingsPayload,
+    WebProxyRuntimePayload,
     make_resource,
 )
+from meridian.compiler.web_proxy import web_proxy_runtime_id
 from meridian.core.access_profiles import profile_declarations_hash
 from meridian.core.server_allowances import ServerAllowanceSpec, ServerMetadata
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
 from meridian.core.topology import SetupIntent
 
 CONTROL_SERVICE_ID = "control:service"
@@ -59,15 +62,53 @@ def _server_settings(intent: SetupIntent) -> dict[str, ServerAllowanceSpec]:
 def validate_meridian_backend(intent: SetupIntent) -> None:
     """Refuse what the control service cannot run yet.
 
-    Exits (bare-IP or domain, WSS, self-steal, egress overrides, WARP), Realm relays, routing
-    gateways with pools and routes, a control domain, and a control server without an exit (its
-    bootstrap falls back to default backend ports, as a panel-only server's does) run; their
-    nginx, certificates, and firewall rules are shared server kinds, and WARP installs over SSH
-    with the agent (`AgentRuntimePayload.warp`). Client IP forwarding changes the PROXY protocol
-    chain in front of every workload and waits for its own review.
+    Exits (bare-IP or domain, WSS, self-steal, egress overrides, WARP, Telegram WEB proxy),
+    Realm relays, routing gateways with pools and routes, a control domain, and a control server
+    without an exit (its bootstrap falls back to default backend ports, as a panel-only server's
+    does) run; their nginx, certificates, and firewall rules are shared server kinds, and WARP
+    installs over SSH with the agent (`AgentRuntimePayload.warp`). Client IP forwarding changes
+    the PROXY protocol chain in front of every workload and waits for its own review.
     """
     if intent.forward_client_ips:
         raise TopologyCompileError("Meridian's control service does not support client IP forwarding yet.")
+
+
+def _web_proxy_spec(
+    exit_id: str,
+    intent: SetupIntent,
+    old: dict[str, CompiledResource],
+    *,
+    inbound_refs: list[str],
+) -> tuple[TelegramWebProxySpec | None, list[str]]:
+    runtime_id = web_proxy_runtime_id(exit_id)
+    resource = old.get(runtime_id)
+    if resource is None:
+        return None, []
+    payload = resource.payload
+    assert isinstance(payload, WebProxyRuntimePayload)
+    exit_ = next((item for item in intent.exits if item.id == exit_id), None)
+    region = exit_.region if exit_ is not None else ""
+    spec = TelegramWebProxySpec(
+        exit_ref=exit_id,
+        hostname=payload.hostname,
+        base_path=payload.base_path,
+        listen_port=payload.listen_port,
+        decoy_port=payload.decoy_port,
+        carrier=payload.carrier,  # type: ignore[arg-type]
+        padding_mode=payload.padding_mode,  # type: ignore[arg-type]
+        region=region,
+        inbound_refs=inbound_refs,
+    )
+    extra = [runtime_id]
+    for candidate_id, candidate in old.items():
+        if (
+            candidate.payload.kind == "nginx_artifact"
+            and candidate.payload.layer == "http"
+            and candidate.payload.tls_hostname == payload.hostname
+            and candidate.payload.server_ref == payload.server_ref
+        ):
+            extra.append(candidate_id)
+    return spec, extra
 
 
 def to_meridian_backend(builder: PlanBuilder, intent: SetupIntent) -> PlanBuilder:
@@ -115,6 +156,12 @@ def to_meridian_backend(builder: PlanBuilder, intent: SetupIntent) -> PlanBuilde
                 _connected(agent_id),
             )
             workload_id = f"workload:{exit_id}"
+            web_proxy, web_proxy_deps = _web_proxy_spec(
+                exit_id,
+                intent,
+                old,
+                inbound_refs=list(profile.inbound_refs) if access_profiles else [],
+            )
             replace(
                 workload_id,
                 NodeWorkloadPayload(
@@ -123,9 +170,10 @@ def to_meridian_backend(builder: PlanBuilder, intent: SetupIntent) -> PlanBuilde
                     agent_ref=agent_id,
                     profile=profile,
                     access_profiles=access_profiles,
+                    web_proxy=web_proxy,
                 ),
                 [f"profile:{exit_id}", f"binding:{exit_id}", logical_id, *profile.inbound_refs],
-                extra=[agent_id],
+                extra=[agent_id, *web_proxy_deps],
                 connected=True,
             )
         elif isinstance(payload, HostPayload):
@@ -158,6 +206,19 @@ def to_meridian_backend(builder: PlanBuilder, intent: SetupIntent) -> PlanBuilde
             renamed[logical_id] = None
         elif isinstance(payload, SubscriptionSettingsPayload):
             renamed[logical_id] = SERVICE_SETTINGS_ID
+            telegram_web_proxies: list[TelegramWebProxySpec] = []
+            for exit_ in intent.exits_in_delivery_order():
+                profile_resource = old.get(f"profile:{exit_.id}")
+                inbound_refs = (
+                    list(profile_resource.payload.inbound_refs)
+                    if access_profiles
+                    and profile_resource is not None
+                    and isinstance(profile_resource.payload, ConfigProfilePayload)
+                    else []
+                )
+                spec, _ = _web_proxy_spec(exit_.id, intent, old, inbound_refs=inbound_refs)
+                if spec is not None:
+                    telegram_web_proxies.append(spec)
             replacements[SERVICE_SETTINGS_ID] = (
                 ServiceSettingsPayload(
                     access_profiles=access_profiles,
@@ -174,6 +235,7 @@ def to_meridian_backend(builder: PlanBuilder, intent: SetupIntent) -> PlanBuilde
                     exit_countries=list(
                         dict.fromkeys(exit_.region for exit_ in intent.exits_in_delivery_order() if exit_.region)
                     ),
+                    telegram_web_proxies=telegram_web_proxies,
                 ),
                 [CONTROL_SERVICE_ID],
                 _exists(SERVICE_SETTINGS_ID),

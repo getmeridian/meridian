@@ -13,10 +13,11 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from meridian.config import REALM_SHA256, REALM_VERSION
+from meridian.config import REALM_SHA256, REALM_VERSION, TELEMT_SHA256, TELEMT_VERSION
 
-# Runtime-pin names carrying each Realm asset digest into the reviewed plan.
+# Runtime-pin names carrying each Realm / Telemt asset digest into the reviewed plan.
 REALM_SHA256_PIN_PREFIX = "realm_sha256."
+TELEMT_SHA256_PIN_PREFIX = "telemt_sha256."
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -57,11 +58,13 @@ class BinarySource:
 # Binaries running on servers that `fleet upgrade` may move within their major.
 UPGRADABLE_BINARIES: dict[str, BinaryPin] = {
     "realm": BinaryPin(REALM_VERSION, dict(REALM_SHA256)),
+    "telemt": BinaryPin(TELEMT_VERSION, dict(TELEMT_SHA256)),
 }
 
 # Release sources; `scripts/bump_pins.py` also reads the ones `fleet upgrade` leaves to Meridian releases.
 BINARY_SOURCES: dict[str, BinarySource] = {
     "realm": BinarySource("zhboner/realm", "realm-{key}.tar.gz"),
+    "telemt": BinarySource("telemt/telemt", "telemt-{key}.tar.gz", tag_prefix=""),
     "realitlscanner": BinarySource("XTLS/RealiTLScanner", "{key}"),
     "acme.sh": BinarySource("acmesh-official/acme.sh", "{key}", tag_prefix=""),
 }

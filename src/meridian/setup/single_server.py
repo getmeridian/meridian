@@ -11,6 +11,12 @@ from meridian.compiler import compile_topology
 from meridian.compiler.models import NodeWorkloadPayload
 from meridian.core.deploy import DeployPlan, DeployPorts, DeployRequest
 from meridian.core.errors import LocalStateError, RemnawaveFleetError
+from meridian.core.telegram_web_proxy import (
+    DEFAULT_WEB_PROXY_CARRIER,
+    TelegramWebProxyCarrier,
+    TelegramWebProxyIntent,
+    generate_web_proxy_base_path,
+)
 from meridian.core.topology import (
     AccessIntent,
     ControlPlaneIntent,
@@ -23,6 +29,31 @@ from meridian.setup.default_paths import default_exit_paths
 DEFAULT_EXIT_ID = "main"
 # Stands in for a server that has no saved profile yet (dry runs only).
 PENDING_SERVER_REF = "srv-pending"
+
+
+def _resolved_web_proxy(
+    previous: TelegramWebProxyIntent | None,
+    *,
+    domain: str,
+    carrier: TelegramWebProxyCarrier,
+    remove: bool = False,
+) -> TelegramWebProxyIntent | None:
+    if remove:
+        return None
+    if not domain:
+        return previous
+    normalized = domain.strip().lower()
+    base_path = (
+        previous.base_path
+        if previous is not None and previous.hostname.lower() == normalized
+        else generate_web_proxy_base_path()
+    )
+    return TelegramWebProxyIntent(
+        hostname=normalized,
+        base_path=base_path,
+        carrier=carrier,
+        padding_mode=previous.padding_mode if previous is not None else "dd",
+    )
 
 
 def single_server_intent(
@@ -38,6 +69,9 @@ def single_server_intent(
     fingerprint: TlsFingerprint | None = None,
     address: str = "",
     region: str = "",
+    telegram_proxy_domain: str = "",
+    telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
+    no_telegram_proxy: bool = False,
 ) -> SetupIntent:
     """Return the intent for deploying (or redeploying) one server.
 
@@ -61,6 +95,12 @@ def single_server_intent(
             ),
             warp=warp,
             geo_block=geo_block,
+            telegram_web_proxy=_resolved_web_proxy(
+                None,
+                domain=telegram_proxy_domain,
+                carrier=telegram_proxy_carrier,
+                remove=no_telegram_proxy,
+            ),
         )
         return SetupIntent(
             control=ControlPlaneIntent(server_ref=server_ref),
@@ -93,6 +133,12 @@ def single_server_intent(
             "warp": warp,
             "geo_block": geo_block,
             "region": region or current.region,
+            "telegram_web_proxy": _resolved_web_proxy(
+                current.telegram_web_proxy,
+                domain=telegram_proxy_domain,
+                carrier=telegram_proxy_carrier,
+                remove=no_telegram_proxy,
+            ),
         }
     )
     return existing.model_copy(
@@ -122,6 +168,9 @@ def request_intent(
         hysteria2=request.hysteria2,
         fingerprint=request.fingerprint,
         region=request.country,
+        telegram_proxy_domain=request.telegram_proxy_domain,
+        telegram_proxy_carrier=request.telegram_proxy_carrier,
+        no_telegram_proxy=request.no_telegram_proxy,
     ).model_copy(update={"harden": request.harden, "forward_client_ips": request.client_ips})
 
 

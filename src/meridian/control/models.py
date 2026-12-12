@@ -45,6 +45,7 @@ from meridian.core.person_activity import PersonAttentionReason
 from meridian.core.person_metadata import PersonTag, PrivateNote
 from meridian.core.response_rules import ResponseRuleSettings
 from meridian.core.server_allowances import ServerAllowanceSpec
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
 from meridian.core.token_models import (
     TOKEN_SCOPES as TOKEN_SCOPES,
 )
@@ -96,6 +97,11 @@ class NodeSpec(CoreModel):
         default_factory=list,
         max_length=64,
         description="Each gets a users resource, `users_resource_id(tag)`, right after the `xray_config` resource.",
+    )
+    web_proxy: TelegramWebProxySpec | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Optional Telegram WEB proxy (`telemt` WEB mode) configured live for active people.",
     )
 
 
@@ -398,6 +404,10 @@ class ServiceSettings(ConnectionPageSettings, ResponseRuleSettings):
     )
     client_routing: ClientRoutingPolicy = Field(
         default=DEFAULT_CLIENT_ROUTING, exclude_if=lambda value: value == DEFAULT_CLIENT_ROUTING
+    )
+    telegram_web_proxies: list[TelegramWebProxySpec] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
     )
     public_url: str = Field(
         default="",

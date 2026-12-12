@@ -29,6 +29,9 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | 启 | 仅 SSH 密钥登录、fail2ban 和 UFW 防火墙。`--no-harden` 用于与其他服务共享的服务器 |
 | `--warp / --no-warp` | 关 | 通过 Cloudflare WARP 发送出站流量 |
 | `--geo-block` / `--no-geo-block` | 启 | 在出口拒绝俄罗斯域名和 IP（`geosite:category-ru` + `geoip:ru`）。Xray JSON 和 Mihomo 订阅已经从设备直接发送它们 |
+| `--telegram-proxy-domain DOMAIN` | (无) | 指向此服务器的专用域名（仅 DNS 的 A 记录），用于可选的 Telegram WEB 代理（`telemt` WEB 模式），使用随机 `base_path` 并在 `/` 返回标准 404 |
+| `--telegram-proxy-carrier MODE` | https | Telegram WEB 代理传输载体：`https`、`https-lanes`、`websocket` 或 `websocket-lanes` |
+| `--no-telegram-proxy` | 关闭 | 禁用并移除此出口上现有的 Telegram WEB 代理 |
 | `--country CC` | 地址注册机构 | 显示在连接名称中和网页面板服务器列表中的两字母国家代码。不指定时，首次部署会向服务器地址所属的区域互联网注册机构查询（通过 IANA 的 RDAP 引导服务，不使用 geo-IP 服务）；重新部署则沿用已保存的国家 |
 | `--yes` | | 跳过确认提示 |
 | `--json` | | 将最终部署结果作为 `meridian.output/v1` 信封发出 |
@@ -345,6 +348,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 ```
 
 | 标志 | 默认值 | 说明 |
@@ -355,6 +359,8 @@ meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
 | `--sni HOST` | (自动) | 此节点的 Reality 伪装目标（不指定时优先选择节点同子网内的网站，否则为 `www.google.com`） |
 | `--domain DOMAIN` | (无) | 节点域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN；Hysteria2 使用其证书 |
 | `--self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni`：`NEW_SNI` 是你自己的域名 |
+| `--telegram-proxy-domain DOMAIN` | (无) | `node add`：指向此出口的专用域名（仅 DNS 的 A 记录），用于可选的 Telegram WEB 代理（`telemt` WEB 模式） |
+| `--telegram-proxy-carrier MODE` | https | `node add`：Telegram WEB 代理传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
 | `--country CC` | 地址注册机构 | 显示在连接名称中的国家；注册机构信息有误时（任播或租用地址段）请手动指定 |
 | `--harden / --no-harden` | 启 | 操作系统、SSH 和防火墙加固。集群服务器始终保持启用；`--no-harden` 会被拒绝 |
 | `--yes` | | 跳过确认提示 |

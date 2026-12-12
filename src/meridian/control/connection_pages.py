@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from meridian.control.page_support import render_support_html
 from meridian.control.store import Store
 from meridian.control.subscriptions import SubscriptionResponse, unknown_subscription
+from meridian.control.telegram_links import person_telegram_web_proxies
 from meridian.core.delivery_policies import resolve_delivery_policy
 from meridian.core.inputs import is_ip
 from meridian.core.languages import resolve_language
@@ -63,6 +64,7 @@ class ConnectionPages:
                 for rule in settings.response_rules
             )
             routing = "app-dependent" if varies else "custom" if policy.policy.rules else policy.policy.preset
+            telegram_proxies = person_telegram_web_proxies(person, settings, include_qr_b64=True)
         # Rendering and QR work do not hold the service's state lock.
         assets = packaged_assets()
         asset_path = f"{prefix}/sub/{ASSET_SEGMENT}/{assets.version}"
@@ -89,6 +91,7 @@ class ConnectionPages:
             exit_countries=settings.exit_countries,
             owner_contact=settings.owner_contact,
             notice=RenderedNotice.model_validate(info["notice"]) if "notice" in info else None,
+            telegram_proxies=telegram_proxies,
             language=language,
             asset_path=asset_path,
             page_path=page_path,

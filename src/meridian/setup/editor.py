@@ -9,6 +9,12 @@ from typing import Any
 from pydantic import ValidationError
 
 from meridian.core.inputs import TOPOLOGY_ID_MAX_LENGTH, is_ip
+from meridian.core.telegram_web_proxy import (
+    DEFAULT_WEB_PROXY_CARRIER,
+    TelegramWebProxyCarrier,
+    TelegramWebProxyIntent,
+    generate_web_proxy_base_path,
+)
 from meridian.core.topology import (
     EgressOverrideAction,
     EgressOverrideIntent,
@@ -30,6 +36,8 @@ def add_exit_to_intent(
     address: str = "",
     region: str = "",
     self_steal: bool = False,
+    telegram_proxy_domain: str = "",
+    telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
 ) -> SetupIntent:
     """Return validated intent with one independent exit workload offering every default method."""
     exit_id = unique_resource_id(
@@ -46,6 +54,15 @@ def add_exit_to_intent(
     paths = default_exit_paths(
         exit_id, address=address, reality_sni=reality_sni, domain=tls_hostname, self_steal=self_steal
     )
+    telegram_web_proxy = (
+        TelegramWebProxyIntent(
+            hostname=telegram_proxy_domain.strip().lower(),
+            base_path=generate_web_proxy_base_path(),
+            carrier=telegram_proxy_carrier,
+        )
+        if telegram_proxy_domain
+        else None
+    )
     payload = intent.model_dump(mode="json")
     payload["exits"] = [
         *payload["exits"],
@@ -54,6 +71,7 @@ def add_exit_to_intent(
             server_ref=server_ref,
             region=region,
             paths=paths,
+            telegram_web_proxy=telegram_web_proxy,
         ).model_dump(mode="json"),
     ]
     return SetupIntent.model_validate(payload)
@@ -265,6 +283,45 @@ def remove_egress_override_from_intent(
         if item["id"] == exit_id:
             item["egress_overrides"] = [entry for entry in item["egress_overrides"] if entry["id"] != override_id]
     return _validated(payload), removed
+
+
+def set_exit_telegram_web_proxy(
+    intent: SetupIntent,
+    exit_id: str,
+    hostname: str,
+    *,
+    carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER,
+) -> SetupIntent:
+    """Attach or update an exit's Telegram WEB proxy, preserving ``base_path`` on the same hostname."""
+    exit_before = _exit(intent, exit_id)
+    normalized = hostname.strip().lower()
+    previous = exit_before.telegram_web_proxy
+    same_host = previous is not None and previous.hostname.lower() == normalized
+    base_path = previous.base_path if same_host and previous is not None else generate_web_proxy_base_path()
+    padding_mode = previous.padding_mode if previous is not None else "dd"
+    payload = intent.model_dump(mode="json")
+    for exit_data in payload["exits"]:
+        if exit_data["id"] != exit_id:
+            continue
+        exit_data["telegram_web_proxy"] = TelegramWebProxyIntent(
+            hostname=normalized,
+            base_path=base_path,
+            carrier=carrier,
+            padding_mode=padding_mode,
+        ).model_dump(mode="json")
+        break
+    return _validated(payload)
+
+
+def remove_exit_telegram_web_proxy(intent: SetupIntent, exit_id: str) -> SetupIntent:
+    """Remove an exit's Telegram WEB proxy so the next apply retires its runtime, vhost, and cert."""
+    _exit(intent, exit_id)
+    payload = intent.model_dump(mode="json")
+    for exit_data in payload["exits"]:
+        if exit_data["id"] == exit_id:
+            exit_data.pop("telegram_web_proxy", None)
+            break
+    return _validated(payload)
 
 
 def _exit(intent: SetupIntent, exit_id: str) -> ExitIntent:

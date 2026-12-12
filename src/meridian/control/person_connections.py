@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlsplit
 
 from meridian.control.errors import ServiceError
 from meridian.control.store import Store
+from meridian.control.telegram_links import person_telegram_web_proxies
 from meridian.core.clients import ClientConnection, ClientConnections, SubscriptionFormat, SubscriptionFormatUrl
 from meridian.core.topology import ProtocolKind
 from meridian.subscription_links import protocol_key
@@ -26,7 +27,9 @@ def read_connections(store: Store, service: ControlService, username: str) -> Cl
             raise ServiceError("not_found", "Unknown user.", 404)
         response = service.subscription(record.sub_token, "info")
         info = json.loads(response.body)
-        title = service.settings().profile_title
+        settings = service.settings()
+        title = settings.profile_title
+        telegram_proxies = person_telegram_web_proxies(record, settings)
     subscription = info["subscriptionUrl"]
     connections = []
     for uri in info["links"]:
@@ -48,4 +51,5 @@ def read_connections(store: Store, service: ControlService, username: str) -> Cl
         formats=[SubscriptionFormatUrl(format=name, url=f"{subscription}/{name}") for name in FORMATS]
         if subscription
         else [],
+        telegram_proxies=telegram_proxies,
     )

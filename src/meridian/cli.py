@@ -28,12 +28,16 @@ from meridian.cli_groups import (
 from meridian.cli_options import (
     CONTEXT_HELP,
     JSON_HELP,
-    SELF_STEAL_HELP,
     SSH_PORT_HELP,
     USER_HELP,
     YES_HELP,
+    CancelFile,
+    DeployNoTelegramProxy,
+    DeployTelegramProxyCarrier,
+    DeployTelegramProxyDomain,
     ForgetUnreachable,
     Json,
+    SelfSteal,
     SshPort,
     Target,
     Timeout,
@@ -438,7 +442,7 @@ def deploy_cmd(
         "-s",
         help="Camouflage site the server imitates (default: auto-picked; try 'meridian scan')",
     ),
-    self_steal: bool = typer.Option(False, "--self-steal", help=SELF_STEAL_HELP),
+    self_steal: SelfSteal = False,
     client_name: str = typer.Option("", "--client-name", help="Name for the first client"),
     hysteria2: bool = typer.Option(
         True,
@@ -455,10 +459,7 @@ def deploy_cmd(
         rich_help_panel=METHODS,
     ),
     warp: bool = typer.Option(
-        False,
-        "--warp/--no-warp",
-        help="Route outgoing traffic through Cloudflare WARP",
-        rich_help_panel=METHODS,
+        False, "--warp/--no-warp", help="Route outgoing traffic through Cloudflare WARP", rich_help_panel=METHODS
     ),
     geo_block: bool = typer.Option(
         True,
@@ -466,6 +467,9 @@ def deploy_cmd(
         help="Refuse Russian domains and IPs at the exit; subscriptions already send them directly",
         rich_help_panel=METHODS,
     ),
+    telegram_proxy_domain: DeployTelegramProxyDomain = "",
+    telegram_proxy_carrier: DeployTelegramProxyCarrier = "https",
+    no_telegram_proxy: DeployNoTelegramProxy = False,
     user: Annotated[
         str,
         typer.Option("--user", "-u", help=USER_HELP, show_default=False, rich_help_panel=SERVER_ACCESS),
@@ -526,12 +530,7 @@ def deploy_cmd(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Validate and plan without SSH changes", rich_help_panel=AUTOMATION
     ),
-    cancel_file: str = typer.Option(
-        "",
-        "--cancel-file",
-        hidden=True,
-        help="Stop at the next safe point once this file exists (used by automation)",
-    ),
+    cancel_file: CancelFile = "",
 ) -> None:
     """Deploy one server and get a shareable connection link
 
@@ -570,6 +569,9 @@ def deploy_cmd(
         ssh_port=ssh_port,
         fingerprint=fingerprint,
         self_steal=self_steal,
+        telegram_proxy_domain=telegram_proxy_domain,
+        telegram_proxy_carrier=telegram_proxy_carrier,
+        no_telegram_proxy=no_telegram_proxy,
         request_path=request_path,
         json_output=is_json_mode(),
         events=events,

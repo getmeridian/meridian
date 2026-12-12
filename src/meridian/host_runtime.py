@@ -61,6 +61,12 @@ CORE_BINARY = f"{AGENT_LIB_DIR}/netcore"
 CORE_CONFIG = f"{AGENT_CONFIG_DIR}/core.json"
 CORE_UNIT = "netcore.service"
 
+# Optional Telegram WEB proxy runtime (`telemt` WEB mode) managed with neutral host names.
+WEB_PROXY_BINARY = "/usr/local/bin/netweb"
+WEB_PROXY_CONFIG = f"{AGENT_CONFIG_DIR}/netweb.toml"
+WEB_PROXY_STATE_DIR = "/var/lib/netweb"
+WEB_PROXY_UNIT = "netweb.service"
+
 
 # One acme.sh entry per IP address, shared by the control bootstrap and exit certificates: a
 # second entry for the same IP would double Let's Encrypt's short-lived renewals. Each domain

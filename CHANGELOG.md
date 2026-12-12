@@ -12,6 +12,13 @@ describes your whole fleet; a small agent on every server applies it; and no
 server needs Docker. The first sections list what changed in each beta,
 newest first; the last is what 4.0 changes compared with 3.x.
 
+### Since 4.0.0b22
+
+- Exit nodes can now run an optional Telegram WEB proxy using `telemt` 3.5.17 WEB mode, giving official Telegram apps (Desktop 7.1+, iOS 13.0+, Android 13.0+) direct access without a separate VPN app (#98).
+- Enable or update it on an existing exit with `meridian node telegram-proxy EXIT DOMAIN` (or `--remove` to retire it cleanly), on a single server with `meridian deploy IP --telegram-proxy-domain DOMAIN` (or `--no-telegram-proxy`), in Stage 3 of `meridian setup`, or through `meridian fleet export` and `fleet import`.
+- The proxy requires a dedicated DNS-only subdomain (not shared with the panel, VPN domain, or Reality SNI, and not behind CDN JS challenges). Meridian issues a Let's Encrypt certificate for that host, generates a hidden `base_path`, keeps `/` and unauthenticated requests on a stock nginx `404` decoy, derives per-person HMAC-SHA256 secrets from person UUIDs, and syncs user additions, rotations, disables, expiries, and removals live into `netweb.service`.
+- Personal connection pages add an optional "Telegram only (no VPN app)" card with `tg://webproxy` and `https://t.me/webproxy` links and QR codes. The owner panel shows configured endpoints on Servers, Settings, and Person routing tabs, and puts the Telegram WEB proxy block in Share cards. `meridian check` and `meridian test --probe` verify `netweb.service`, loopback ports, TLS certificate, and decoy parity.
+
 ### Since 4.0.0b21
 
 - Personal connection pages offer v2RayTun on Android, Windows, and macOS as well as iOS, with Google Play and official APK and Windows installer links. Its import button now passes the subscription URL as v2RayTun documents it. The App Store listing is currently unavailable, so iOS and macOS link to the project page.

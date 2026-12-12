@@ -12,6 +12,7 @@
 **Aggregate workload profiles** — each exit Profile owns its complete Inbound set; derived Inbound resources expose the identities bindings and endpoints need. Exit egress overrides compile into the Profile's routing rules ahead of the default egress.
 **Gateway rule targets** — an exit's bridge edge, a pool's balancer, or the gateway's own `direct`/`block`; `SetupIntent.gateway_routes()` is the one rule order, shared with the wizard summary.
 **Self-steal camouflage** — `self_steal.py` falls a Reality path back to a loopback nginx TLS server holding the operator's own certificate; XHTTP/WSS on that name use it, and the 443 route for the name belongs to Reality.
+**Telegram WEB proxy** — `web_proxy.py` compiles an exit's optional `telegram_web_proxy` onto a dedicated hostname (never the panel, VPN domain, or Reality SNI) with a `web_proxy_runtime` binary pin, ACME cert, dedicated nginx TLS vhost (`base_path` + loopback stock-404 decoy), port-443 SNI route, and `NodeWorkloadPayload`/`ServiceSettingsPayload` metadata.
 **Capability-specific fallback** — Xray JSON, Mihomo, and sing-box get health-checked groups; Base64 gets ordered alternatives without a failover claim.
 **Server metadata stays out of workloads** — declared allowances compile into the service-settings payload only.
 ## What's done well

@@ -11,7 +11,7 @@ from typing import Literal
 from meridian.core.errors import MeridianError
 from meridian.core.execution import ServerConnection
 from meridian.core.redaction import redact_diagnostic_text
-from meridian.host_runtime import AGENT_UNIT, CONTROL_SERVICE_UNIT, CORE_UNIT
+from meridian.host_runtime import AGENT_UNIT, CONTROL_SERVICE_UNIT, CORE_UNIT, WEB_PROXY_UNIT
 
 LogComponent = Literal["node", "panel", "nginx", "relay"]
 LOG_COMPONENTS: tuple[LogComponent, ...] = ("node", "panel", "nginx", "relay")
@@ -48,7 +48,12 @@ class LogTail:
         return not self.error
 
 
-def log_sources(roles: Collection[str], *, relay_units: Sequence[tuple[str, str]] = ()) -> list[LogSource]:
+def log_sources(
+    roles: Collection[str],
+    *,
+    relay_units: Sequence[tuple[str, str]] = (),
+    web_proxy: bool = False,
+) -> list[LogSource]:
     """The logs a server holding *roles* keeps, from the same unit names deploy and check use.
 
     *relay_units* pairs each Realm hop's unit with its pre-rename name.
@@ -56,6 +61,8 @@ def log_sources(roles: Collection[str], *, relay_units: Sequence[tuple[str, str]
     sources: list[LogSource] = []
     if {"exit", "gateway"} & set(roles):
         sources.extend(LogSource("node", "unit", unit) for unit in (AGENT_UNIT, CORE_UNIT))
+    if web_proxy and "exit" in roles:
+        sources.append(LogSource("node", "unit", WEB_PROXY_UNIT))
     if "control" in roles:
         sources.append(LogSource("panel", "unit", CONTROL_SERVICE_UNIT))
     if {"control", "exit", "gateway"} & set(roles):
