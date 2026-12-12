@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "uv run --project .. python ../scripts/build_showcase.py public/demo && astro dev",
-    "build": "node scripts/diagrams.mjs && pnpm run scripts:test && astro build && node scripts/check-runtime-assets.mjs",
+    "build": "node scripts/diagrams.mjs && pnpm run scripts:test && astro build && node scripts/check-discovery.mjs && node scripts/check-runtime-assets.mjs",
     "scripts:test": "node --test scripts/*.test.mjs",
     "preview": "astro preview",
     "astro": "astro"
