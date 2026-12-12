@@ -658,7 +658,94 @@ def test_an_unreachable_panel_after_a_restore_warns_and_still_offers_revocation(
 
     monkeypatch.setattr(restore_command, "print_panel_access", unreachable)
     monkeypatch.setattr(restore_command, "offer_device_revocation", lambda cluster, *, ask: offered.append(ask))
+    tokens_offered: list[bool] = []
+    monkeypatch.setattr(restore_command, "offer_token_revocation", lambda cluster, *, ask: tokens_offered.append(ask))
 
     restore_command._hand_back(ClusterConfig(), ask=True)
 
-    assert "meridian panel" in " ".join(capsys.readouterr().err.split()) and offered == [True]
+    assert "meridian panel" in " ".join(capsys.readouterr().err.split())
+    assert offered == [True] and tokens_offered == [True]
+
+
+def test_staged_database_is_chmod_0600_even_under_permissive_umask(
+    fleet: tuple[ClusterConfig, Path], tmp_path: Path
+) -> None:
+    import os
+    import stat
+
+    from meridian.control.restore import stage_restored_database
+
+    _cluster, snapshot = fleet
+    opened = _source(snapshot).snapshot
+    assert opened is not None
+    staged = tmp_path / "restore" / "control.db"
+    previous_umask = os.umask(0o000)
+    try:
+        stage_restored_database(opened.database, staged, fleet_id=FLEET_ID, version="4.0.0")
+    finally:
+        os.umask(previous_umask)
+    assert stat.S_IMODE(staged.stat().st_mode) == 0o600
+
+
+def test_restore_review_always_warns_that_older_snapshots_re_enable_revoked_access(
+    fleet: tuple[ClusterConfig, Path],
+    new_server: NewServer,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from meridian.commands.restore import _render
+
+    monkeypatch.setattr(restore_steps, "service_answers", lambda url, token: False)
+    cluster, snapshot = fleet
+    restorer, target = _restorer(cluster)
+    review = restorer.review(target, _source(snapshot))
+
+    _render(review, ServerRegistry(config.SERVER_PROFILES_FILE))
+
+    err = " ".join(capsys.readouterr().err.split())
+    assert "older snapshot" in err and "people" in err and "backup devices" in err and "API tokens" in err
+
+
+@pytest.mark.parametrize(
+    ("ask", "answers", "revoked"),
+    [
+        (False, {}, []),
+        (True, {"ci-bot": True, "dashboard": False}, ["ci-bot"]),
+    ],
+    ids=["non-interactive", "interactive"],
+)
+def test_restore_lists_active_api_tokens_and_offers_revocation_on_tty(
+    fleet: tuple[ClusterConfig, Path],
+    new_server: NewServer,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    ask: bool,
+    answers: dict[str, bool],
+    revoked: list[str],
+) -> None:
+    from meridian.commands import backup as backup_commands
+
+    monkeypatch.setattr(restore_steps, "service_answers", lambda url, token: False)
+    cluster, snapshot = fleet
+    restorer, target = _restorer(cluster)
+    restorer.run(restorer.review(target, _source(snapshot)), new_server.apply)
+    saved = ClusterConfig.load()
+    with ControlClient(saved.panel.url, saved.panel.api_token) as client:
+        bot = client.create_token("ci-bot", "read")
+        dash = client.create_token("dashboard", "people")
+        dead = client.create_token("already-revoked", "read")
+        client.revoke_token(dead.id)
+    capsys.readouterr()
+    monkeypatch.setattr(
+        backup_commands, "confirm", lambda question, default: next(v for k, v in answers.items() if k in question)
+    )
+
+    backup_commands.offer_token_revocation(saved, ask=ask)
+
+    err = capsys.readouterr().err
+    assert bot.id in err and "ci-bot" in err
+    assert dash.id in err and "dashboard" in err
+    assert "already-revoked" not in err
+    assert ("meridian token revoke ID" in err) is not ask
+    with ControlClient(saved.panel.url, saved.panel.api_token) as client:
+        assert [t.name for t in client.list_tokens() if t.revoked_at and t.name != "already-revoked"] == revoked

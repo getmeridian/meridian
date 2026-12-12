@@ -137,7 +137,7 @@ def test_simple_server_cards_keep_host_facts_in_more_across_modes_and_refresh(lo
 def test_server_management_guidance_is_one_caption_with_a_copyable_command(locale: str) -> None:
     result = run_console("shell-cli-hint", locale, {"hash": "#/servers"})
     assert result["hintParagraphs"] == 1 and result["hintTitle"]
-    assert result["hintCommand"] == ["meridian"] and result["hintCopyCount"] == 1
+    assert result["hintCommand"] == ["meridian setup"] and result["hintCopyCount"] == 1
     assert result["writes"] == []
 
 

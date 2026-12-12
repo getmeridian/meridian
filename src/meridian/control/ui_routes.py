@@ -124,8 +124,11 @@ def require_same_origin(request: UiRequest) -> None:
     if site is not None and site != "same-origin":
         raise ServiceError("csrf", "Cross-site requests are refused.", 403)
     origin = headers.get("Origin")
-    if origin is not None and _hostname(urlsplit(origin).netloc) != _hostname(headers.get("Host", "")):
-        raise ServiceError("csrf", "Cross-origin requests are refused.", 403)
+    if origin is not None:
+        parsed_origin = _parse_origin(origin)
+        parsed_host = _parse_host(headers.get("Host", ""))
+        if parsed_origin is None or parsed_origin != parsed_host:
+            raise ServiceError("csrf", "Cross-origin requests are refused.", 403)
 
 
 def session_token(headers: Message) -> str:
@@ -150,11 +153,34 @@ def owner_session(request: UiRequest) -> OwnerSession:
     return session
 
 
-def _hostname(netloc: str) -> str:
-    host = netloc.rsplit("@", 1)[-1]
-    if host.startswith("["):
-        return host.split("]", 1)[0] + "]"
-    return host.split(":", 1)[0].lower()
+def _parse_origin(origin: str) -> tuple[str, str, int] | None:
+    parts = urlsplit(origin.strip())
+    if (
+        parts.scheme != "https"
+        or not parts.netloc
+        or parts.netloc.endswith(":")
+        or parts.path
+        or parts.query
+        or parts.fragment
+        or parts.username is not None
+        or parts.password is not None
+    ):
+        return None
+    try:
+        port = parts.port
+    except ValueError:
+        return None
+    host = parts.hostname
+    if not host:
+        return None
+    return (parts.scheme, host.lower(), 443 if port is None else port)
+
+
+def _parse_host(host_header: str) -> tuple[str, str, int] | None:
+    raw = host_header.strip()
+    if not raw or "/" in raw or "@" in raw or raw.endswith(":"):
+        return None
+    return _parse_origin(f"https://{raw}")
 
 
 # -- responses -------------------------------------------------------------------------------

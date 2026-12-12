@@ -282,6 +282,12 @@ class _Handler(BaseHTTPRequestHandler):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self._send(status, "application/json", data)
 
+    _API_SECURITY_HEADERS = {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cross-Origin-Resource-Policy": "same-origin",
+    }
+
     def _send(self, status: int, content_type: str, data: bytes, headers: dict[str, str] | None = None) -> None:
         self._metrics_status = status
         self.send_response(status)
@@ -289,7 +295,12 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         if self.api_route is not None and self.caller is not None:
             self.send_header(SERVICE_VERSION_HEADER, self._service.version)
-        headers = headers or {}
+        headers = dict(headers) if headers else {}
+        if unquote(getattr(self, "path", "").split("?", 1)[0]).startswith("/api/"):
+            present = {name.lower() for name in headers}
+            for name, value in self._API_SECURITY_HEADERS.items():
+                if name.lower() not in present:
+                    headers[name] = value
         if "Cache-Control" not in headers:
             self.send_header("Cache-Control", "no-store")
         for name, value in headers.items():
@@ -454,6 +465,7 @@ class _Handler(BaseHTTPRequestHandler):
     def put_user(self, match: re.Match[str]) -> Any:
         body = self._body()
         request = UserEnsure.model_validate_json(body) if body else UserEnsure()
+        authorize_body(self, request)
         return self._service.put_user(match[1], ensure=request)
 
     def create_user(self, _match: re.Match[str]) -> Any:

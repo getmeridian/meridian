@@ -170,6 +170,9 @@ if (scenario === 'settings-advanced') {
   report.samePreview = !!preview && preview === active()?.querySelector('form');
   report.routing = !!active()?.textContent.includes('ru-split');
   report.responseRules = !!active()?.querySelector('[data-response-rules]')?.textContent.includes('Sample rule');
+  report.responseRulesCommands = [
+    ...(active()?.querySelector('[data-response-rules]')?.closest('.card')?.querySelectorAll('.cmd code') || []),
+  ].map(node => node.textContent);
 }
 if (scenario === 'settings-draft') {
   if (data.navigation === 'back') { await M.navigate('#/settings'); await M.navigate(hash); await settle(); }

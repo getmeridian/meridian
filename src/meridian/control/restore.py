@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import time
 from collections.abc import Callable
@@ -97,6 +98,7 @@ def stage_restored_database(
         stale.unlink(missing_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     path.touch(mode=0o600)
+    os.chmod(path, 0o600)
     path.write_bytes(database)
     try:
         store = Store(path)

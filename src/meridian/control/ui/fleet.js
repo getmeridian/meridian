@@ -9,7 +9,7 @@
   M.cliHint = function () {
     return h("p", { class: "cli-hint muted small" }, M.icon("terminal"),
       h("span", { text: M.t("cli.title") }),
-      M.command("meridian"),
+      M.command("meridian setup"),
       M.docsLink("how-blocking-works", "docs.how_blocking_works"));
   };
 

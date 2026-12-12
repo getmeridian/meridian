@@ -66,6 +66,7 @@ def test_advanced_deep_links_open_in_simple_with_the_shared_mode_note(locale: st
     assert result["beforeTabs"] == ["general", "notice", "language", "privacy", "security", "advanced"]
     assert result["mode"] == "detailed" and result["selected"] == "advanced" and result["noteAfter"] == 0
     assert result["samePreview"] and result["routing"] and result["responseRules"]
+    assert result["responseRulesCommands"] == ["meridian fleet import FILE"]
 
 
 @pytest.mark.parametrize("section", ["notice", "language", "privacy", "security", "advanced"])

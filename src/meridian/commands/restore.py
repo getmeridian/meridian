@@ -28,7 +28,7 @@ from meridian.backup.pull import finished_restore, newer_saved_snapshot, saved_s
 from meridian.backup.restore import ControlRestorer, RestoreOutcome, RestoreReview, RestoreSource, check_snapshot_fleet
 from meridian.cluster import ClusterConfig
 from meridian.commands._helpers import apply_reviewed_intent, load_cluster, persist_reviewed_apply
-from meridian.commands.backup import offer_device_revocation
+from meridian.commands.backup import offer_device_revocation, offer_token_revocation
 from meridian.commands.panel import print_panel_access
 from meridian.console import confirm, err_console, fail, has_tty, info, ok, warn
 from meridian.control.client import ControlServiceError
@@ -123,6 +123,7 @@ def _hand_back(cluster: ClusterConfig, *, ask: bool) -> None:
     except ControlServiceError as exc:
         warn(f"Could not reach the web panel: {exc}. Its setup link: meridian panel")
     offer_device_revocation(cluster, ask=ask)
+    offer_token_revocation(cluster, ask=ask)
 
 
 def _open_snapshot(explicit: str, *, recovery_key: bool) -> RestoreSource:
@@ -265,6 +266,10 @@ def _render(review: RestoreReview, registry: ServerRegistry) -> None:
     print_("  anything the old control server still signs.")
     print_("  A new admin token replaces the old one: other machines that manage this fleet need a fresh copy")
     print_(f"  of {escape(config.HOME_DISPLAY)} afterwards.")
+    print_(
+        "  [dim]Restoring an older snapshot can re-enable people, backup devices, or API tokens revoked after "
+        "it was taken; review them afterwards.[/dim]"
+    )
     if review.links_change:
         print_(
             f"  [bold yellow]Every subscription URL changes[/bold yellow]: links name {escape(review.from_address)}, "

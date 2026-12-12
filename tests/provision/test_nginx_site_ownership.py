@@ -43,3 +43,36 @@ def test_only_the_unmodified_package_default_is_disabled(tmp_path, case: str) ->
     subprocess.run(["sh", "-c", DISABLE_STOCK_NGINX_SITE.replace("/etc/nginx", str(root))], env=env, check=True)
     assert live.exists() == (case != "unmodified package")
     assert target.is_file()
+
+
+@pytest.mark.skipif(not shutil.which("md5sum"), reason="nginx uses Debian's conffile and checksum tools")
+@pytest.mark.parametrize("case", ["unmodified package", "edited package", "symlink", "unknown package"])
+def test_only_the_unmodified_nginx_org_conf_d_default_is_disabled(tmp_path, case: str) -> None:
+    root = tmp_path / "etc/nginx"
+    conf = root / "conf.d/default.conf"
+    disabled = root / "conf.d/default.conf.disabled"
+    conf.parent.mkdir(parents=True)
+    stock_body = "server { listen 80; server_name localhost; }\n"
+    if case == "symlink":
+        other = tmp_path / "operator.conf"
+        other.write_text(stock_body)
+        conf.symlink_to(other)
+        digest = hashlib.md5(stock_body.encode(), usedforsecurity=False).hexdigest()
+    else:
+        conf.write_text(stock_body)
+        digest = hashlib.md5(conf.read_bytes(), usedforsecurity=False).hexdigest()
+        if case == "edited package":
+            conf.write_text("server { listen 80; server_name example.test; }\n")
+    metadata = f" {conf} {digest}" if case != "unknown package" else ""
+    query = tmp_path / "dpkg-query"
+    # Return the conf.d/default.conf record only when nginx (not nginx-common) is queried.
+    query.write_text(f'#!/bin/sh\nif [ "$3" = "nginx" ]; then printf "%s\\n" {shlex.quote(metadata)}; fi\n')
+    query.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    subprocess.run(["sh", "-c", DISABLE_STOCK_NGINX_SITE.replace("/etc/nginx", str(root))], env=env, check=True)
+    if case == "unmodified package":
+        assert not conf.exists()
+        assert disabled.is_file() and disabled.read_text() == stock_body
+    else:
+        assert conf.exists()
+        assert not disabled.exists()
