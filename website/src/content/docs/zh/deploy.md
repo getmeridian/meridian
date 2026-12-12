@@ -45,6 +45,7 @@ ssh-copy-id root@198.51.100.10
 | `--domain DOMAIN` | (无) | 你的域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN |
 | `--self-steal` | 关 | 用你自己的域名（`--sni`，否则 `--domain`）伪装，而不是别人的网站（见[使用自己的域名](#使用自己的域名-self-steal)） |
 | `--hysteria2/--no-hysteria2` | 启 | 在 UDP/443 上提供 Hysteria2 作为最后的回退 |
+| `--fingerprint NAME` | chrome | 客户端在 Reality、XHTTP 和 WSS 上呈现的 TLS 指纹（`chrome`、`firefox`、`safari`、`ios`、`android`、`edge`、`random`、`randomized`） |
 | `--client-name NAME` | default | 第一个客户端的名称 |
 | `--display-name NAME` | (无) | 连接页面的标签 |
 | `--icon EMOJI_OR_URL` | (无) | 页面图标 — 表情符号或图片 URL |

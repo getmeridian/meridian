@@ -79,7 +79,7 @@ meridian plan [--json]
 - `2` — تغییرات در انتظار اعمال (`meridian apply` را اجرا کنید)
 - `3` — شواهد لازم (سرویس کنترل، SSH، وضعیت محلی) در دسترس نبود
 
-topology را در `cluster.yml` دستی ویرایش نکنید. آن را با `meridian setup`، `deploy`، `client add`، `node add` یا `relay add` تغییر دهید.
+topology را در `cluster.yml` دستی ویرایش نکنید. آن را با `meridian setup`، `deploy`، `node add` یا `relay add` تغییر دهید.
 
 اگر تنظیمات پروفایل‌های دسترسی قابل خواندن نباشد، `plan` برنامهٔ کامپایل‌شده را حفظ می‌کند، شواهد ناموجود را در `observation_errors` می‌آورد و با کد `3` و خطای `MERIDIAN_PLAN_EVIDENCE_UNAVAILABLE` پایان می‌یابد. اعمال و وارد کردن تنها زمانی می‌توانند بازبینیِ غیرقابل دسترس را رد کنند که هیچ پروفایل نام‌داری به سرویس فرستاده نشده باشد. پس از تأیید محافظ اعمال، Meridian مقدار `access_profiles_used: true` را درست پیش از نخستین درخواست ذخیرهٔ تنظیمات دارای پروفایل نام‌دار ثبت می‌کند. شکست درخواست، گم شدن پاسخ یا حذف آخرین پروفایل این سابقه را پاک نمی‌کند. ذخیرهٔ پروفایل در توپولوژی به‌تنهایی به معنی استفاده نیست؛ فایل‌های قدیمی بدون این پرچم همچنان با وجود پروفایل نام‌دار در توپولوژی ذخیره‌شده، استفاده‌شده محسوب می‌شوند. رد شدن محافظ نه پیشنهاد و نه سوابق سرورهای فراموش‌شده را ذخیره می‌کند. پس از ارسال پروفایل، نبود شواهد بازبینی اعمال و وارد کردن را با کد `3` متوقف می‌کند؛ دسترسی به سرویس مدیریت را برقرار کنید و دوباره فرمان را اجرا کنید. پیش‌نمایش وارد کردن همیشه به شواهد زندهٔ سرویس نیاز دارد.
 
@@ -101,7 +101,7 @@ meridian apply [--yes] [--forget-unreachable] [--json]
 
 JSON `data` شامل `plan_hash`، `generation` و `actions[]` با `status: "converged" | "applied" | "failed" | "unknown" | "skipped"` است. JSON mode هرگز پرسش نمی‌کند: بدون `--yes` `MERIDIAN_CONFIRMATION_REQUIRED` را با hash برنامه بازگردانده و exit `2` می‌شود. منابع شکسته exit `3`؛ علت را رفع کنید و اعمال را دوباره اجرا کنید. اگر وضعیت محلی نتوانست بعد از تغییرات راه دور ذخیره شود، اعمال exit `3` و می‌گوید؛ `~/.config/meridian` permissions را تعمیر کنید، سپس `plan` و `apply` را دوباره اجرا کنید.
 
-حذف‌ها نیز اعمال می‌شوند: هر چیزی که topology را ترک کرده (کاربران، مسیرهای پروتکل، exitها، relayها، routing gatewayها) بعد از اینکه همه چیزی که در برنامه باقی است همگرا شود حذف می‌شود، و `plan` آن را اول فهرست می‌کند. سرور کنترل فقط با `meridian teardown` حذف می‌شود یا با `meridian restore` جابه‌جا می‌شود.
+حذف‌ها نیز اعمال می‌شوند: هر چیزی که topology را ترک کرده (مسیرهای پروتکل، exitها، relayها، routing gatewayها) بعد از اینکه همه چیزی که در برنامه باقی است همگرا شود حذف می‌شود، و `plan` آن را اول فهرست می‌کند. سرور کنترل فقط با `meridian teardown` حذف می‌شود یا با `meridian restore` جابه‌جا می‌شود.
 
 هر apply در سرویس کنترل به‌عنوان یک revision ثبت می‌شود (ببینید `meridian fleet history`) و در طول اجرا یک lease آنجا نگه می‌دارد، پس دو ماشین هرگز هم‌زمان apply نمی‌کنند.
 
@@ -128,12 +128,12 @@ JSON `data` شامل `plan_hash`، `generation` و `actions[]` با `status: "co
 افرادی را که متصل می‌شوند مدیریت کنید.
 
 ```
-meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--json]
+meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
 meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
-meridian client set NAME [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--json]
+meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
 meridian client reset-traffic NAME [--json]
 meridian client extend NAME --days N [--json]
 meridian client devices NAME [--remove ID | --clear] [--json]
@@ -151,7 +151,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 | `--json` | | نتیجه را به عنوان پاکت `meridian.output/v1` ارسال کنید (تمام دستورات client) |
 | `--attention` | خاموش | `client list`: فقط افراد نیازمند توجه، همراه با دلیل |
 | `--limit SIZE` | بدون سقف | سقف ترافیک (`client add`، `client set`): `500MB`، `50GB`، `1.5TB`؛ `none` یا `0` آن را برمی‌دارد. واحدها دودویی‌اند (1 GB = 1024³ بایت)، همان‌طور که سرویس کنترل می‌شمارد |
-| `--reset PERIOD` | never | ترافیک مصرف‌شده کی دوباره از صفر شروع شود: `day`، `week`، `month` یا `never`، بر پایهٔ روز، هفته یا ماه تقویمی |
+| `--reset PERIOD` | never | ترافیک مصرف‌شده کی دوباره از صفر شروع شود: `day`، `week`، `month` (ماه تقویمی)، `month_rolling` (سالگرد ماهانه) یا `never` |
 | `--expires DATE` | never | دسترسی کی تمام شود: `YYYY-MM-DD` (پایان همان روز به وقت UTC)، یک زمان ISO مانند `2026-12-31T18:00:00+03:00` (زمانِ بدون اختلاف ساعت، UTC حساب می‌شود) یا `never`. باید در آینده باشد |
 | `--yes`, `-y` | | تأیید `client reissue` یا `client remove`؛ با `--json` الزامی است |
 
@@ -224,6 +224,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 | `meridian client bulk tag --set-tag none` | تنظیم یا پاک کردن برچسب |
 | `meridian client bulk devices --devices unlimited` | تنظیم سقف دستگاه |
 | `meridian client bulk renewal --renew-days 30 --renewals 5` | تنظیم یا لغو تمدید |
+| `meridian client bulk set-profiles --profile PROFILE` | جایگزینی عضویت پروفایل‌های دسترسی (برای هر پروفایل باقی‌مانده `--profile` را تکرار کنید) |
 | `meridian client bulk delete` | حذف اتمی افراد با پیش‌نمایش ثابت و تأیید در سرویس |
 | `meridian client bulk undo ID` | برگشت فیلدها تا ده دقیقه |
 | `meridian client bulk receipt ID` | خواندن رسید ماندگار |
@@ -470,9 +471,9 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 | `--since ID` | 0 | `fleet events`: رویدادهای پس از این شناسه |
 | `--limit N` | 100 | `fleet events`: بازگرداندن ۱ تا ۲۰۰۰ رویداد |
 | `--days N` | 30 | روزهای UTC برای `client usage` یا `fleet usage`، بین 1–730 و در محدودهٔ مدت نگهداری ذخیره‌شده |
-| `--json` | | نتیجه را در قالب `meridian.output/v1` برگردانید (`status`، `inventory`، `history`، `routing`، `export`، `import`، `usage`) |
-| `--latest` | | جست‌وجوی انتشار جدیدتر Realm از همان نسخهٔ اصلی؛ پیش‌فرض، نسخهٔ آزمایش‌شده یا نسخه‌ای است که پیش‌تر انتخاب کرده‌اید |
-| `--tested` | | `fleet upgrade`: از GitHub نمی‌پرسد؛ Realm روی نسخهٔ تست‌شده یا نسخه‌ای که قبلاً به آن ارتقا داده‌اید می‌ماند |
+| `--json` | | نتیجه را در قالب `meridian.output/v1` برگردانید (`status`، `inventory`، `history`، `events`، `usage`، `routing`، `response-rules test`، `contact`، `title`، `refresh`، `notice`، `language`، `export`، `import`) |
+| `--latest` | | جست‌وجوی انتشار جدیدتر Realm و `telemt` (پروکسی WEB تلگرام) در همان نسخهٔ اصلی پشتیبانی‌شده؛ پیش‌فرض نسخه‌های آزمایش‌شده یا نسخه‌هایی است که پیش‌تر انتخاب کرده‌اید |
+| `--tested` | | `fleet upgrade`: از GitHub نمی‌پرسد؛ Realm و `telemt` روی نسخه‌های آزمایش‌شده یا نسخه‌هایی که قبلاً به آن‌ها ارتقا داده‌اید می‌مانند |
 | `--yes`, `-y` | | `fleet upgrade`، `fleet routing`، `fleet import`: بدون پرسش تأیید اعمال کنید |
 | `--dry-run` | | `fleet routing`، `fleet import`: تغییرات و طرح بازبینی را بدون اعمال نشان دهید |
 | `--forget-unreachable` | | `fleet import`: آنچه روی سرور حذف‌شده‌ای که درگاه SSH آن پاسخ نمی‌دهد مستقر شده فراموش می‌شود |
@@ -493,7 +494,7 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 
 رویدادهای توکن سفارشی نام دسترسی‌های مؤثر را به زبان CLI نشان می‌دهند؛ توکن‌های مجموعه‌های آماده همچنان برچسب محدودهٔ خود را دارند.
 
-**`fleet upgrade`**: سرویس کنترل و عامل‌های گره به نسخهٔ Meridian نصب‌شده ارتقا می‌یابند و هویت گره‌ها حفظ می‌شود. واسط‌ها از نسخهٔ Realm که با این انتشار آزمایش شده یا نسخهٔ جدیدتری که پیش‌تر برای ناوگان انتخاب کرده‌اید استفاده می‌کنند. فقط با `--latest` در GitHub به دنبال نسخهٔ جدیدتری از همان نسخهٔ اصلی می‌گردد. Meridian نسخهٔ انتخاب‌شده را ذخیره می‌کند و SHA-256 هر آرشیو را با مقدار منتشرشده می‌سنجد. فرمان نسخه‌ها را نشان می‌دهد، پس از تأیید طرح را اعمال می‌کند و `meridian check` را اجرا می‌کند. اگر نسخهٔ مؤلفه‌ای خوانده نشود، پیش از هر تغییری با کد ۳ متوقف می‌شود.
+**`fleet upgrade`**: سرویس کنترل و عامل‌های گره به نسخهٔ Meridian نصب‌شده ارتقا می‌یابند و هویت گره‌ها حفظ می‌شود. واسط‌ها و پروکسی‌های WEB تلگرام از نسخه‌های Realm و `telemt` که با این انتشار آزمایش شده‌اند یا نسخه‌های جدیدتری که پیش‌تر برای ناوگان انتخاب کرده‌اید استفاده می‌کنند. فقط با `--latest` در GitHub به دنبال نسخه‌های جدیدتری از همان نسخهٔ اصلی می‌گردد. Meridian نسخه‌های انتخاب‌شده را ذخیره می‌کند و SHA-256 هر آرشیو را با مقدار منتشرشده می‌سنجد. فرمان نسخه‌ها را نشان می‌دهد، پس از تأیید طرح را اعمال می‌کند و `meridian check` را اجرا می‌کند. اگر نسخهٔ مؤلفه‌ای خوانده نشود، پیش از هر تغییری با کد ۳ متوقف می‌شود.
 
 **`fleet routing`** — حالت مسیریابی دستگاه‌ها را از توپولوژی محلی می‌خواند و هر دو گزینه را توضیح می‌دهد. `ru-split` (پیش‌فرض) مقصدهای روسی منطبق با قوانین، بازه‌های خصوصی و شبکهٔ محلی را مستقیم می‌فرستد؛ `full` ترافیک اینترنت، از جمله مقصدهای روسی، را از VPN عبور می‌دهد و بازه‌های خصوصی و شبکهٔ محلی را مستقیم نگه می‌دارد. هر دو حالت QUIC را مسدود می‌کنند. فقط در حالت `ru-split`، پروفایل Xray JSON همتایان شناسایی‌شدهٔ BitTorrent را مستقیم وصل می‌کند. در حالت `full`، اتصال به همتایان عمومی از VPN می‌گذرد. با دادن نام حالت، توپولوژی ویرایش می‌شود و پس از بازبینی و تأیید، دقیقاً همان طرح اعمال می‌شود. بدون ترمینال یا با `--json`، تغییر به `--yes` نیاز دارد؛ `--dry-run` طرح را بدون اعمال نشان می‌دهد. JSON مقدارهای `data.client_routing` و `choices[]` و در صورت وجود، نتایج بازبینی و اعمال را برمی‌گرداند. برنامه‌ها حالت را در تازه‌سازی بعدی اشتراک یا پس از تازه‌سازی دستی دریافت می‌کنند. پنل وب آن را در بخش تنظیمات فقط برای خواندن نشان می‌دهد. مسدودسازی جغرافیایی روی خروجی جداگانه تنظیم می‌شود؛ پیوندهای Base64 قانون مسیریابی ندارند. محدودیت قالب‌ها و اجازهٔ دسترسی به مقصدهای روسی روی خروجی در [مسیریابی دستگاه‌ها](/fa/split-routing/) توضیح داده شده است.
 
@@ -576,7 +577,7 @@ meridian check [CONTROL-SERVER] --repair [--yes] [--user USER] [--ssh-port PORT]
 
 - سرویسی که پاسخ می‌دهد: از `meridian apply` استفاده کنید؛
 - سروری بدون پیکربندی (`/etc/ctld/config.json`) یا پایگاه داده: آن را با [`meridian restore`](#meridian-restore) از یک snapshot بازسازی کنید؛
-- سروری که نصب ثبت‌شده‌اش نسخه‌ای غیر از نسخهٔ این Meridian است: همان‌طور که خطا می‌گوید، release منطبق را اجرا کنید (مثلاً `uvx --from 'meridian-vpn==4.0.0b15' meridian check --repair`). یک checkout توسعه build خودش را روی نسخهٔ قدیمی‌تر نصب می‌کند.
+- سروری که نصب ثبت‌شده‌اش نسخه‌ای غیر از نسخهٔ این Meridian است: همان‌طور که خطا می‌گوید، release منطبق را اجرا کنید (مثلاً `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`). یک checkout توسعه build خودش را روی نسخهٔ قدیمی‌تر نصب می‌کند.
 
 ### meridian scan
 
@@ -646,7 +647,7 @@ meridian logs [SERVER] [--lines N] [--grep TEXT] [--component NAME]
 | `--grep`, `-g TEXT` | | فقط خطوط حاوی این متن؛ بدون حساسیت به حروف بزرگ و کوچک و به‌صورت لفظی تطبیق داده می‌شود، نه به‌عنوان regex |
 | `--component`, `-c NAME` | همه | فقط `node`، `panel`، `nginx` یا `relay`؛ برای انتخاب چند مورد تکرار کنید |
 
-`logs` همان چیزی را می‌خواند که نقش‌های سرور اجرا می‌کنند: exitها و routing gatewayها agent (`netagent`) و Xray (`netcore`) را زیر `node` نشان می‌دهند، سرور کنترل سرویس کنترل (`ctld`) را زیر `panel` نشان می‌دهد، هر دو لاگ خطای nginx را نشان می‌دهند و relayها ژورنال unitهای Realm خود را. `--user` و `--ssh-port` کاربر SSH ذخیره‌شده و پورت را جایگزین می‌کنند.
+`logs` همان چیزی را می‌خواند که نقش‌های سرور اجرا می‌کنند: exitها و routing gatewayها agent (`netagent`) و Xray (`netcore`) را زیر `node` نشان می‌دهند (و روی خروجی‌هایی که پروکسی WEB تلگرام فعال دارند، `netweb` هم زیر `node` می‌آید)، سرور کنترل سرویس کنترل (`ctld`) را زیر `panel` نشان می‌دهد، هر دو لاگ خطای nginx را نشان می‌دهند و relayها ژورنال unitهای Realm خود را. `--user` و `--ssh-port` کاربر SSH ذخیره‌شده و پورت را جایگزین می‌کنند.
 
 Meridian توکن‌ها، رمزهای عبور، کلیدها، UUIDها، شناسه‌های اشتراک و مسیرهای مخفی شناخته‌شده را با `[REDACTED]` جایگزین می‌کند و نویسه‌های کنترلی ترمینال را حذف می‌کند. گزارش خطای nginx روی میزبان ممکن است درخواست‌های سایت‌های دیگر را هم داشته باشد. قبل از ارسال، خروجی را بررسی کنید. برای گزارش پشتیبانی، `meridian doctor` پیکربندی nginx را بدون خواندن این گزارش بررسی می‌کند.
 
@@ -858,7 +859,7 @@ meridian help [agents | COMMAND...]
 | `--install-completion` | shell completion برای shell فعلی نصب کنید |
 | `--show-completion` | completion script برای shell فعلی چاپ کنید |
 
-JSON output پاکت `meridian.output/v1` را استفاده می‌کند (`schema`، `command`، `operation_id`، `status`، `summary`، `data`، `warnings`، `errors`). هر دستوری که `--json` دارد از آن پشتیبانی می‌کند: deploy، plan، apply، check، test، probe، تمام client و route commands، fleet status/inventory/history/export/import، node/relay list و api commands. `--json` سراسری و `--json` خود دستور به‌جای هم قابل استفاده‌اند. اسرار قبل از JSON خروج process redacted می‌شوند. `meridian api commands --json` را برای اکتشاف قرارداد اجرا کنید.
+JSON output پاکت `meridian.output/v1` را استفاده می‌کند (`schema`، `command`، `operation_id`، `status`، `summary`، `data`، `warnings`، `errors`). هر دستوری که `--json` دارد از آن پشتیبانی می‌کند: `deploy`، `plan`، `apply`، `check`، `test`، `probe`، تمام زیرفرمان‌های `client`، `route`، `profile`، `privacy`، `token` و `api`، همهٔ زیرفرمان‌های `fleet` به‌جز `upgrade`، و همچنین `node list`/`restart`، `relay list`، `server list`/`set` و `context list`. `--json` سراسری و `--json` خود دستور به‌جای هم قابل استفاده‌اند. اسرار قبل از JSON خروج process redacted می‌شوند. `meridian api commands --json` را برای اکتشاف قرارداد اجرا کنید.
 
 ## گزینه‌های سرور معمول
 

@@ -159,7 +159,7 @@ See [Relay Nodes: Troubleshooting](/en/relay/#troubleshooting) for relay port co
 | Local Machine | OS compatibility |
 | Server | OS version, uptime (recent reboot?), disk and memory usage |
 | Services | `ctld` (control service), `netagent` (agent), and `netcore` (Xray) active |
-| Exit node Logs | Agent and Xray startup errors, "failed to start", certificate errors |
+| Node Logs | Agent and Xray startup errors, "failed to start", certificate errors |
 | Listening Ports | Port 443 owned by nginx (missing means nginx is stopped) |
 | Firewall (UFW) | `443/tcp` listed as `ALLOW` |
 | Camouflage Target | `CONNECTED` with valid certificate chain |
@@ -171,7 +171,7 @@ See [Relay Nodes: Troubleshooting](/en/relay/#troubleshooting) for relay port co
 |-------|------|-----------------|
 | TCP reachability | Every public TCP listener accepts connections | Firewall, ISP block, server down, or wrong topology |
 | TLS/SNI camouflage | Target presents expected camouflage identity | TLS routing, certificate, DNS, or SNI mismatch |
-| Domain root | Hardened `403`/`404` response returned | DNS/nginx error or unintended public content |
+| Domain root | Stock nginx `404` decoy response returned | DNS/nginx error or unintended public content |
 | Subscription | Control service returns valid Xray JSON for an active client | Missing/inactive client or control service unreachable |
 | Automatic fallback | Delivered policy carried real traffic | Balancer, routing, credential, or endpoint failure |
 | Protocol checks | Each outbound carried real traffic | Protocol listener, firewall, or config error |
