@@ -328,7 +328,9 @@ def test_apply_refuses_a_server_running_meridian_3_before_persisting_intent(tmp_
         runtime.apply(draft)
 
     assert exc_info.value.category == "user"
-    assert "meridian teardown" in exc_info.value.hint
+    assert "uvx --from 'meridian-vpn<4' meridian teardown" in exc_info.value.hint
+    assert "`meridian teardown" not in exc_info.value.hint
+    assert "https://getmeridian.org/en/installation/#upgrading-from-3x" in exc_info.value.hint
     assert persists == []
     assert cluster.topology_intent is None
 

@@ -60,21 +60,26 @@ Meridian 会在交互式命令前定期检查 PyPI，并在有新版本时打印
 
 Meridian 4 **不是就地升级**。它用自己的控制服务和网页面板替换了 3x-ui 面板，3.x 服务器上的链接无法直接继承：每个用户都需要新链接。
 
-你的 3.x 服务器会继续正常运行。你有两个选择：
+你的 3.x 服务器会继续正常运行。你有三种选择：
 
-- **继续用 3.x 管理它们。** 重新安装 3.x CLI：
+- **继续用 3.x 管理旧服务器。** 安装 3.x CLI（或使用 `uvx --from 'meridian-vpn<4' meridian ...` 临时运行）：
   ```
   uv tool install 'meridian-vpn<4'
   ```
   （或 `pipx install 'meridian-vpn<4'`）。Meridian 3.17.3 及更高版本在你运行 `meridian update` 时会留在 3.x，除非你传入 `--major`。
-- **迁移到 Meridian 4。**
+- **迁移到一台新的 Meridian 4 VPS（推荐）。**
   1. 用 Meridian 4 部署一台新服务器：`meridian deploy NEW_IP`
   2. 把新的连接页面发给你的用户（为每个人运行 `meridian client add NAME`）
   3. 所有人都能用新链接连接后，**只有旧 VPS 专用于 Meridian 3.x 时**，才在服务商处删除它。如果还运行其他服务，先保留旧主机，备份数据并分离旧部署。新的 4.x 集群不管理旧主机。
+- **复用一台专用的 3.x VPS。** Meridian 4 会拒绝部署到仍在运行 3.x 的主机上，且 **Meridian 4 的 `meridian teardown` 绝不会卸载 3.x**（它只清理经过验证的 4.x 集群）。如果这台 VPS 仅用于 Meridian 3.x（切勿清空共享服务器），请先告知现有用户连接会中断且需要新链接，然后在服务商处重装系统，或先使用 3.x CLI 移除旧部署：
+  ```
+  uvx --from 'meridian-vpn<4' meridian teardown OLD_IP
+  ```
+  之后再在干净的服务器上部署 Meridian 4。
 
 Meridian 4 把自己的状态保存在 `~/.config/meridian/`，从不读取或改动 `~/.meridian/` 中的 3.x 状态，因此两个版本可以共存于同一台机器；只找到 3.x 状态的集群命令会改为提示上述选项。
 
-由更早的 Meridian 4 版本部署的集群运行的是 Remnawave 面板，它可以就地迁移并保留所有链接：见[从 Remnawave 迁移](/zh/deploy/#从-remnawave-迁移)。
+**早期的 Meridian 4 测试版（Remnawave）属于另一情况：** 由更早的 Meridian 4 版本部署的集群运行的是 Remnawave 面板，而非 3x-ui。它可以使用 `meridian migrate` 就地迁移并保留所有链接：见[从 Remnawave 迁移](/zh/deploy/#从-remnawave-迁移)。
 
 本文档介绍的是 Meridian 4。仍在使用 3.x 的服务器可以参阅保留在 GitHub 上的 [Meridian 3.17.3 文档](https://github.com/getmeridian/meridian/tree/v3.17.3/website/src/content/docs/zh)。
 
