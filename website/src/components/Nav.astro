@@ -14,15 +14,17 @@ interface Props {
   locale: Locale;
   /** The page exists in every locale, so links can point at this locale directly. */
   localized: boolean;
+  alternates?: { hreflang: string; href: string }[];
 }
 
-const { locale, localized } = Astro.props;
+const { locale, localized, alternates } = Astro.props;
 const t = shellT(locale);
 const docsHref = localized ? `/${locale}/getting-started/` : '/docs/';
+const blogHref = localized ? `/${locale}/blog/` : '/en/blog/';
 const current = Astro.url.pathname;
 const links = [
   { href: docsHref, key: 'nav.docs' as const, docs: true, active: false },
-  { href: '/blog/', key: 'nav.blog' as const, docs: false, active: current.startsWith('/blog/') },
+  { href: blogHref, key: 'nav.blog' as const, docs: false, active: /^\/(?:(?:en|ru|fa|zh)\/)?blog\//.test(current) },
   { href: localized ? `/demo/?lang=${locale}` : '/demo/', key: 'nav.demo' as const, docs: false, active: false },
 ];
 const github = 'https://github.com/getmeridian/meridian';
@@ -44,7 +46,7 @@ const github = 'https://github.com/getmeridian/meridian';
     </nav>
 
     <div class="nav__tools">
-      <div class="nav__lang"><LanguagePicker locale={locale} label={t('nav.language')} /></div>
+      <div class="nav__lang"><LanguagePicker locale={locale} label={t('nav.language')} alternates={alternates} /></div>
       <ThemeToggle label={t('nav.theme')} />
       <a href={github} class="nav__icon nav__gh" aria-label="GitHub">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -63,7 +65,7 @@ const github = 'https://github.com/getmeridian/meridian';
             <a href={link.href} data-t={link.key} data-docs-link={link.docs ? '' : undefined}>{t(link.key)}</a>
           ))}
           <a href={github}>GitHub</a>
-          <LanguagePicker locale={locale} label={t('nav.language')} />
+          <LanguagePicker locale={locale} label={t('nav.language')} alternates={alternates} />
         </div>
       </details>
     </div>

@@ -79,7 +79,7 @@ meridian plan [--json]
 - `2` — 有待应用的变更（请运行 `meridian apply`）
 - `3` — 所需证据（控制服务、SSH 或本地状态）不可用
 
-不要手工编辑 `cluster.yml` 中的拓扑。用 `meridian setup`、`deploy`、`client add`、`node add` 或 `relay add` 变更它。
+不要手工编辑 `cluster.yml` 中的拓扑。用 `meridian setup`、`deploy`、`node add` 或 `relay add` 变更它。
 
 如果无法读取访问配置设置，`plan` 会保留已编译的计划，在 `observation_errors` 中列出不可用的证据，并以代码 `3` 和错误 `MERIDIAN_PLAN_EVIDENCE_UNAVAILABLE` 退出。只有集群从未向服务发送命名访问配置时，应用和导入才可跳过不可用的访问审核。部署应用校验通过后，Meridian 会在首次发送包含命名访问配置的设置请求之前，立即保存 `access_profiles_used: true`。请求失败、响应丢失或删除最后一个访问配置都不会清除记录。仅将访问配置保存到拓扑中不算使用过；没有该标志的旧文件，只要已保存的拓扑包含命名访问配置，仍视为使用过。旧副本被拒绝时，不会保存提议或已忘记服务器的记录。一旦发送过访问配置，无法获取审核证据时，应用和导入会以可重试的代码 `3` 退出；请恢复控制服务访问后重试。导入预览始终需要服务的实时证据。
 
@@ -101,7 +101,7 @@ meridian apply [--yes] [--forget-unreachable] [--json]
 
 JSON `data` 包含 `plan_hash`、`generation` 和 `actions[]` 带 `status: "converged" | "applied" | "failed" | "unknown" | "skipped"`。JSON 模式永不提示：没有 `--yes` 它返回 `MERIDIAN_CONFIRMATION_REQUIRED` 带计划哈希并退出 `2`。失败的资源退出 `3`；修复原因并再次运行应用。如果远程变更后本地状态无法保存，应用退出 `3` 并说明；修复 `~/.config/meridian` 权限，然后再次运行 `plan` 和 `apply`。
 
-删除同样会被应用：离开拓扑的所有内容（用户、协议路径、出口、中继、路由网关）在计划中剩下的所有内容收敛后被删除，`plan` 首先列出它们。控制服务器只能通过 `meridian teardown` 删除，或通过 `meridian restore` 迁移。
+删除同样会被应用：离开拓扑的所有内容（协议路径、出口、中继、路由网关）在计划中剩下的所有内容收敛后被删除，`plan` 首先列出它们。控制服务器只能通过 `meridian teardown` 删除，或通过 `meridian restore` 迁移。
 
 每次应用都会在控制服务中记录为一个修订（见 `meridian fleet history`），并在运行期间在那里持有租约，因此两台机器永远不会同时应用。
 
@@ -128,12 +128,12 @@ JSON `data` 包含 `plan_hash`、`generation` 和 `actions[]` 带 `status: "conv
 管理连接的人。
 
 ```
-meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--json]
+meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
 meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
-meridian client set NAME [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--json]
+meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
 meridian client reset-traffic NAME [--json]
 meridian client extend NAME --days N [--json]
 meridian client devices NAME [--remove ID | --clear] [--json]
@@ -151,7 +151,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 | `--json` | | 将结果作为 `meridian.output/v1` 信封发出（所有客户端命令） |
 | `--attention` | 关闭 | `client list`：仅显示需要关注的用户，并列出原因 |
 | `--limit SIZE` | 无 | 流量限额（`client add`、`client set`）：`500MB`、`50GB`、`1.5TB`；`none` 或 `0` 取消限额。单位按二进制计算（1 GB = 1024³ 字节），与控制服务一致 |
-| `--reset PERIOD` | never | 已用流量何时从零重新计算：`day`、`week`、`month` 或 `never`，按自然日、周、月 |
+| `--reset PERIOD` | never | 已用流量何时从零重新计算：`day`、`week`、`month`（自然月）、`month_rolling`（按月指定日）或 `never` |
 | `--expires DATE` | never | 访问何时结束：`YYYY-MM-DD`（当天结束时，UTC）、ISO 时间如 `2026-12-31T18:00:00+03:00`（不带时区偏移的时间按 UTC 计），或 `never`。必须是将来的时间 |
 | `--yes`, `-y` | | 确认 `client reissue` 或 `client remove`；`--json` 需要 |
 
@@ -224,6 +224,7 @@ JSON 筛选计数对所有有效标签均保持整数，包括 `TOKEN` 和 `API_
 | `meridian client bulk tag --set-tag none` | 设置或清除标签 |
 | `meridian client bulk devices --devices unlimited` | 设置设备限制 |
 | `meridian client bulk renewal --renew-days 30 --renewals 5` | 设置或清除续期 |
+| `meridian client bulk set-profiles --profile PROFILE` | 替换访问配置成员关系（为每个要保留的配置重复 `--profile`） |
 | `meridian client bulk delete` | 通过服务的冻结预览和提交原子删除用户 |
 | `meridian client bulk undo ID` | 十分钟内撤销可逆字段 |
 | `meridian client bulk receipt ID` | 读取持久回执 |
@@ -470,9 +471,9 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 | `--since ID` | 0 | `fleet events`：读取此游标之后的事件 |
 | `--limit N` | 100 | `fleet events`：返回 1–2000 条事件 |
 | `--days N` | 30 | `client usage` 或 `fleet usage` 的 UTC 天数，1–730，受已保存保留时间限制 |
-| `--json` | | 将结果作为 `meridian.output/v1` 信封发出（`status`、`inventory`、`history`、`routing`、`export`、`import`、`usage`） |
-| `--latest` | | 查找同一主版本的新版 Realm；默认保留已测试或已选择的版本 |
-| `--tested` | | `fleet upgrade`：跳过 GitHub；Realm 保持在已测试的版本或你已升级到的版本 |
+| `--json` | | 将结果作为 `meridian.output/v1` 信封发出（`status`、`inventory`、`history`、`events`、`usage`、`routing`、`response-rules test`、`contact`、`title`、`refresh`、`notice`、`language`、`export`、`import`） |
+| `--latest` | | 查找所支持主版本内更新的 Realm 与 `telemt`（Telegram WEB 代理）发行版；默认保留已测试或已选择的版本 |
+| `--tested` | | `fleet upgrade`：跳过 GitHub；Realm 和 `telemt` 保持在已测试的版本或你已升级到的版本 |
 | `--yes`, `-y` | | `fleet upgrade`、`fleet routing`、`fleet import`：跳过确认 |
 | `--dry-run` | | `fleet routing`、`fleet import`：显示变更和审查结果，不应用任何内容 |
 | `--forget-unreachable` | | `fleet import`：忘记已移除且 SSH 端口无响应的服务器上部署的内容 |
@@ -493,7 +494,7 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 
 自定义令牌的事件使用 CLI 当前语言显示实际权限名称；兼容预设令牌仍显示其权限范围标签。
 
-**`fleet upgrade`**: 控制服务和节点 agent 升级到安装的 Meridian 版本，并保留节点身份。 中继默认使用此版本 Meridian 测试过的 Realm，或此集群此前选定的更高版本。只有指定 `--latest` 时才会在 GitHub 上查找同一主版本的新发行版。Meridian 保存所选版本，并按公布的 SHA-256 校验每个归档。 命令先显示版本，确认后应用方案，再运行 `meridian check`。若无法读取版本，会在更改前以退出码 3 停止。
+**`fleet upgrade`**: 控制服务和节点 agent 升级到安装的 Meridian 版本，并保留节点身份。中继和 Telegram WEB 代理默认使用此版本 Meridian 测试过的 Realm 与 `telemt` 版本，或此集群此前选定的更高版本。只有指定 `--latest` 时才会在 GitHub 上查找同一主版本的新发行版。Meridian 保存所选版本，并按公布的 SHA-256 校验每个归档。命令先显示版本，确认后应用方案，再运行 `meridian check`。若无法读取版本，会在更改前以退出码 3 停止。
 
 **`fleet routing`** — 从本地拓扑读取当前客户端路由策略，并解释两种选项。`ru-split`（默认）让匹配规则的俄罗斯目的地、私有地址和局域网直连；`full` 让互联网流量通过 VPN，包括俄罗斯目的地，同时保留私有地址和局域网直连。两者都会阻止 QUIC。 仅在 `ru-split` 下，Xray JSON 才会直连已识别的 BitTorrent 对等节点。`full` 下的公网对等连接通过 VPN。传入策略即可编辑拓扑、审核、确认，并应用此次审核的内容。没有终端或使用 `--json` 时，更改需要 `--yes`；`--dry-run` 显示审核结果而不应用。JSON 返回 `data.client_routing`、`choices[]` 以及适用的审核和应用结果。应用会在下次刷新订阅或手动刷新后收到策略。网页面板在“设置”中只读显示策略。出口地理封锁单独设置；Base64 链接不携带路由规则。有关格式限制及如何在出口允许俄罗斯目的地，请参见[客户端路由](/zh/split-routing/)。
 
@@ -576,7 +577,7 @@ meridian check [CONTROL-SERVER] --repair [--yes] [--user USER] [--ssh-port PORT]
 
 - 服务仍在响应：请使用 `meridian apply`；
 - 服务器缺少配置（`/etc/ctld/config.json`）或数据库：使用 [`meridian restore`](#meridian-restore) 从快照重建；
-- 服务器记录的安装版本与当前 Meridian 不同：按错误提示运行对应的版本（例如 `uvx --from 'meridian-vpn==4.0.0b15' meridian check --repair`）。开发用的源码检出会用自己的构建覆盖较旧的版本。
+- 服务器记录的安装版本与当前 Meridian 不同：按错误提示运行对应的版本（例如 `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`）。开发用的源码检出会用自己的构建覆盖较旧的版本。
 
 ### meridian scan
 
@@ -646,7 +647,7 @@ meridian logs [SERVER] [--lines N] [--grep TEXT] [--component NAME]
 | `--grep`, `-g TEXT` | | 仅显示包含此文本的行；不区分大小写，按字面匹配而非正则表达式 |
 | `--component`, `-c NAME` | 全部 | 仅 `node`、`panel`、`nginx` 或 `relay`；重复使用可选择多个 |
 
-`logs` 读取服务器各角色所运行的内容：出口和路由网关在 `node` 下显示 agent（`netagent`）和 Xray（`netcore`），控制服务器在 `panel` 下显示控制服务（`ctld`），二者都显示 nginx 错误日志，中继则显示其 Realm 单元的日志。`--user` 和 `--ssh-port` 覆盖保存的 SSH 用户和端口。
+`logs` 读取服务器各角色所运行的内容：出口和路由网关在 `node` 下显示 agent（`netagent`）和 Xray（`netcore`），启用 Telegram WEB 代理的出口还会在 `node` 下包含 `netweb`；控制服务器在 `panel` 下显示控制服务（`ctld`），二者都显示 nginx 错误日志，中继则显示其 Realm 单元的日志。`--user` 和 `--ssh-port` 覆盖保存的 SSH 用户和端口。
 
 Meridian 会将可识别的令牌、密码、密钥、UUID、订阅 ID 和私有路径替换为 `[REDACTED]`，并删除终端控制字符。主机的 nginx 错误日志可能包含对其他站点的请求，分享前请先检查。需要提交支持报告时，可运行 `meridian doctor`；它会检查 nginx 配置，不读取该日志。
 
@@ -858,7 +859,7 @@ meridian help [agents | COMMAND...]
 | `--install-completion` | 为当前 shell 安装补全 |
 | `--show-completion` | 为当前 shell 打印补全脚本 |
 
-JSON 输出使用 `meridian.output/v1` 信封（`schema`、`command`、`operation_id`、`status`、`summary`、`data`、`warnings`、`errors`）。所有列出了 `--json` 的命令都支持该格式：`deploy`、`plan`、`apply`、`check`、`test`、`probe`、所有 `client` 和 `route` 命令、`fleet status`/`inventory`/`history`/`export`/`import`、`node`/`relay list` 以及 `api` 命令。全局 `--json` 与子命令自身的 `--json` 等效。所有敏感信息在输出为 JSON 前都会自动脱敏。运行 `meridian api commands --json` 可查看完整契约列表。
+JSON 输出使用 `meridian.output/v1` 信封（`schema`、`command`、`operation_id`、`status`、`summary`、`data`、`warnings`、`errors`）。所有列出了 `--json` 的命令都支持该格式：`deploy`、`plan`、`apply`、`check`、`test`、`probe`，所有 `client`、`route`、`profile`、`privacy`、`token` 和 `api` 命令，除 `upgrade` 外的所有 `fleet` 子命令，以及 `node list`/`restart`、`relay list`、`server list`/`set` 和 `context list`。全局 `--json` 与子命令自身的 `--json` 等效。所有敏感信息在输出为 JSON 前都会自动脱敏。运行 `meridian api commands --json` 可查看完整契约列表。
 
 ## 常见服务器选项
 

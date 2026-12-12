@@ -2,33 +2,176 @@
 <html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="shared.css">
 <style>
   .ladder { display: grid; gap: 12px; }
-  .step { display: grid; grid-template-columns: 34px 150px 1fr 240px; gap: 18px; align-items: center; background: var(--s1); border: 1px solid var(--b1); border-radius: 12px; padding: 16px 20px; }
-  .who { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--t3); }
+  .step { display: grid; grid-template-columns: 34px 150px 1fr 250px; gap: 18px; align-items: center; background: var(--s1); border: 1px solid var(--b1); border-radius: 12px; padding: 16px 20px; }
+  .who { font: 500 12px/1.35 var(--label-font); letter-spacing: .08em; text-transform: uppercase; color: var(--t3); }
   .step h3 { font: 600 19px/1.25 var(--heading); }
   .step p { color: var(--t2); margin-top: 3px; font-size: 16px; }
-  .tells { font-size: 15px; color: var(--t2); border-left: 2px solid var(--b1); padding-left: 14px; }
-  .tells b { color: var(--t1); font-weight: 600; display: block; font-size: 12px; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+  .tells { font-size: 15px; color: var(--t2); border-inline-start: 2px solid var(--b1); padding-inline-start: 14px; }
+  .tells b { color: var(--t1); font-weight: 600; display: block; font-size: 12px; font-family: var(--label-font); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+  :root:is(:lang(fa), :lang(zh)) .who,
+  :root:is(:lang(fa), :lang(zh)) .tells b { letter-spacing: normal; text-transform: none; font-size: 13px; }
   .verdict { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .verdict .card { padding: 16px 20px; }
   .verdict h4 { font: 600 17px/1.25 var(--heading); }
   .verdict p { font-size: 15.5px; }
 </style></head><body>
 <div class="fig">
-  <div class="eyebrow">The tech friend's guide</div>
-  <h1>"It doesn't work": four steps, in order</h1>
-  <p class="lede">Start with what the person can do on their phone, then test from your own computer.</p>
+  <div class="eyebrow" data-t="eyebrow">The tech friend's guide</div>
+  <h1 data-t="title">"It doesn't work": four steps, in order</h1>
+  <p class="lede" data-t="lede">Start with what the person can do on their phone, then test from your own computer.</p>
   <div class="body">
     <div class="ladder">
-      <div class="step"><span class="num">1</span><span class="who">They do it<br>on the page</span><div><h3>Tap "Check my connection"</h3><p>On their connection page. They send you the report.</p></div><div class="tells"><b>Safe to share</b>The report contains no links.</div></div>
-      <div class="step"><span class="num">2</span><span class="who">They do it<br>in the app</span><div><h3>Refresh the subscription, fix the clock</h3><p>Turn on automatic date and time.</p></div><div class="tells"><b>Common cause</b>A wrong device clock drops connections.</div></div>
-      <div class="step"><span class="num">3</span><span class="who">You run it</span><div><h3><code>meridian test 198.51.100.10</code></h3><p>Sends real traffic through the delivered subscription.</p></div><div class="tells"><b>Tells you</b>Which step failed: network, TLS, subscription, or proxy.</div></div>
-      <div class="step"><span class="num">4</span><span class="who">You run it</span><div><h3><code>meridian check</code>, then <code>meridian doctor</code></h3><p>Server health over SSH; a full report if you need help.</p></div><div class="tells"><b>Shareable</b><code>doctor</code> redacts links and secrets.</div></div>
+      <div class="step">
+        <span class="num">1</span>
+        <span class="who" data-html="s1Who">They do it<br>on the page</span>
+        <div><h3 data-t="s1Title">Tap "Check my connection"</h3><p data-t="s1Desc">On their connection page. Runs a 96 KB check and creates a report to send you.</p></div>
+        <div class="tells"><b data-t="s1Tag">Safe to share</b><span data-t="s1Note">The 96 KB self-check report contains no links or keys.</span></div>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <span class="who" data-html="s2Who">They do it<br>in the app</span>
+        <div><h3 data-t="s2Title">Refresh the subscription, fix the clock</h3><p data-t="s2Desc">Turn on automatic date and time.</p></div>
+        <div class="tells"><b data-t="s2Tag">Common cause</b><span data-t="s2Note">A wrong device clock drops connections.</span></div>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <span class="who" data-t="s3Who">You run it</span>
+        <div><h3><code>meridian test 198.51.100.10</code></h3><p data-t="s3Desc">Sends real traffic through the delivered subscription.</p></div>
+        <div class="tells"><b data-t="s3Tag">Tells you</b><span data-t="s3Note">Which step failed: network, TLS, subscription, or proxy.</span></div>
+      </div>
+      <div class="step">
+        <span class="num">4</span>
+        <span class="who" data-t="s4Who">You run it</span>
+        <div><h3 data-html="s4Title"><code>meridian check</code>, then <code>meridian doctor</code></h3><p data-t="s4Desc">Server health over SSH; a full report if you need help.</p></div>
+        <div class="tells"><b data-t="s4Tag">Shareable</b><span data-html="s4Note"><code>doctor</code> redacts links and secrets.</span></div>
+      </div>
     </div>
     <div class="verdict">
-      <div class="card"><h4>Fails from your network, works from another?</h4><p>The server's IP is probably blocked where you are. Add a second exit or move this one with <code>meridian node replace</code>.</p></div>
-      <div class="card"><h4>One link leaked?</h4><p><code>meridian client remove</code> it and add a new client. Everyone else keeps working.</p></div>
+      <div class="card"><h4 data-t="v1Title">Fails from your network, works from another?</h4><p data-html="v1Body">The server's IP is probably blocked where you are. Add a second exit or move this one with <code>meridian node replace</code>.</p></div>
+      <div class="card"><h4 data-t="v2Title">One link leaked?</h4><p data-html="v2Body">Run <code>meridian client reissue</code> to rotate that person's link. Their old link stops working; everyone else keeps working.</p></div>
     </div>
   </div>
-  <div class="foot"><span>getmeridian.org</span><span>One client per person, never a shared link</span></div>
+  <div class="foot"><span class="mono">getmeridian.org</span><span data-t="footRight">One client per person, never a shared link</span></div>
 </div>
+<script type="application/json" id="i18n">
+{
+  "en": {
+    "eyebrow": "The tech friend's guide",
+    "title": "\"It doesn't work\": four steps, in order",
+    "lede": "Start with what the person can do on their phone, then test from your own computer.",
+    "s1Who": "They do it<br>on the page",
+    "s1Title": "Tap \"Check my connection\"",
+    "s1Desc": "On their connection page. Runs a 96 KB check and creates a report to send you.",
+    "s1Tag": "Safe to share",
+    "s1Note": "The 96 KB self-check report contains no links or keys.",
+    "s2Who": "They do it<br>in the app",
+    "s2Title": "Refresh the subscription, fix the clock",
+    "s2Desc": "Turn on automatic date and time.",
+    "s2Tag": "Common cause",
+    "s2Note": "A wrong device clock drops connections.",
+    "s3Who": "You run it",
+    "s3Desc": "Sends real traffic through the delivered subscription.",
+    "s3Tag": "Tells you",
+    "s3Note": "Which step failed: network, TLS, subscription, or proxy.",
+    "s4Who": "You run it",
+    "s4Title": "<code>meridian check</code>, then <code>meridian doctor</code>",
+    "s4Desc": "Server health over SSH; a full report if you need help.",
+    "s4Tag": "Shareable",
+    "s4Note": "<code>doctor</code> redacts links and secrets.",
+    "v1Title": "Fails from your network, works from another?",
+    "v1Body": "The server's IP is probably blocked where you are. Add a second exit or move this one with <code>meridian node replace</code>.",
+    "v2Title": "One link leaked?",
+    "v2Body": "Run <code>meridian client reissue</code> to rotate that person's link. Their old link stops working; everyone else keeps working.",
+    "footRight": "One client per person, never a shared link"
+  },
+  "ru": {
+    "eyebrow": "Памятка для друга-айтишника",
+    "title": "«Не работает»: четыре шага по порядку",
+    "lede": "Сначала пусть пользователь сделает проверку на телефоне, а затем проверьте со своего компьютера.",
+    "s1Who": "Делает он<br>на странице",
+    "s1Title": "Нажать «Проверить соединение»",
+    "s1Desc": "На странице подключения. Выполнит проверку 96 КБ и соберёт отчёт для вас.",
+    "s1Tag": "Безопасно переслать",
+    "s1Note": "Отчёт самопроверки на 96 КБ не содержит ссылок и ключей.",
+    "s2Who": "Делает он<br>в приложении",
+    "s2Title": "Обновить подписку, проверить часы",
+    "s2Desc": "Включить автоматическую дату и время.",
+    "s2Tag": "Частая причина",
+    "s2Note": "Неточные часы на устройстве обрывают соединение.",
+    "s3Who": "Запускаете вы",
+    "s3Desc": "Прогоняет реальный трафик через выданную подписку.",
+    "s3Tag": "Покажет",
+    "s3Note": "На каком шаге сбой: сеть, TLS, подписка или прокси.",
+    "s4Who": "Запускаете вы",
+    "s4Title": "<code>meridian check</code>, затем <code>meridian doctor</code>",
+    "s4Desc": "Проверка сервера по SSH; подробный отчёт, если нужна помощь.",
+    "s4Tag": "Можно отправить",
+    "s4Note": "<code>doctor</code> скрывает ссылки и секреты.",
+    "v1Title": "Не работает из вашей сети, но работает из другой?",
+    "v1Body": "Вероятно, IP сервера заблокирован у вашего провайдера. Добавьте второй выход или перенесите этот командой <code>meridian node replace</code>.",
+    "v2Title": "Утекла одна ссылка?",
+    "v2Body": "Выполните <code>meridian client reissue</code> для этого человека. Старая ссылка перестанет работать, у остальных всё сохранится.",
+    "footRight": "По одному клиенту на человека, никогда не делитесь общей ссылкой"
+  },
+  "fa": {
+    "eyebrow": "راهنمای دوستِ فنی",
+    "title": "«کار نمی‌کند»: چهار مرحله به ترتیب",
+    "lede": "اول از کاری شروع کنید که کاربر روی گوشی خودش انجام می‌دهد، بعد از کامپیوتر خودتان آزمایش کنید.",
+    "s1Who": "کاربر روی<br>صفحه انجام می‌دهد",
+    "s1Title": "زدن «بررسی اتصال من»",
+    "s1Desc": "در صفحهٔ اتصال. آزمون ۹۶ کیلوبایتی را اجرا می‌کند و گزارشی برای ارسال به شما می‌سازد.",
+    "s1Tag": "امن برای ارسال",
+    "s1Note": "گزارش خودآزمایی ۹۶ کیلوبایتی هیچ لینک یا کلیدی ندارد.",
+    "s2Who": "کاربر در<br>برنامه انجام می‌دهد",
+    "s2Title": "تازه‌سازی اشتراک، تنظیم ساعت",
+    "s2Desc": "تاریخ و ساعت خودکار دستگاه را روشن کند.",
+    "s2Tag": "علت رایج",
+    "s2Note": "ساعت نادرست دستگاه باعث قطع اتصال می‌شود.",
+    "s3Who": "شما اجرا می‌کنید",
+    "s3Desc": "ترافیک واقعی را از طریق اشتراک تحویل‌داده‌شده می‌فرستد.",
+    "s3Tag": "نشان می‌دهد",
+    "s3Note": "کدام مرحله خطا داد: شبکه، TLS، اشتراک یا پروکسی.",
+    "s4Who": "شما اجرا می‌کنید",
+    "s4Title": "<code>meridian check</code> و سپس <code>meridian doctor</code>",
+    "s4Desc": "سلامت سرور روی SSH؛ گزارش کامل در صورت نیاز به کمک.",
+    "s4Tag": "قابل اشتراک‌گذاری",
+    "s4Note": "دستور <code>doctor</code> لینک‌ها و رازها را حذف می‌کند.",
+    "v1Title": "در شبکهٔ شما کار نمی‌کند، در شبکهٔ دیگر کار می‌کند؟",
+    "v1Body": "احتمالاً IP سرور در شبکهٔ شما مسدود شده است. یک خروجی دوم اضافه کنید یا این یکی را با <code>meridian node replace</code> جابه‌جا کنید.",
+    "v2Title": "یک لینک لو رفته است؟",
+    "v2Body": "برای تعویض لینک آن شخص <code>meridian client reissue</code> را اجرا کنید. لینک قبلی از کار می‌افتد و بقیه بدون اختلال وصل می‌مانند.",
+    "footRight": "برای هر نفر یک کلاینت جدا؛ هرگز لینک مشترک ندهید"
+  },
+  "zh": {
+    "eyebrow": "懂技术的朋友指南",
+    "title": "“连不上了”：按顺序走这四步",
+    "lede": "先让对方在手机上操作，再从你自己的电脑做测试。",
+    "s1Who": "对方在<br>页面上操作",
+    "s1Title": "点击“检查我的连接”",
+    "s1Desc": "在连接页面上执行 96 KB 自检，并生成报告发给你。",
+    "s1Tag": "可安全分享",
+    "s1Note": "这份 96 KB 自检报告不含任何链接或密钥。",
+    "s2Who": "对方在<br>应用里操作",
+    "s2Title": "刷新订阅，校准时钟",
+    "s2Desc": "开启自动设置日期和时间。",
+    "s2Tag": "常见原因",
+    "s2Note": "设备时间不准会导致连接中断。",
+    "s3Who": "由你运行",
+    "s3Desc": "通过已下发的订阅发送真实流量。",
+    "s3Tag": "告诉你",
+    "s3Note": "哪一步出了问题：网络、TLS、订阅还是代理。",
+    "s4Who": "由你运行",
+    "s4Title": "先 <code>meridian check</code>，再 <code>meridian doctor</code>",
+    "s4Desc": "通过 SSH 检查服务器健康状态；需要求助时导出完整报告。",
+    "s4Tag": "可对外分享",
+    "s4Note": "<code>doctor</code> 会自动隐藏链接和密钥。",
+    "v1Title": "在你的网络失败，换个网络正常？",
+    "v1Body": "服务器 IP 很可能在当地被封了。添加第二个出口，或用 <code>meridian node replace</code> 迁移这台服务器。",
+    "v2Title": "有一条链接泄露了？",
+    "v2Body": "为该用户运行 <code>meridian client reissue</code> 重新签发链接。旧链接立即失效，其他人不受影响。",
+    "footRight": "每人一个独立客户端，切勿共用同一条链接"
+  }
+}
+</script>
+<script src="i18n.js"></script>
 </body></html>

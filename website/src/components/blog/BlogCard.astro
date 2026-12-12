@@ -1,34 +1,76 @@
 ---
-/** BlogCard — one post in a listing: hero thumbnail, category, title, summary, date. */
+/**
+ * BlogCard — editorial post card with two layouts:
+ * - standard vertical specimen card (grid / related reading)
+ * - featured horizontal lead card (blog index flagship article)
+ */
 import { Image } from 'astro:assets';
-import { categoryHref, formatDate, heroOf, isoDate, type Post } from './posts';
+import type { Locale } from '../../i18n/locales';
+import { blogUi } from '../../i18n/blog';
+import { categoryHref, formatDate, heroOf, isoDate, postHref, postSlug, type Post } from './posts';
 
 interface Props {
   post: Post;
+  locale: Locale;
   headingLevel?: 2 | 3;
+  featured?: boolean;
 }
 
-const { post, headingLevel = 2 } = Astro.props;
-const hero = heroOf(post);
+const { post, locale, headingLevel = 2, featured = false } = Astro.props;
+const ui = blogUi(locale);
+const slug = postSlug(post);
+const href = postHref(locale, slug);
+const hero = heroOf(slug);
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
+const catName = ui.categories[post.data.category];
 ---
 
-<article class="blog-card card card--link">
+<article class:list={['blog-card', 'card', 'card--link', featured && 'blog-card--featured']}>
   {hero && (
     <div class="blog-card__media">
-      <Image src={hero} alt="" width={640} widths={[400, 640]} sizes="(min-width: 760px) 360px, 100vw" loading="lazy" />
+      <Image
+        src={hero}
+        alt=""
+        width={featured ? 960 : 640}
+        widths={featured ? [640, 960, 1280] : [400, 640]}
+        sizes={featured ? '(min-width: 960px) 58vw, 100vw' : '(min-width: 900px) 380px, 100vw'}
+        loading={featured ? 'eager' : 'lazy'}
+        fetchpriority={featured ? 'high' : undefined}
+      />
     </div>
   )}
   <div class="blog-card__body">
     <div class="blog-card__meta">
-      <a href={categoryHref(post.data.category)} class="pill blog-card__category">{post.data.category}</a>
-      <span>{post.data.readingTime} min read</span>
+      <div class="blog-card__badges">
+        {featured && <span class="blog-card__lead-badge">{ui.featuredLabel}</span>}
+        <a href={categoryHref(locale, post.data.category)} class="pill blog-card__category">{catName}</a>
+      </div>
+      <span class="blog-card__time">{ui.readingTime(post.data.readingTime)}</span>
     </div>
     <Heading class="blog-card__title">
-      <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+      <a href={href}>{post.data.title}</a>
     </Heading>
     <p class="blog-card__desc">{post.data.description}</p>
-    <time class="blog-card__date" datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+    <div class="blog-card__foot">
+      <div class="blog-card__dates">
+        <time class="blog-card__date" datetime={isoDate(post.data.date)}>{formatDate(post.data.date, locale)}</time>
+        {post.data.updated && (
+          <span class="blog-card__updated">
+            {ui.updated} <time datetime={isoDate(post.data.updated)}>{formatDate(post.data.updated, locale)}</time>
+          </span>
+        )}
+      </div>
+      {featured && (
+        <span class="blog-card__cta" aria-hidden="true">
+          <span>{ui.readArticle}</span>
+          <span class="atlas-forward">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m13 5 7 7-7 7" />
+            </svg>
+          </span>
+        </span>
+      )}
+    </div>
   </div>
 </article>
 
@@ -38,43 +80,86 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background: var(--s1);
+    border: 1px solid var(--b1);
+    border-radius: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .blog-card:hover {
+    border-color: var(--b2);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
   }
   .blog-card__media {
+    position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
+    background: var(--atlas-mount);
     border-bottom: 1px solid var(--b1);
-    background: var(--s2);
   }
   .blog-card__media img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+  .blog-card:hover .blog-card__media img {
+    transform: scale(1.025);
   }
   .blog-card__body {
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 18px 20px 20px;
+    padding: 20px 22px 22px;
   }
   .blog-card__meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     font-size: 0.84rem;
     color: var(--t3);
+  }
+  .blog-card__badges {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .blog-card__lead-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--ac);
+    color: var(--on-ac);
+    font-family: var(--label-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  :is(:lang(fa), :lang(zh)) .blog-card__lead-badge {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 0.78rem;
   }
   /* Category stays clickable above the stretched title link. */
   .blog-card__category {
     position: relative;
     z-index: 1;
   }
+  .blog-card__time {
+    font-family: var(--label-font);
+    font-size: 0.78rem;
+  }
   .blog-card__title {
-    font-size: 1.2rem;
-    line-height: 1.3;
-    margin-bottom: 8px;
+    font-size: 1.28rem;
+    line-height: 1.28;
+    margin-bottom: 10px;
   }
   .blog-card__title a {
     color: var(--t1);
@@ -89,13 +174,99 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   }
   .blog-card__desc {
     flex: 1;
-    font-size: 0.95rem;
-    line-height: 1.6;
+    font-size: 0.96rem;
+    line-height: 1.62;
     color: var(--t2);
+    margin-bottom: 16px;
+  }
+  .blog-card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--b1);
+  }
+  .blog-card__dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 0.82rem;
+    color: var(--t3);
+  }
+  .blog-card__updated {
+    color: var(--ac-text);
+    font-weight: 500;
+  }
+  .blog-card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--t1);
+  }
+  .blog-card:hover .blog-card__cta {
+    color: var(--ac-text);
+  }
+  .blog-card:hover .blog-card__cta .atlas-forward {
+    transform: translateX(3px);
+  }
+  :global([dir='rtl']) .blog-card__cta .atlas-forward {
+    transform: scaleX(-1);
+  }
+  :global([dir='rtl']) .blog-card:hover .blog-card__cta .atlas-forward {
+    transform: translateX(-3px) scaleX(-1);
+  }
+
+  /* Featured horizontal specimen lead card */
+  .blog-card--featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    align-items: stretch;
+    border-color: color-mix(in srgb, var(--ac) 35%, var(--b1));
+    background: linear-gradient(135deg, var(--ac3), transparent 55%), var(--s1);
+  }
+  .blog-card--featured .blog-card__media {
+    aspect-ratio: auto;
+    min-height: 320px;
+    border-bottom: none;
+    border-inline-end: 1px solid var(--b1);
+  }
+  .blog-card--featured .blog-card__body {
+    padding: clamp(24px, 3vw, 36px);
+  }
+  .blog-card--featured .blog-card__title {
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    line-height: 1.15;
     margin-bottom: 14px;
   }
-  .blog-card__date {
-    font-size: 0.84rem;
-    color: var(--t3);
+  .blog-card--featured .blog-card__desc {
+    font-size: 1.04rem;
+    line-height: 1.65;
+  }
+
+  @media (max-width: 900px) {
+    .blog-card--featured {
+      grid-template-columns: 1fr;
+    }
+    .blog-card--featured .blog-card__media {
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+      border-inline-end: none;
+      border-bottom: 1px solid var(--b1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blog-card,
+    .blog-card__media img,
+    .blog-card__cta .atlas-forward {
+      transition: none;
+    }
+    .blog-card:hover,
+    .blog-card:hover .blog-card__media img {
+      transform: none;
+    }
   }
 </style>

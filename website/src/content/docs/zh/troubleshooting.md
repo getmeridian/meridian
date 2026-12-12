@@ -159,7 +159,7 @@ meridian doctor
 | Local Machine | 本机系统兼容性 |
 | Server | 系统版本、运行时间（是否刚重启）、磁盘与内存占用 |
 | Services | `ctld`（控制服务）、`netagent`（agent）与 `netcore`（Xray）是否处于 active |
-| Exit node Logs | agent 与 Xray 启动错误、“failed to start”、证书错误 |
+| Node Logs | agent 与 Xray 启动错误、“failed to start”、证书错误 |
 | Listening Ports | 443 应归属 nginx（缺失说明 nginx 未运行） |
 | Firewall (UFW) | `443/tcp` 应为 `ALLOW` |
 | Camouflage Target | 应显示 `CONNECTED` 及有效证书链 |
@@ -171,7 +171,7 @@ meridian doctor
 |--------|------|------------|
 | TCP reachability | 所有公网 TCP 监听端口均可连接 | 防火墙、运营商封锁、宕机或拓扑不符 |
 | TLS/SNI camouflage | 目标呈现预期伪装身份 | TLS 路由、证书、DNS 或 SNI 不匹配 |
-| Domain root | 返回加固后的 `403`/`404` 响应 | DNS/nginx 错误或意外公开内容 |
+| Domain root | 返回 nginx 默认 `404` 诱饵响应 | DNS/nginx 错误或意外公开内容 |
 | Subscription | 控制服务为活跃客户端返回有效 Xray JSON | 无可用客户端或控制服务不可达 |
 | Automatic fallback | 下发策略成功承载真实流量 | 均衡器、路由、凭证或节点故障 |
 | Protocol checks | 每个目标出站均承载真实流量 | 协议监听、防火墙或下发配置失败 |

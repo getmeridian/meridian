@@ -79,7 +79,7 @@ The output shows the plan hash, resource counts by kind, and any resources that 
 - `2` — changes pending (run `meridian apply`)
 - `3` — required evidence (the control service, SSH, local state) was unavailable
 
-Don't edit the topology in `cluster.yml` by hand. Change it with `meridian setup`, `deploy`, `client add`, `node add`, or `relay add`.
+Don't edit the topology in `cluster.yml` by hand. Change it with `meridian setup`, `deploy`, `node add`, or `relay add`.
 
 If access profile settings cannot be read, `plan` preserves the compiled result, lists unavailable evidence in `observation_errors`, and exits `3` with `MERIDIAN_PLAN_EVIDENCE_UNAVAILABLE`. Apply and import may skip an unavailable profile review only if the fleet has never sent named profiles to the service. After the fleet fence accepts, Meridian saves `access_profiles_used: true` immediately before the first settings request carrying named profiles. A failure or lost reply keeps that history, as does removing the last profile. Saving profiles in intent alone does not mark them used; older files without the flag still count saved named profiles as used. A fence refusal saves neither the proposal nor forgotten-server records. Once profiles have been sent, unavailable evidence stops apply and import with retryable exit `3`; restore control-service access and retry. Import dry runs always require live evidence.
 
@@ -101,7 +101,7 @@ meridian apply [--yes] [--forget-unreachable] [--json]
 
 JSON `data` contains `plan_hash`, `generation`, and `actions[]` with `status: "converged" | "applied" | "failed" | "unknown" | "skipped"`. JSON mode never prompts: without `--yes` it returns `MERIDIAN_CONFIRMATION_REQUIRED` with the plan hash and exits `2`. A failed resource exits `3`; fix the cause and run apply again. If local state cannot be saved after remote changes, apply exits `3` and says so; repair `~/.config/meridian` permissions, then run `plan` and `apply` again.
 
-Removals are applied too: whatever left the topology (users, protocol paths, exits, relays, routing gateways) is deleted after everything still in the plan has converged, and `plan` lists it first. The control server leaves only with `meridian teardown`, or moves with `meridian restore`.
+Removals are applied too: whatever left the topology (protocol paths, exits, relays, routing gateways) is deleted after everything still in the plan has converged, and `plan` lists it first. The control server leaves only with `meridian teardown`, or moves with `meridian restore`.
 
 Every apply is recorded in the control service as a revision (see `meridian fleet history`), and holds a lease there while it runs, so two machines never apply at once.
 
@@ -128,12 +128,12 @@ Use `--devices unlimited` (or `0`) to exempt a person from the fleet cap. `--dev
 Manage the people who connect.
 
 ```
-meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--json]
+meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
 meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
-meridian client set NAME [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N\|default] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--json]
+meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
 meridian client reset-traffic NAME [--json]
 meridian client extend NAME --days N [--json]
 meridian client devices NAME [--remove ID | --clear] [--json]
@@ -151,7 +151,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 | `--json` | | Emit the result as a `meridian.output/v1` envelope (all client commands) |
 | `--attention` | off | `client list`: only people needing attention, with a reason column |
 | `--limit SIZE` | none | Traffic limit (`client add`, `client set`): `500MB`, `50GB`, `1.5TB`; `none` or `0` removes it. Units are binary (1 GB = 1024³ bytes), as the control service counts |
-| `--reset PERIOD` | never | When used traffic starts again from zero: `day`, `week`, `month`, or `never`, by calendar day, week, or month |
+| `--reset PERIOD` | never | When used traffic starts again from zero: `day`, `week`, `month`, `month_rolling` (monthly anniversary), or `never` |
 | `--expires DATE` | never | When access ends: `YYYY-MM-DD` (the end of that day, UTC), an ISO time such as `2026-12-31T18:00:00+03:00` (a time without an offset is UTC), or `never`. Must be in the future |
 | `--yes`, `-y` | | Confirm `client reissue`, `client rotate-credentials`, or `client remove`; required with `--json` |
 
@@ -224,6 +224,7 @@ Undo writes the original choices, then enforces expiry and quota rules just like
 | `meridian client bulk tag --set-tag none` | Set or clear tag |
 | `meridian client bulk devices --devices unlimited` | Set device cap |
 | `meridian client bulk renewal --renew-days 30 --renewals 5` | Set or clear renewal |
+| `meridian client bulk set-profiles --profile PROFILE` | Replace access profile memberships (repeat `--profile` for each profile to keep) |
 | `meridian client bulk delete` | Delete people atomically through a frozen service preview and commit |
 | `meridian client bulk undo ID` | Undo reversible fields within ten minutes |
 | `meridian client bulk receipt ID` | Read a durable receipt |
@@ -470,9 +471,9 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 | `--since ID` | 0 | `fleet events`: read events after this cursor |
 | `--limit N` | 100 | `fleet events`: return 1–2000 events |
 | `--days N` | 30 | UTC days for `client usage` or `fleet usage`, 1–730, capped at the saved retention |
-| `--json` | | Emit the result as a `meridian.output/v1` envelope (`status`, `inventory`, `history`, `routing`, `export`, `import`, `usage`) |
-| `--latest` | | Look up a newer Realm release in the supported major; the default keeps the tested or selected version |
-| `--tested` | | `fleet upgrade`: skip GitHub; Realm stays on the tested version or what you already upgraded to |
+| `--json` | | Emit the result as a `meridian.output/v1` envelope (`status`, `inventory`, `history`, `events`, `usage`, `routing`, `response-rules test`, `contact`, `title`, `refresh`, `notice`, `language`, `export`, `import`) |
+| `--latest` | | Look up newer Realm and `telemt` (Telegram WEB proxy) releases in their supported majors; the default keeps the tested or selected versions |
+| `--tested` | | `fleet upgrade`: skip GitHub; Realm and `telemt` stay on the tested versions or what you already upgraded to |
 | `--yes`, `-y` | | `fleet upgrade`, `fleet routing`, `fleet import`: skip the confirmation |
 | `--dry-run` | | `fleet routing`, `fleet import`: show the changes and the review, apply nothing |
 | `--forget-unreachable` | | `fleet import`: forget what was deployed on a removed server whose SSH port does not answer |
@@ -493,7 +494,7 @@ The `active` column counts people with growth in the last report, with its colle
 
 Custom token events show the effective capability labels in your CLI language; compatible preset tokens retain their scope label.
 
-**`fleet upgrade`**: The control service and node agents upgrade to the installed Meridian version and keep their identities. Use the Realm version tested with this release, or the newer version already selected for this fleet. Only `--latest` looks up a newer same-major release on GitHub; Meridian records the version and verifies each archive against its published SHA-256. The command shows the versions before it asks you to apply, then runs `meridian check`. An unreadable component stops the upgrade before changes (exit 3).
+**`fleet upgrade`**: The control service and node agents upgrade to the installed Meridian version and keep their identities. Relays and Telegram WEB proxies use the Realm and `telemt` versions tested with this release, or newer versions already selected for this fleet. Only `--latest` looks up newer same-major releases on GitHub; Meridian records each version and verifies each archive against its published SHA-256. The command shows the versions before it asks you to apply, then runs `meridian check`. An unreadable component stops the upgrade before changes (exit 3).
 
 **`fleet routing`** — reads the current client policy from local topology and explains both choices. `ru-split` (default) sends matched Russian destinations and private/LAN ranges directly; `full` tunnels internet traffic, including Russian destinations, and keeps private/LAN ranges direct. Both block QUIC. Xray JSON sends recognized BitTorrent peers directly only with `ru-split`. Under `full`, public peers use the VPN. Pass a policy to edit the intent, review it, confirm, and apply exactly that review. Without a terminal or with `--json`, a change requires `--yes`; `--dry-run` shows the review without applying it. JSON returns `data.client_routing`, `choices[]`, and the review and apply when present. Apps receive the choice on their next subscription refresh or a manual refresh. The web panel shows it read-only in Settings. Exit geo-blocking stays separate; Base64 links carry no routing rules. See [Client routing](/en/split-routing/) for format limits and how to allow Russian destinations at an exit.
 
@@ -576,7 +577,7 @@ Missing evidence is never treated as success. Exit `0` means every check passed,
 
 - a service that answers: use `meridian apply`;
 - a server without its configuration (`/etc/ctld/config.json`) or database: rebuild it from a snapshot with [`meridian restore`](#meridian-restore);
-- a server whose recorded install is another version than this Meridian: run the matching release, as the error says (for example `uvx --from 'meridian-vpn==4.0.0b15' meridian check --repair`). A development checkout installs its own build over an older one.
+- a server whose recorded install is another version than this Meridian: run the matching release, as the error says (for example `uvx --from 'meridian-vpn==4.0.0b24' meridian check --repair`). A development checkout installs its own build over an older one.
 
 ### meridian scan
 
@@ -646,7 +647,7 @@ meridian logs [SERVER] [--lines N] [--grep TEXT] [--component NAME]
 | `--grep`, `-g TEXT` | | Only lines containing this text; case-insensitive, matched literally rather than as a regex |
 | `--component`, `-c NAME` | all | Only `node`, `panel`, `nginx`, or `relay`; repeat to pick several |
 
-`logs` reads what the server's roles run: exits and routing gateways show the agent (`netagent`) and Xray (`netcore`) under `node`, the control server shows the control service (`ctld`) under `panel`, both show the nginx error log, and relays show their Realm units' journal. `--user` and `--ssh-port` override the saved SSH user and port.
+`logs` reads what the server's roles run: exits and routing gateways show the agent (`netagent`) and Xray (`netcore`) under `node` (plus `netweb` on exits with Telegram WEB proxy enabled), the control server shows the control service (`ctld`) under `panel`, both show the nginx error log, and relays show their Realm units' journal. `--user` and `--ssh-port` override the saved SSH user and port.
 
 Meridian replaces tokens, passwords, keys, UUIDs, subscription IDs and secret paths it recognizes with `[REDACTED]`, and strips terminal control characters. The host’s nginx error log can include requests to other sites. Review log output before sharing it. For a support report, `meridian doctor` checks the nginx configuration without reading that log.
 
@@ -858,7 +859,7 @@ Global options go before the command, for example `meridian --quiet doctor`. Com
 | `--install-completion` | Install shell completion for the current shell |
 | `--show-completion` | Print the completion script for the current shell |
 
-JSON output uses the `meridian.output/v1` envelope (`schema`, `command`, `operation_id`, `status`, `summary`, `data`, `warnings`, `errors`). It is supported by every command that lists `--json`: deploy, plan, apply, check, test, probe, all client and route commands, fleet status/inventory/history/export/import, node/relay list, and the api commands. The global `--json` and a command's own `--json` are interchangeable. Secrets are redacted before JSON leaves the process. Run `meridian api commands --json` to discover the contracts.
+JSON output uses the `meridian.output/v1` envelope (`schema`, `command`, `operation_id`, `status`, `summary`, `data`, `warnings`, `errors`). It is supported by every command that lists `--json`: `deploy`, `plan`, `apply`, `check`, `test`, `probe`, all `client`, `route`, `profile`, `privacy`, `token`, and `api` commands, every `fleet` subcommand except `upgrade`, `node list`/`restart`, `relay list`, `server list`/`set`, and `context list`. The global `--json` and a command's own `--json` are interchangeable. Secrets are redacted before JSON leaves the process. Run `meridian api commands --json` to discover the contracts.
 
 ## Common server options
 

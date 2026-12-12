@@ -27,15 +27,18 @@ const i18n = defineCollection({
 });
 
 const blog = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  loader: glob({ pattern: '{en,ru,fa,zh}/**/*.md', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
     date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
     author: z.string(),
-    category: z.string(),
+    category: z.enum(['release', 'deep-dive', 'security', 'guide', 'engineering', 'comparison']),
     tags: z.array(z.string()),
     readingTime: z.number(),
+    featured: z.boolean().optional(),
+    heroAlt: z.string().optional(),
   }),
 });
 

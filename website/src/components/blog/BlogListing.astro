@@ -1,81 +1,181 @@
 ---
 /**
- * BlogListing — the shared page for the blog index and each category: heading,
- * category filter, card grid, and the RSS link.
+ * BlogListing — editorial 1320px field-guide listing for the blog index and category views:
+ * display header, RSS badge, category filters with post counts, featured lead card (on index),
+ * and a 3-column specimen card grid.
  */
 import Base from '../../layouts/Base.astro';
-import SectionHead from '../SectionHead.astro';
 import BlogCard from './BlogCard.astro';
-import { categoryHref, getPosts, type Post } from './posts';
+import type { Locale } from '../../i18n/locales';
+import { blogUi, type BlogCategory } from '../../i18n/blog';
+import { blogAlternates, blogIndexHref, categoryHref, getPosts, orderedCategories, rssHref, type Post } from './posts';
 
 interface Props {
+  locale: Locale;
   title: string;
   heading: string;
   description: string;
   posts: Post[];
-  /** The category being shown; undefined on the index. */
-  category?: string;
+  /** Present on category pages; undefined on the blog index. */
+  category?: BlogCategory;
 }
 
-const { title, heading, description, posts, category } = Astro.props;
-const categories = [...new Set((await getPosts()).map((p) => p.data.category))].sort();
+const { locale, title, heading, description, posts, category } = Astro.props;
+const ui = blogUi(locale);
+const allPosts = await getPosts(locale);
+const categories = orderedCategories(allPosts);
+const counts = new Map<BlogCategory, number>();
+for (const p of allPosts) counts.set(p.data.category, (counts.get(p.data.category) ?? 0) + 1);
+
+const leadPost = !category ? (posts.find((p) => p.data.featured) ?? posts[0]) : undefined;
+const gridPosts = leadPost ? posts.filter((p) => p.id !== leadPost.id) : posts;
+const altSuffix = category ? `category/${category}/` : '';
+const alternates = blogAlternates(Astro.site, altSuffix);
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} locale={locale} alternates={alternates} rssHref={rssHref(locale)}>
   <main id="main" class="blog-listing">
     <div class="container">
-      <SectionHead eyebrow="Meridian Blog" title={heading} desc={description} level={1}>
-        <p class="blog-listing__rss"><a href="/blog/rss.xml">RSS feed</a></p>
-      </SectionHead>
+      <header class="blog-listing__head">
+        <div class="blog-listing__intro">
+          <p class="atlas-label">{ui.eyebrow}</p>
+          <h1>{heading}</h1>
+          <p class="blog-listing__desc">{description}</p>
+        </div>
+        <div class="blog-listing__actions">
+          <a href={rssHref(locale)} class="blog-listing__rss">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9" /><path d="M4 4a16 16 0 0 1 16 16" /><circle cx="5" cy="19" r="1" />
+            </svg>
+            <span>{ui.rssLabel}</span>
+          </a>
+        </div>
+      </header>
 
-      <nav class="blog-listing__filters" aria-label="Categories">
-        <a href="/blog/" class="blog-listing__filter" aria-current={category ? undefined : 'page'}>All posts</a>
+      <nav class="blog-listing__filters" aria-label={ui.categoriesLabel}>
+        <a href={blogIndexHref(locale)} class="blog-listing__filter" aria-current={category ? undefined : 'page'}>
+          <span>{ui.allPosts}</span>
+          <span class="blog-listing__count">{allPosts.length}</span>
+        </a>
         {categories.map((c) => (
-          <a href={categoryHref(c)} class="blog-listing__filter" aria-current={c === category ? 'page' : undefined}>{c}</a>
+          <a href={categoryHref(locale, c)} class="blog-listing__filter" aria-current={c === category ? 'page' : undefined}>
+            <span>{ui.categories[c]}</span>
+            <span class="blog-listing__count">{counts.get(c) ?? 0}</span>
+          </a>
         ))}
       </nav>
 
-      <div class="blog-listing__grid">
-        {posts.map((post) => <BlogCard post={post} />)}
-      </div>
+      {leadPost && (
+        <section class="blog-listing__lead" aria-label={ui.featuredLabel}>
+          <BlogCard post={leadPost} locale={locale} featured />
+        </section>
+      )}
+
+      {gridPosts.length > 0 && (
+        <section class="blog-listing__grid">
+          {gridPosts.map((post) => <BlogCard post={post} locale={locale} />)}
+        </section>
+      )}
     </div>
   </main>
 </Base>
 
+<style is:global>
+  @import '../../styles/landing.css';
+</style>
+
 <style>
   .blog-listing {
-    padding: clamp(40px, 7vw, 72px) 0 24px;
+    padding: clamp(36px, 5vw, 64px) 0 clamp(48px, 6vw, 80px);
+  }
+  .blog-listing__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding-bottom: clamp(24px, 3vw, 34px);
+    border-bottom: 1px solid var(--b1);
+    margin-bottom: 24px;
+  }
+  .blog-listing__intro {
+    max-width: 50rem;
+  }
+  .blog-listing__intro h1 {
+    margin-top: 10px;
+    font-size: clamp(2.1rem, 4vw, 3.35rem);
+    line-height: 1.09;
+    letter-spacing: -0.028em;
+  }
+  .blog-listing__desc {
+    margin-top: 14px;
+    font-size: 1.08rem;
+    line-height: 1.62;
+    color: var(--t2);
+    max-width: 62ch;
   }
   .blog-listing__rss {
-    margin-top: 10px;
-    font-size: 0.92rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--b1);
+    background: var(--s1);
+    color: var(--t2);
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
   }
+  .blog-listing__rss:hover {
+    color: var(--t1);
+    border-color: var(--b2);
+    background: var(--s2);
+  }
+  .blog-listing__rss svg {
+    color: var(--ac-text);
+  }
+
   .blog-listing__filters {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 28px;
+    margin-bottom: clamp(24px, 3vw, 36px);
   }
   .blog-listing__filter {
-    padding: 5px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
     border: 1px solid var(--b1);
     border-radius: 999px;
+    background: var(--s1);
     color: var(--t2);
     font-size: 0.9rem;
     font-weight: 500;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
   }
   .blog-listing__filter:hover {
     color: var(--t1);
     border-color: var(--b2);
   }
   .blog-listing__filter[aria-current='page'] {
-    background: var(--t1);
-    border-color: var(--t1);
-    color: var(--bg);
+    background: var(--landing-action);
+    border-color: var(--landing-action);
+    color: var(--landing-action-text);
+  }
+  .blog-listing__count {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    opacity: 0.78;
+  }
+
+  .blog-listing__lead {
+    margin-bottom: clamp(28px, 3.5vw, 40px);
   }
   .blog-listing__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
     gap: 24px;
   }
 </style>

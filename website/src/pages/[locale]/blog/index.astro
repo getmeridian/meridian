@@ -1,0 +1,22 @@
+---
+import BlogListing from '../../../components/blog/BlogListing.astro';
+import { getPosts } from '../../../components/blog/posts';
+import { LOCALES, type Locale } from '../../../i18n/locales';
+import { blogUi } from '../../../i18n/blog';
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const ui = blogUi(locale);
+const posts = await getPosts(locale);
+---
+
+<BlogListing
+  locale={locale}
+  title={`${ui.title} | Meridian`}
+  heading={ui.heading}
+  description={ui.description}
+  posts={posts}
+/>

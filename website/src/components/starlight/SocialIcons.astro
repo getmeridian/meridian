@@ -2,11 +2,13 @@
 /** Header links back to the rest of the site, before Starlight's social icons. */
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
 
-const { t } = Astro.locals;
+const { t, starlightRoute } = Astro.locals;
+const locale = starlightRoute?.locale || 'en';
+const demoHref = locale === 'en' ? '/demo/' : `/demo/?lang=${locale}`;
 ---
 
-<a href="/blog/" class="site-link">{t('meridian.nav.blog')}</a>
-<a href="/demo/" class="site-link">{t('meridian.nav.demo')}</a>
+<a href={`/${locale}/blog/`} class="site-link">{t('meridian.nav.blog')}</a>
+<a href={demoHref} class="site-link">{t('meridian.nav.demo')}</a>
 <Default />
 
 <style>

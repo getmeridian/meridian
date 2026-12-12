@@ -3,45 +3,195 @@
 <style>
   .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .size h3 { margin-top: 6px; }
-  .size .spec { font: 600 26px/1.1 var(--heading); margin-top: 12px; }
-  .size .spec span { font: 400 15px/1 var(--body); color: var(--t2); margin-left: 4px; }
-  .size p { font-size: 15.5px; }
+  .size .spec { font: 600 21px/1.25 var(--heading); margin-top: 12px; color: var(--t1); text-align: start; }
+  .size .spec .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+  .size p { font-size: 15.5px; margin-top: 8px; }
   .checks { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   ul { list-style: none; margin-top: 10px; }
-  li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--b1); color: var(--t2); font-size: 16px; }
+  li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--b1); color: var(--t2); font-size: 15.5px; }
   li:first-child { border-top: none; }
   li::before { content: "✓"; color: var(--ok); font-weight: 600; flex: none; }
   li.x::before { content: "✕"; color: var(--err); }
   li b { color: var(--t1); font-weight: 600; }
 </style></head><body>
 <div class="fig">
-  <div class="eyebrow">Choosing a VPS</div>
-  <h1>The address matters more than the specs</h1>
-  <p class="lede">Size is easy. Test the address from your users' networks before you commit to a host.</p>
+  <div class="eyebrow" data-t="eyebrow">Choosing a VPS</div>
+  <h1 data-t="title">The address matters more than the specs</h1>
+  <p class="lede" data-t="lede">Size is easy. Test the address from your users' networks before you commit to a host.</p>
   <div class="body">
     <div class="sizes">
-      <div class="card size"><div class="label">First server</div><h3>Control server + exit</h3><div class="spec">2 GB<span>RAM</span> · 2<span>cores</span></div><p>Remnawave panel, PostgreSQL, Valkey, and Xray in Docker.</p></div>
-      <div class="card size"><div class="label">More exits</div><h3>Exit</h3><div class="spec">1 GB<span>RAM</span> · 1<span>core</span></div><p>One Remnawave node container. No panel.</p></div>
-      <div class="card size"><div class="label">Domestic entry</div><h3>Relay</h3><div class="spec">Smallest<span>plan</span></div><p>Realm only, no Docker. Size its traffic like the exit's.</p></div>
+      <div class="card size">
+        <div class="label" data-t="c1Label">First server</div>
+        <h3 data-t="c1Title">Control server + exit</h3>
+        <div class="spec" data-html="c1Spec"><span class="ltr">1 GB RAM / 1 vCPU</span></div>
+        <p data-t="c1Desc">Native ctld + SQLite, Rust netagent, Xray, and nginx. No Docker.</p>
+      </div>
+      <div class="card size">
+        <div class="label" data-t="c2Label">More exits</div>
+        <h3 data-t="c2Title">Extra exit</h3>
+        <div class="spec" data-html="c2Spec"><span class="ltr">512 MB - 1 GB / 1 vCPU</span></div>
+        <p data-t="c2Desc">Rust netagent, Xray, and nginx. No panel, no Docker.</p>
+      </div>
+      <div class="card size">
+        <div class="label" data-t="c3Label">Domestic entry</div>
+        <h3 data-t="c3Title">Relay</h3>
+        <div class="spec" data-t="c3Spec">Smallest plan</div>
+        <p data-t="c3Desc">Static Realm binary only. Size traffic like the exit.</p>
+      </div>
     </div>
     <div class="checks">
-      <div class="card"><div class="label">Before you deploy</div><ul>
-        <li><span><b>Public IPv4</b>; <code>meridian scan</code> is IPv4-only</span></li>
-        <li><span><b>TCP and UDP 443</b> open in the provider's cloud firewall too</span></li>
-        <li><span><b>Fresh Debian or Ubuntu LTS</b>, SSH key, root or passwordless sudo</span></li>
-        <li><span><b>2 GB free disk</b>, clock within <b>30 seconds</b></span></li>
-        <li><span><b>Hourly billing</b>: a blocked address costs an hour</span></li>
-        <li class="x"><span><b>No exit inside the censored country</b></span></li>
-      </ul></div>
-      <div class="card"><div class="label">Test before you commit</div><ul>
-        <li><span><code>meridian check IP</code>: target, 443, reachability, OS, disk, clock</span></li>
-        <li><span>Deploy, then <code>meridian test</code> and <code>test --probe</code></span></li>
-        <li><span>From <b>inside</b> users' networks: home line <b>and</b> mobile</span></li>
-        <li><span>Test again after a few days; blocks can arrive late</span></li>
-        <li><span>Keep a second exit at a <b>different provider and network</b></span></li>
-      </ul></div>
+      <div class="card">
+        <div class="label" data-t="l1Label">Before you deploy</div>
+        <ul>
+          <li><span data-html="l1i1"><b>Public IPv4</b>; <code>meridian scan</code> is IPv4-only</span></li>
+          <li><span data-html="l1i2"><b>TCP and UDP 443</b> open in the provider's cloud firewall too</span></li>
+          <li><span data-html="l1i3"><b>Fresh Debian or Ubuntu LTS</b>, SSH key, root or passwordless sudo</span></li>
+          <li><span data-html="l1i4"><b>2 GB free disk</b>, clock within <b>30 seconds</b></span></li>
+          <li><span data-html="l1i5"><b>Hourly billing</b>: a blocked address costs an hour</span></li>
+          <li class="x"><span data-html="l1i6"><b>No exit inside the censored country</b></span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" data-t="l2Label">Test before you commit</div>
+        <ul>
+          <li><span data-html="l2i1"><code>meridian check IP</code>: target, 443, reachability, OS, disk, clock</span></li>
+          <li><span data-html="l2i2">Deploy, then <code>meridian test</code> and <code>test --probe</code></span></li>
+          <li><span data-html="l2i3">From <b>inside</b> users' networks: home line <b>and</b> mobile</span></li>
+          <li><span data-html="l2i4">Test again after a few days; blocks can arrive late</span></li>
+          <li><span data-html="l2i5">Keep a second exit at a <b>different provider and network</b></span></li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="foot"><span>getmeridian.org</span><span>RAM and core minimums are Remnawave's own requirements</span></div>
+  <div class="foot"><span class="mono">getmeridian.org</span><span data-t="footRight">Zero Docker, zero Postgres, zero Valkey. 2 GB free disk required.</span></div>
 </div>
+<script type="application/json" id="i18n">
+{
+  "en": {
+    "eyebrow": "Choosing a VPS",
+    "title": "The address matters more than the specs",
+    "lede": "Size is easy. Test the address from your users' networks before you commit to a host.",
+    "c1Label": "First server",
+    "c1Title": "Control server + exit",
+    "c1Spec": "<span class=\"ltr\">1 GB RAM / 1 vCPU</span>",
+    "c1Desc": "Native ctld + SQLite, Rust netagent, Xray, and nginx. No Docker.",
+    "c2Label": "More exits",
+    "c2Title": "Extra exit",
+    "c2Spec": "<span class=\"ltr\">512 MB - 1 GB / 1 vCPU</span>",
+    "c2Desc": "Rust netagent, Xray, and nginx. No panel, no Docker.",
+    "c3Label": "Domestic entry",
+    "c3Title": "Relay",
+    "c3Spec": "Smallest plan",
+    "c3Desc": "Static Realm binary only. Size traffic like the exit.",
+    "l1Label": "Before you deploy",
+    "l1i1": "<b>Public IPv4</b>; <code>meridian scan</code> is IPv4-only",
+    "l1i2": "<b>TCP and UDP 443</b> open in the provider's cloud firewall too",
+    "l1i3": "<b>Fresh Debian or Ubuntu LTS</b>, SSH key, root or passwordless sudo",
+    "l1i4": "<b>2 GB free disk</b>, clock within <b>30 seconds</b>",
+    "l1i5": "<b>Hourly billing</b>: a blocked address costs an hour",
+    "l1i6": "<b>No exit inside the censored country</b>",
+    "l2Label": "Test before you commit",
+    "l2i1": "<code>meridian check IP</code>: target, 443, reachability, OS, disk, clock",
+    "l2i2": "Deploy, then <code>meridian test</code> and <code>test --probe</code>",
+    "l2i3": "From <b>inside</b> users' networks: home line <b>and</b> mobile",
+    "l2i4": "Test again after a few days; blocks can arrive late",
+    "l2i5": "Keep a second exit at a <b>different provider and network</b>",
+    "footRight": "Zero Docker, zero Postgres, zero Valkey. 2 GB free disk required."
+  },
+  "ru": {
+    "eyebrow": "Выбор VPS",
+    "title": "Адрес важнее характеристик",
+    "lede": "С ресурсами всё просто. Сначала проверьте IP из сетей пользователей, прежде чем оплачивать хостинг надолго.",
+    "c1Label": "Первый сервер",
+    "c1Title": "Управляющий + выход",
+    "c1Spec": "<span class=\"ltr\">1 GB RAM / 1 vCPU</span>",
+    "c1Desc": "Нативный ctld + SQLite, Rust netagent, Xray и nginx. Без Docker.",
+    "c2Label": "Ещё выходы",
+    "c2Title": "Доп. выход",
+    "c2Spec": "<span class=\"ltr\">512 MB - 1 GB / 1 vCPU</span>",
+    "c2Desc": "Rust netagent, Xray и nginx. Без панели и без Docker.",
+    "c3Label": "Вход внутри страны",
+    "c3Title": "Промежуточный сервер",
+    "c3Spec": "Минимальный тариф",
+    "c3Desc": "Только статический бинарник Realm. Пакет трафика — как у выхода.",
+    "l1Label": "Перед развёртыванием",
+    "l1i1": "<b>Публичный IPv4</b>; <code>meridian scan</code> работает только с IPv4",
+    "l1i2": "<b>TCP и UDP 443</b> открыты и в облачном файрволе провайдера",
+    "l1i3": "<b>Чистая Debian или Ubuntu LTS</b>, SSH-ключ, root или sudo без пароля",
+    "l1i4": "<b>2 ГБ свободного места</b>, расхождение часов не больше <b>30 секунд</b>",
+    "l1i5": "<b>Почасовая оплата</b>: заблокированный адрес стоит копейки",
+    "l1i6": "<b>Никаких выходов внутри страны с цензурой</b>",
+    "l2Label": "Проверьте до оплаты надолго",
+    "l2i1": "<code>meridian check IP</code>: цель, порт 443, доступность, ОС, диск, часы",
+    "l2i2": "Разверните, затем <code>meridian test</code> и <code>test --probe</code>",
+    "l2i3": "<b>Изнутри</b> сетей пользователей: домашний интернет <b>и</b> мобильный",
+    "l2i4": "Повторите через несколько дней: блокировки приходят не сразу",
+    "l2i5": "Держите второй выход у <b>другого провайдера и в другой сети</b>",
+    "footRight": "Без Docker, без Postgres, без Valkey. Требуется 2 ГБ свободного диска."
+  },
+  "fa": {
+    "eyebrow": "انتخاب VPS",
+    "title": "آدرس IP مهم‌تر از سخت‌افزار است",
+    "lede": "انتخاب منابع ساده است. پیش از پرداخت بلندمدت، آدرس سرور را از شبکهٔ خود کاربران آزمایش کنید.",
+    "c1Label": "اولین سرور",
+    "c1Title": "سرور کنترل + خروجی",
+    "c1Spec": "<span class=\"ltr\">1 GB RAM / 1 vCPU</span>",
+    "c1Desc": "سرویس بومی ctld + SQLite، عامل Rust netagent، Xray و nginx. بدون Docker.",
+    "c2Label": "خروجی‌های بیشتر",
+    "c2Title": "خروجی اضافی",
+    "c2Spec": "<span class=\"ltr\">512 MB - 1 GB / 1 vCPU</span>",
+    "c2Desc": "عامل Rust netagent، Xray و nginx. بدون پنل، بدون Docker.",
+    "c3Label": "ورودی داخلی",
+    "c3Title": "سرور واسطه",
+    "c3Spec": "کوچک‌ترین پلن",
+    "c3Desc": "فقط فایل ایستای Realm. حجم ترافیک را مثل سرور خروجی بگیرید.",
+    "l1Label": "پیش از استقرار",
+    "l1i1": "<b>IPv4 عمومی</b>؛ <code>meridian scan</code> فقط با IPv4 کار می‌کند",
+    "l1i2": "<b>TCP و UDP 443</b> در فایروال ابری میزبان هم باز باشند",
+    "l1i3": "<b>Debian یا Ubuntu LTS تمیز</b>، کلید SSH، دسترسی root یا sudo بدون رمز",
+    "l1i4": "<b>۲ گیگابایت دیسک آزاد</b> و خطای ساعت کمتر از <b>۳۰ ثانیه</b>",
+    "l1i5": "<b>پرداخت ساعتی</b>: آدرس مسدودشده فقط هزینهٔ یک ساعت دارد",
+    "l1i6": "<b>خروجی را داخل کشورِ دارای سانسور نگذارید</b>",
+    "l2Label": "پیش از خرید بلندمدت آزمایش کنید",
+    "l2i1": "<code>meridian check IP</code>: هدف، 443، دسترسی، سیستم‌عامل، دیسک، ساعت",
+    "l2i2": "مستقر کنید، سپس <code>meridian test</code> و <code>test --probe</code>",
+    "l2i3": "از <b>داخل</b> شبکهٔ کاربران: اینترنت خانگی <b>و</b> موبایل",
+    "l2i4": "چند روز بعد دوباره آزمایش کنید؛ مسدودسازی گاهی دیرتر می‌آید",
+    "l2i5": "خروجی دوم را در <b>میزبان و شبکهٔ متفاوت</b> نگه دارید",
+    "footRight": "بدون Docker، بدون Postgres، بدون Valkey. حداقل ۲ گیگابایت دیسک آزاد لازم است."
+  },
+  "zh": {
+    "eyebrow": "选择 VPS",
+    "title": "IP 地址比硬件配置更重要",
+    "lede": "选配置很简单。长期付费前，先从用户所在网络测试这个地址。",
+    "c1Label": "首台服务器",
+    "c1Title": "控制服务器 + 出口",
+    "c1Spec": "<span class=\"ltr\">1 GB RAM / 1 vCPU</span>",
+    "c1Desc": "原生 ctld + SQLite、Rust netagent、Xray 和 nginx。零 Docker。",
+    "c2Label": "更多出口",
+    "c2Title": "额外出口",
+    "c2Spec": "<span class=\"ltr\">512 MB - 1 GB / 1 vCPU</span>",
+    "c2Desc": "仅运行 Rust netagent、Xray 和 nginx。无面板，无 Docker。",
+    "c3Label": "境内入口",
+    "c3Title": "中继节点",
+    "c3Spec": "最低配套餐",
+    "c3Desc": "仅需静态 Realm 二进制文件。流量额度按出口同等规划。",
+    "l1Label": "部署前检查",
+    "l1i1": "<b>公网 IPv4</b>；<code>meridian scan</code> 仅支持 IPv4",
+    "l1i2": "服务商的云防火墙也已放行 <b>TCP 和 UDP 443</b>",
+    "l1i3": "<b>全新 Debian 或 Ubuntu LTS</b>、SSH 密钥、root 或免密 sudo",
+    "l1i4": "<b>2 GB 可用磁盘</b>，系统时钟误差在 <b>30 秒</b>以内",
+    "l1i5": "<b>按小时计费</b>：撞上被封 IP 也只花一小时的钱",
+    "l1i6": "<b>切勿把出口放在审查国家境内</b>",
+    "l2Label": "长期投入前先测试",
+    "l2i1": "<code>meridian check IP</code>：目标、443、可达性、系统、磁盘、时钟",
+    "l2i2": "部署后运行 <code>meridian test</code> 和 <code>test --probe</code>",
+    "l2i3": "从用户网络<b>内部</b>测试：家庭宽带<b>和</b>移动网络都要测",
+    "l2i4": "过几天再复测一次；封锁有时会延迟出现",
+    "l2i5": "在<b>不同服务商与不同网络</b>上保留第二个备用出口",
+    "footRight": "零 Docker、零 Postgres、零 Valkey。需至少 2 GB 可用磁盘空间。"
+  }
+}
+</script>
+<script src="i18n.js"></script>
 </body></html>

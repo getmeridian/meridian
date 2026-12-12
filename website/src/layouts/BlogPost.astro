@@ -1,28 +1,69 @@
 ---
 /**
- * BlogPost — a single post: header, prose body (src/styles/prose.css, matched to the
- * docs), and two more posts to read next.
+ * BlogPost — full editorial single-article layout across all 4 locales:
+ * display header, specimen-mounted hero visual (wired into OG & JSON-LD),
+ * collapsible inline table of contents, refined prose body, interactive demos script,
+ * Meridian 4 CTA card, chronological prev/next navigation, and related reading.
  */
+import type { MarkdownHeading } from 'astro';
+import { Image } from 'astro:assets';
 import Base from './Base.astro';
 import Mermaid from '../components/Mermaid.astro';
 import BlogCard from '../components/blog/BlogCard.astro';
-import { categoryHref, formatDate, getPosts, isoDate, type Post } from '../components/blog/posts';
+import { LOCALE_INFO, type Locale } from '../i18n/locales';
+import { blogUi } from '../i18n/blog';
+import {
+  blogAlternates,
+  blogIndexHref,
+  categoryHref,
+  formatDate,
+  getPosts,
+  heroOf,
+  isoDate,
+  postHref,
+  postSlug,
+  rssHref,
+  type Post,
+} from '../components/blog/posts';
 
 interface Props {
   post: Post;
+  locale: Locale;
+  headings: MarkdownHeading[];
 }
 
-const { post } = Astro.props;
-const { title, description, date, author, category, readingTime } = post.data;
-const more = (await getPosts()).filter((p) => p.id !== post.id).slice(0, 2);
+const { post, locale, headings } = Astro.props;
+const ui = blogUi(locale);
+const slug = postSlug(post);
+const { title, description, date, updated, author, category, readingTime, heroAlt } = post.data;
+const hero = heroOf(slug);
+const alternates = blogAlternates(Astro.site, `${slug}/`);
 
+const allPosts = await getPosts(locale);
+const currentIndex = allPosts.findIndex((p) => p.id === post.id);
+const newerPost = currentIndex > 0 ? allPosts[currentIndex - 1] : undefined;
+const olderPost = currentIndex >= 0 && currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : undefined;
+
+// Prefer same-category posts first, then newest others (excluding self).
+const others = allPosts.filter((p) => p.id !== post.id);
+const sameCategory = others.filter((p) => p.data.category === category);
+const fallback = others.filter((p) => p.data.category !== category);
+const more = [...sameCategory, ...fallback].slice(0, 3);
+
+// Collapsible inline TOC from H2/H3 headings when the post has >= 3 sections.
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const h2Count = headings.filter((h) => h.depth === 2).length;
+
+const heroUrl = hero ? new URL(hero.src, Astro.site).href : undefined;
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: title,
   description,
+  ...(heroUrl ? { image: [heroUrl] } : {}),
   datePublished: isoDate(date),
-  inLanguage: 'en',
+  ...(updated ? { dateModified: isoDate(updated) } : {}),
+  inLanguage: LOCALE_INFO[locale].lang,
   author: { '@type': 'Organization', name: author },
   publisher: {
     '@type': 'Organization',
@@ -32,44 +73,318 @@ const articleSchema = {
 };
 ---
 
-<Base title={`${title} — Meridian Blog`} description={description} ogType="article">
+<Base
+  title={`${title} | ${ui.title}`}
+  description={description}
+  ogType="article"
+  ogImage={hero?.src}
+  ogImageAlt={heroAlt ?? title}
+  ogImageWidth={hero?.width ?? 1200}
+  ogImageHeight={hero?.height ?? 630}
+  locale={locale}
+  alternates={alternates}
+  rssHref={rssHref(locale)}
+>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+
   <main id="main" class="post">
     <article class="post__article">
       <header class="post__header">
-        <a href="/blog/" class="post__back">← All posts</a>
-        <a href={categoryHref(category)} class="pill">{category}</a>
+        <div class="post__crumbs">
+          <a href={blogIndexHref(locale)} class="post__back">
+            <svg class="post__back-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5" /><path d="m12 19-7-7 7-7" />
+            </svg>
+            <span>{ui.backToAll}</span>
+          </a>
+          <a href={categoryHref(locale, category)} class="pill">{ui.categories[category]}</a>
+        </div>
+
         <h1>{title}</h1>
         <p class="post__lead">{description}</p>
-        <p class="post__meta">
-          <time datetime={isoDate(date)}>{formatDate(date, 'long')}</time>
-          <span aria-hidden="true">·</span>
-          <span>{author}</span>
-          <span aria-hidden="true">·</span>
-          <span>{readingTime} min read</span>
-        </p>
+
+        <dl class="post__meta">
+          <div class="post__meta-item">
+            <dt>{ui.published}</dt>
+            <dd><time datetime={isoDate(date)}>{formatDate(date, locale, 'long')}</time></dd>
+          </div>
+          {updated && (
+            <div class="post__meta-item post__meta-item--accent">
+              <dt>{ui.updated}</dt>
+              <dd><time datetime={isoDate(updated)}>{formatDate(updated, locale, 'long')}</time></dd>
+            </div>
+          )}
+          <div class="post__meta-item">
+            <dt class="sr-only">Author</dt>
+            <dd>{author}</dd>
+          </div>
+          <div class="post__meta-item">
+            <dt class="sr-only">Reading time</dt>
+            <dd>{ui.readingTime(readingTime)}</dd>
+          </div>
+        </dl>
       </header>
+
+      {hero && (
+        <figure class="post__hero">
+          <div class="post__hero-mount">
+            <Image
+              src={hero}
+              alt={heroAlt ?? title}
+              width={1200}
+              widths={[640, 960, 1280]}
+              sizes="(min-width: 960px) 880px, 100vw"
+              loading="eager"
+              fetchpriority="high"
+            />
+          </div>
+        </figure>
+      )}
+
+      {tocItems.length >= 3 && (
+        <details class="post__toc">
+          <summary>
+            <span class="post__toc-title">{ui.tocHeading}</span>
+            <span class="post__toc-count">{ui.tocSections(h2Count || tocItems.length)}</span>
+          </summary>
+          <nav aria-label={ui.tocHeading}>
+            <ol class="post__toc-list">
+              {tocItems.map((h) => (
+                <li class:list={[h.depth === 3 && 'post__toc-sub']}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </details>
+      )}
+
       <div class="prose" data-pagefind-body>
         <slot />
       </div>
+
+      <section class="post__cta" aria-labelledby="post-cta-title">
+        <div class="post__cta-copy">
+          <p class="atlas-label">{ui.ctaEyebrow}</p>
+          <h2 id="post-cta-title">{ui.ctaTitle}</h2>
+          <p>{ui.ctaBody}</p>
+        </div>
+        <div class="post__cta-actions">
+          <a href={`/${locale}/getting-started/`} class="btn btn--primary">
+            <span>{ui.ctaDocs}</span>
+            <span class="atlas-forward" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" /><path d="m13 5 7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+          <a href={locale === 'en' ? '/demo/' : `/demo/?lang=${locale}`} class="atlas-link">
+            <span>{ui.ctaDemo}</span>
+            <span class="atlas-forward" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" /><path d="m13 5 7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+        </div>
+      </section>
+
+      {(newerPost || olderPost) && (
+        <nav class="post__pager" aria-label="Adjacent posts">
+          {olderPost ? (
+            <a href={postHref(locale, postSlug(olderPost))} class="post__pager-card">
+              <span class="atlas-label">{ui.prevPost}</span>
+              <strong>{olderPost.data.title}</strong>
+            </a>
+          ) : <div />}
+          {newerPost ? (
+            <a href={postHref(locale, postSlug(newerPost))} class="post__pager-card post__pager-card--next">
+              <span class="atlas-label">{ui.nextPost}</span>
+              <strong>{newerPost.data.title}</strong>
+            </a>
+          ) : <div />}
+        </nav>
+      )}
     </article>
 
     {more.length > 0 && (
       <aside class="post__more container" aria-labelledby="more-posts">
-        <h2 id="more-posts">More from the blog</h2>
-        <div class="post__more-grid">
-          {more.map((p) => <BlogCard post={p} headingLevel={3} />)}
+        <div class="post__more-head">
+          <h2 id="more-posts">{ui.moreHeading}</h2>
+          <div class="post__more-links">
+            <a href={blogIndexHref(locale)}>{ui.allPosts}</a>
+            <a href={rssHref(locale)}>{ui.rssLabel}</a>
+          </div>
         </div>
-        <p><a href="/blog/">← All posts</a> · <a href="/blog/rss.xml">RSS feed</a></p>
+        <div class="post__more-grid">
+          {more.map((p) => <BlogCard post={p} locale={locale} headingLevel={3} />)}
+        </div>
       </aside>
     )}
   </main>
+
   <Mermaid />
+
+  <script is:inline>
+    (function () {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 1. SNI Demux simulator
+      document.querySelectorAll('[data-demo="sni"]').forEach(function (root) {
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-demo-tab]'));
+        var toggle = root.querySelector('[data-demo-play]');
+        var readout = root.querySelector('.m4-sni__readout');
+        var elSni = root.querySelector('[data-readout-sni]');
+        var elRoute = root.querySelector('[data-readout-route]');
+        var elVerdict = root.querySelector('[data-readout-verdict]');
+        var idx = 0;
+        var timer = null;
+
+        function select(i) {
+          idx = (i + tabs.length) % tabs.length;
+          var btn = tabs[idx];
+          if (!btn) return;
+          root.dataset.state = btn.dataset.demoTab || 'reality';
+          tabs.forEach(function (t, j) {
+            var active = j === idx;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          if (elSni) elSni.textContent = btn.dataset.sni || '';
+          if (elRoute) elRoute.textContent = btn.dataset.route || '';
+          if (elVerdict) elVerdict.textContent = btn.dataset.verdict || '';
+          if (readout) readout.dataset.tone = btn.dataset.tone || 'ok';
+        }
+
+        function setAuto(on) {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+          root.dataset.autoplay = on ? 'true' : 'false';
+          if (toggle) {
+            toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+            toggle.textContent = on ? toggle.dataset.labelPause : toggle.dataset.labelPlay;
+          }
+          if (on && !reduce) {
+            timer = setInterval(function () {
+              select(idx + 1);
+            }, 3400);
+          }
+        }
+
+        tabs.forEach(function (btn, i) {
+          btn.addEventListener('click', function () {
+            setAuto(false);
+            select(i);
+          });
+        });
+
+        if (toggle) {
+          toggle.addEventListener('click', function () {
+            setAuto(root.dataset.autoplay !== 'true');
+          });
+        }
+
+        select(0);
+        setAuto(!reduce);
+      });
+
+      // 2. Footprint visualizer
+      document.querySelectorAll('[data-demo="footprint"]').forEach(function (root) {
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-fp-tab]'));
+        var m4Bar = root.querySelector('[data-fp-m4-bar]');
+        var m4Ram = root.querySelector('[data-fp-m4-ram]');
+        var m4Procs = root.querySelector('[data-fp-m4-procs]');
+        var m4Note = root.querySelector('[data-fp-m4-note]');
+        var dkBar = root.querySelector('[data-fp-dk-bar]');
+        var dkRam = root.querySelector('[data-fp-dk-ram]');
+        var dkProcs = root.querySelector('[data-fp-dk-procs]');
+        var dkNote = root.querySelector('[data-fp-dk-note]');
+
+        function renderChips(el, raw) {
+          if (!el) return;
+          el.textContent = '';
+          try {
+            JSON.parse(raw || '[]').forEach(function (item) {
+              var span = document.createElement('span');
+              span.className = 'm4-chip';
+              span.textContent = item;
+              el.appendChild(span);
+            });
+          } catch (e) {}
+        }
+
+        tabs.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            tabs.forEach(function (t) {
+              var active = t === btn;
+              t.classList.toggle('is-active', active);
+              t.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            if (m4Bar) m4Bar.style.width = (btn.dataset.m4Pct || '20') + '%';
+            if (m4Ram) m4Ram.textContent = btn.dataset.m4Ram || '';
+            renderChips(m4Procs, btn.dataset.m4Procs);
+            if (m4Note) m4Note.textContent = btn.dataset.m4Note || '';
+            if (dkBar) dkBar.style.width = (btn.dataset.dkPct || '80') + '%';
+            if (dkRam) dkRam.textContent = btn.dataset.dkRam || '';
+            renderChips(dkProcs, btn.dataset.dkProcs);
+            if (dkNote) dkNote.textContent = btn.dataset.dkNote || '';
+          });
+        });
+      });
+
+      // 3. Outbound fleet convergence demo
+      document.querySelectorAll('[data-demo="fleet"]').forEach(function (root) {
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-fleet-tab]'));
+        var badge = root.querySelector('[data-fleet-badge]');
+        var detail = root.querySelector('[data-fleet-detail]');
+        var idx = 0;
+        var timer = null;
+
+        function select(i) {
+          idx = (i + tabs.length) % tabs.length;
+          var btn = tabs[idx];
+          if (!btn) return;
+          root.dataset.step = btn.dataset.fleetTab || 'compile';
+          tabs.forEach(function (t, j) {
+            var active = j === idx;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          if (badge) badge.textContent = btn.dataset.badge || '';
+          if (detail) detail.textContent = btn.dataset.detail || '';
+        }
+
+        tabs.forEach(function (btn, i) {
+          btn.addEventListener('click', function () {
+            if (timer) {
+              clearInterval(timer);
+              timer = null;
+            }
+            select(i);
+          });
+        });
+
+        select(0);
+        if (!reduce) {
+          timer = setInterval(function () {
+            select(idx + 1);
+          }, 4200);
+        }
+      });
+    })();
+  </script>
 </Base>
+
+<style is:global>
+  @import '../styles/landing.css';
+  @import '../styles/prose.css';
+</style>
 
 <style>
   .post {
-    padding: clamp(32px, 6vw, 64px) 0 24px;
+    padding: clamp(28px, 4.5vw, 56px) 0 clamp(48px, 6vw, 84px);
   }
   .post__article {
     max-width: calc(var(--prose-max) + 2 * var(--gutter));
@@ -77,56 +392,278 @@ const articleSchema = {
     padding: 0 var(--gutter);
   }
   .post__header {
-    margin-bottom: 36px;
+    margin-bottom: 28px;
+  }
+  .post__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
   }
   .post__back {
-    display: block;
-    width: fit-content;
-    margin-bottom: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     font-size: 0.92rem;
+    font-weight: 500;
     color: var(--t2);
   }
   .post__back:hover {
     color: var(--t1);
   }
+  :global([dir='rtl']) .post__back-icon {
+    transform: scaleX(-1);
+  }
   .post__header h1 {
-    margin: 14px 0 16px;
-    font-size: clamp(2rem, 4.5vw, 2.8rem);
+    margin: 0 0 16px;
+    font-size: clamp(2.05rem, 4.3vw, 3.05rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
   }
   .post__lead {
-    font-size: 1.15rem;
+    font-size: 1.18rem;
     line-height: 1.6;
     color: var(--t2);
-    margin-bottom: 18px;
+    margin-bottom: 20px;
   }
   .post__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    font-size: 0.9rem;
+    gap: 8px 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--b1);
+    font-size: 0.88rem;
     color: var(--t3);
   }
+  .post__meta-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .post__meta-item dt {
+    font-family: var(--label-font);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--t3);
+  }
+  :is(:lang(fa), :lang(zh)) .post__meta-item dt {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 0.82rem;
+  }
+  .post__meta-item dd {
+    color: var(--t2);
+    font-weight: 500;
+  }
+  .post__meta-item--accent dd {
+    color: var(--ac-text);
+  }
+
+  /* Specimen-mounted editorial hero */
+  .post__hero {
+    margin: 0 calc(clamp(0px, 3vw, 44px) * -1) 32px;
+  }
+  .post__hero-mount {
+    padding: clamp(8px, 1.2vw, 14px);
+    background: var(--atlas-mount);
+    border: 1px solid var(--atlas-grid);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .post__hero-mount img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--b1);
+  }
+
+  /* Collapsible inline Table of Contents */
+  .post__toc {
+    margin: 0 0 32px;
+    background: var(--s1);
+    border: 1px solid var(--b1);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .post__toc summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .post__toc summary::-webkit-details-marker {
+    display: none;
+  }
+  .post__toc-title {
+    font-family: var(--label-font);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--t1);
+  }
+  :is(:lang(fa), :lang(zh)) .post__toc-title {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 0.88rem;
+  }
+  .post__toc-count {
+    font-size: 0.84rem;
+    color: var(--t3);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .post__toc-count::after {
+    content: '+';
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--ac-text);
+    line-height: 1;
+  }
+  .post__toc[open] .post__toc-count::after {
+    content: '−';
+  }
+  .post__toc nav {
+    padding: 4px 18px 16px;
+    border-top: 1px solid var(--b1);
+  }
+  .post__toc-list {
+    list-style: none;
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .post__toc-list a {
+    display: inline-block;
+    font-size: 0.94rem;
+    line-height: 1.45;
+    color: var(--t2);
+  }
+  .post__toc-list a:hover {
+    color: var(--ac-text);
+  }
+  .post__toc-sub {
+    padding-inline-start: 16px;
+  }
+  .post__toc-sub a {
+    font-size: 0.88rem;
+    color: var(--t3);
+  }
+
+  /* End-of-article CTA */
+  .post__cta {
+    margin-top: 48px;
+    padding: clamp(22px, 3vw, 32px);
+    background: linear-gradient(135deg, var(--ac3), transparent 60%), var(--s1);
+    border: 1px solid color-mix(in srgb, var(--ac) 35%, var(--b1));
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .post__cta h2 {
+    margin: 8px 0 8px;
+    font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+    line-height: 1.2;
+  }
+  .post__cta-copy p:last-child {
+    color: var(--t2);
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+  .post__cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+  }
+
+  /* Chronological pager */
+  .post__pager {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .post__pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    background: var(--s1);
+    border: 1px solid var(--b1);
+    border-radius: 12px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .post__pager-card:hover {
+    border-color: var(--b2);
+    box-shadow: var(--shadow-sm);
+  }
+  .post__pager-card strong {
+    font-family: var(--heading);
+    font-size: 1.05rem;
+    line-height: 1.3;
+    color: var(--t1);
+  }
+  .post__pager-card:hover strong {
+    color: var(--ac-text);
+  }
+  .post__pager-card--next {
+    text-align: end;
+  }
+
+  /* Related reading */
   .post__more {
     margin-top: var(--section-y);
     padding-top: 40px;
     border-top: 1px solid var(--b1);
   }
+  .post__more-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 24px;
+  }
   .post__more h2 {
-    font-size: 1.5rem;
-    margin-bottom: 20px;
+    font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  }
+  .post__more-links {
+    display: flex;
+    gap: 18px;
+    font-size: 0.92rem;
+    color: var(--t2);
+  }
+  .post__more-links a:hover {
+    color: var(--t1);
   }
   .post__more-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 24px;
-    margin-bottom: 24px;
   }
-  .post__more > p {
-    color: var(--t3);
-    font-size: 0.94rem;
-  }
-</style>
 
-<style is:global>
-  @import '../styles/prose.css';
+  @media (max-width: 720px) {
+    .post__hero {
+      margin-inline: 0;
+    }
+    .post__pager {
+      grid-template-columns: 1fr;
+    }
+    .post__pager-card--next {
+      text-align: start;
+    }
+  }
 </style>
