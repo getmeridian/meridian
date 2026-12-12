@@ -1,7 +1,7 @@
 // The printed plate and this orthographic view share the same centre, radius and initial bearings.
 // Geography is projected once into unit vectors; a moving frame only rotates those vectors.
 import coasts from '../assets/globe-coasts.json';
-import { chooseRoute, clamp, cx, cy, homePitch, itineraries, journeys, limbFade, networkInk, rad, radius,
+import { ambientRoutes, chooseRoute, clamp, cx, cy, ease, homePitch, itineraries, journeys, limbFade, networkInk, rad, radius,
   roleAt, roleSize, roll, routeBands, traceStep, visibleLeg, world, type City, type Role, type Vec } from './atlas-network.ts';
 
 const maxPitch = 65 * rad;
@@ -141,7 +141,22 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
   const continents = land.map(shape), graticules = grid.map(shape), equatorialLine = shape(equator);
   let width = 0, labelSize = 11, lastCycle = -1, selected = 0;
   const labelWidths = new Map<string, number>();
-  const nextRoute = (yaw: number, pitch: number, after?: number) => chooseRoute(yaw, pitch, after);
+  const nextRoute = (yaw: number, pitch: number, after?: number, randomize = false) =>
+    chooseRoute(yaw, pitch, after, randomize);
+  function roundedRect(x: number, y: number, w: number, h: number, r: number) {
+    const rx = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rx, y);
+    ctx.lineTo(x + w - rx, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rx);
+    ctx.lineTo(x + w, y + h - rx);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rx, y + h);
+    ctx.lineTo(x + rx, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rx);
+    ctx.lineTo(x, y + rx);
+    ctx.quadraticCurveTo(x, y, x + rx, y);
+    ctx.closePath();
+  }
   function size(cssWidth: number) {
     // Canvas dimensions follow the plate, not the screen. Cap raster work on high-density phones.
     const next = Math.max(1, Math.round(cssWidth * Math.min(devicePixelRatio || 1, 2)));
@@ -193,7 +208,7 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
     if (phase !== null) {
       const cycle = Math.floor(progress!);
       if (routeIndex !== undefined && itineraries[routeIndex]) selected = routeIndex;
-      else if (lastCycle !== cycle) selected = nextRoute(yawRadians, pitch, lastCycle < 0 ? undefined : selected);
+      else if (lastCycle !== cycle) selected = nextRoute(yawRadians, pitch, lastCycle < 0 ? undefined : selected, lastCycle >= 0);
       lastCycle = cycle;
     }
     const step = phase === null ? null : traceStep(selected, phase);
@@ -205,6 +220,16 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
         path.moveTo(xy[0], xy[1]);
         for (let i = 2; i < xy.length; i += 2) path.lineTo(xy[i], xy[i + 1]);
       }
+    }
+    function legSegment(leg: typeof journeys[number][number], fromT: number, toT: number) {
+      const steps = leg.pts.length / 3 - 1;
+      const startIdx = Math.ceil(fromT * steps), endIdx = Math.floor(toT * steps);
+      const midCount = Math.max(0, endIdx - startIdx + 1);
+      const seg = new Float32Array((midCount + 2) * 3);
+      seg.set(leg.at(fromT), 0);
+      if (midCount > 0) seg.set(leg.pts.subarray(startIdx * 3, (endIdx + 1) * 3), 3);
+      seg.set(leg.at(toT), (midCount + 1) * 3);
+      return seg;
     }
     journeys.forEach(legs => legs.forEach(leg => addLeg(basePaths, leg.pts)));
     if (step && step.t > 0) {
@@ -226,6 +251,22 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
     }
     const opacity = phase === null ? 0 : Math.min(clamp(phase / .05), clamp((1 - phase) / .07));
     paths(basePaths, .66, 1.1);
+    const ambientState = phase === null ? [] : ambientRoutes(yawRadians, pitch, selected, 2).map(id => {
+      const raw = progress! * .72 + ((id * .37 + .21) % 1);
+      const aPhase = raw - Math.floor(raw);
+      const aStep = traceStep(id, aPhase);
+      const minDepth = Math.min(...projected[id].map(p => p[2]));
+      const faceFade = clamp((minDepth - .06) / .14);
+      const cycleFade = Math.min(clamp(aPhase / .08), clamp((1 - aPhase) / .10));
+      const aOpacity = faceFade * cycleFade * .52;
+      return { id, aStep, aOpacity };
+    });
+    for (const { id, aStep, aOpacity } of ambientState) {
+      if (aOpacity <= .01 || aStep.t <= .02) continue;
+      const trail = routeBands.map(() => new Path2D());
+      addLeg(trail, legSegment(journeys[id][aStep.leg], Math.max(0, aStep.t - .34), aStep.t));
+      paths(trail, aOpacity * .85, 1.35);
+    }
     if (step) paths(accentPaths, opacity, 1.9);
     function marker([x, y, depth]: Vec, role: Role) {
       if (depth <= 0) return;
@@ -241,11 +282,39 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
     }
     const marks = projected.flat().filter(p => p[2] > .07);
     projected.forEach((stops, route) => stops.forEach((pos, i) => marker(pos, roleAt(i, itineraries[route].length))));
+    for (const { id, aStep, aOpacity } of ambientState) {
+      if (aOpacity <= .01) continue;
+      const aHead = point(journeys[id][aStep.leg].at(aStep.t));
+      if (aHead[2] <= 0) continue;
+      const alpha = limbFade(aHead[2]) * aOpacity;
+      ctx.globalAlpha = alpha * .38; ctx.fillStyle = networkInk.marker;
+      ctx.beginPath(); ctx.arc(aHead[0], aHead[1], 4.2, 0, 2*Math.PI); ctx.fill();
+      ctx.globalAlpha = alpha; ctx.fillStyle = '#fff3cf';
+      ctx.beginPath(); ctx.arc(aHead[0], aHead[1], 1.75, 0, 2*Math.PI); ctx.fill();
+    }
     if (step && phase !== null) {
       const from = step.leg, to = from + 1, cities = itineraries[selected], positions = projected[selected];
+      const pUnclamped = ((phase - .06) / .88) * journeys[selected].length;
+      for (let stopIdx = 1; stopIdx < cities.length; stopIdx++) {
+        const since = pUnclamped - (stopIdx - .12);
+        if (since > 0 && since < .28) {
+          const pos = positions[stopIdx];
+          if (pos[2] > 0) {
+            const u = since / .28;
+            ctx.globalAlpha = limbFade(pos[2]) * opacity * (1 - u) * (1 - u) * .62;
+            ctx.strokeStyle = networkInk.marker; ctx.lineWidth = 1.25 * (1 - u * .4);
+            ctx.beginPath(); ctx.arc(pos[0], pos[1], 4.6 + ease(u) * 8.4, 0, 2*Math.PI); ctx.stroke();
+          }
+        }
+      }
       const head = point(journeys[selected][from].at(step.t));
       if (head[2] > 0) {
-        ctx.globalAlpha = limbFade(head[2]) * opacity; ctx.fillStyle = '#fff3cf'; ctx.strokeStyle = '#845f2b';
+        const headAlpha = limbFade(head[2]) * opacity;
+        ctx.globalAlpha = headAlpha * .16; ctx.fillStyle = networkInk.line;
+        ctx.beginPath(); ctx.arc(head[0], head[1], 8.2, 0, 2*Math.PI); ctx.fill();
+        ctx.globalAlpha = headAlpha * .34; ctx.fillStyle = networkInk.marker;
+        ctx.beginPath(); ctx.arc(head[0], head[1], 5.1, 0, 2*Math.PI); ctx.fill();
+        ctx.globalAlpha = headAlpha; ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = '#845f2b';
         ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(head[0], head[1], 2.75, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
       }
       // Set names in the current page language. Try both sides of each mark; omit a
@@ -280,7 +349,9 @@ export function atlasPainter(canvas: HTMLCanvasElement, locale = document.docume
       function label(item: typeof dest, spot?: number[]) {
         if (!spot || !item.fade) return;
         const [x,y] = spot;
-        ctx.globalAlpha = item.fade * .88; ctx.fillStyle = networkInk.shadow; ctx.fillRect(x,y,item.w,item.h);
+        roundedRect(x, y, item.w, item.h, 4);
+        ctx.globalAlpha = item.fade * .88; ctx.fillStyle = networkInk.shadow; ctx.fill();
+        ctx.globalAlpha = item.fade * .26; ctx.strokeStyle = networkInk.line; ctx.lineWidth = .7; ctx.stroke();
         ctx.globalAlpha = item.fade; ctx.fillStyle = '#fff1ce'; ctx.fillText(item.name,x+3.5,y+item.h/2);
       }
       label(dest,d); label(origin,o);

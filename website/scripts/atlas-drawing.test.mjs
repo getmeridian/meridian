@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chooseRoute, homeView, itineraries, journeys, networkInk, rad, roleSize, traceStep, visibleLeg } from '../src/components/atlas-network.ts';
+import { ambientRoutes, chooseRoute, homeView, itineraries, journeys, networkInk, rad, roleSize, traceStep, visibleLeg } from '../src/components/atlas-network.ts';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import sharp from 'sharp';
@@ -100,7 +100,16 @@ test('a relay receives the trace before forwarding it; all examples follow the n
       assert.ok(depth > 0, `${city.names.en} is behind the selected face at ${yaw},${lat}`);
     }
   }
+  assert.equal(itineraries.length, 14);
   assert.notEqual(chooseRoute(0, 26*rad, 0), 0, 'a tap can choose another readable Atlantic route');
+  for (let i = 0; i < 20; i++) {
+    const picked = chooseRoute(0, 26*rad, 0, true);
+    assert.notEqual(picked, 0, 'randomized auto-advance avoids immediately repeating the same route');
+    assert.ok(picked >= 0 && picked < itineraries.length);
+  }
+  const ambient = ambientRoutes(0, 26*rad, 0, 2);
+  assert.equal(ambient.length, 2, 'two visible secondary routes carry ambient pulses on the home face');
+  assert.ok(!ambient.includes(0) && new Set(ambient).size === 2);
 });
 
 test('the static globe has the same home network as the interactive atlas', () => {

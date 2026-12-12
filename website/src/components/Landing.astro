@@ -32,8 +32,13 @@ const steps = ([1, 2, 3, 4, 5, 6] as const).map((n) => ({
   text: t(`step.${n}.text`),
 }));
 const accordion = (key: string) => ({ title: t(key as LandingKey), body: t(`${key}.body` as LandingKey) });
-const tech = ['tech.dpi', 'tech.probe', 'tech.fp'].map(accordion);
-const arch = ['arch.standalone', 'arch.domain', 'arch.relay'].map(accordion);
+const tech = ['tech.dpi', 'tech.probe', 'tech.fp', 'tech.throttle'].map(accordion);
+const arch = ['arch.standalone', 'arch.domain', 'arch.relay', 'arch.telegram'].map(accordion);
+const guides = [
+  { href: `/${locale}/architecture/`, label: t('arch.docs') },
+  { href: `/${locale}/how-blocking-works/`, label: t('tech.blockingDocs') },
+  { href: `/${locale}/telegram-proxy/`, label: t('arch.telegramDocs') },
+] as const;
 
 const alternates = [
   ...LOCALES.map((l) => ({ hreflang: LOCALE_INFO[l].hreflang, href: new URL(homeOf(l), site).href })),
@@ -146,10 +151,16 @@ const organization = {
           <div id="architecture">
             <h3 class="notes__label">{t('arch.title')}</h3>
             {arch.map(item => <Accordion title={item.title}><Fragment set:html={item.body} /></Accordion>)}
-            <Accordion title={t('arch.figure')}><ArchitectureDiagram label={t('arch.alt')} /></Accordion>
           </div>
         </div>
-        <a class="atlas-link notes__link" href={`/${locale}/architecture/`}>{t('arch.docs')} <span class="atlas-forward"><AtlasIcon name="arrow" size={16} /></span></a>
+        <div class="notes__diagram">
+          <Accordion title={t('arch.figure')}><ArchitectureDiagram label={t('arch.alt')} /></Accordion>
+        </div>
+        <div class="notes__links">
+          {guides.map(({ href, label }) => (
+            <a class="atlas-link" href={href}>{label} <span class="atlas-forward"><AtlasIcon name="arrow" size={16} /></span></a>
+          ))}
+        </div>
       </div>
     </section>
 
@@ -168,15 +179,17 @@ const organization = {
   .setup__video figcaption { margin-top: 10px; }
   .setup__builder-intro { margin: 0 0 16px; }
   .landing__extra { margin-top: clamp(22px, 3vw, 40px); border-top: 1px solid var(--b2); }
-  .landing__extra :global(.accordion), .notes__grid :global(.accordion) {
+  .landing__extra :global(.accordion), .notes__grid :global(.accordion), .notes__diagram :global(.accordion) {
     background: transparent; border: 0; border-bottom: 1px solid var(--b1);
     border-radius: 0; box-shadow: none; overflow: visible;
   }
   .landing__extra :global(.accordion + .accordion), .notes__grid :global(.accordion + .accordion) { margin-top: 0; }
-  .landing__extra :global(.accordion__trigger), .notes__grid :global(.accordion__trigger) { padding: 16px 4px; }
-  .landing__extra :global(.accordion__content), .notes__grid :global(.accordion__content) { padding: 0 4px 20px; }
+  .landing__extra :global(.accordion__trigger), .notes__grid :global(.accordion__trigger), .notes__diagram :global(.accordion__trigger) { padding: 16px 4px; }
+  .landing__extra :global(.accordion__content), .notes__grid :global(.accordion__content), .notes__diagram :global(.accordion__content) { padding: 0 4px 20px; }
+  .notes__grid :global(.accordion__content a) { text-decoration: underline; text-underline-offset: .2em; }
   .notes__label { padding-bottom: 14px; border-bottom: 1px solid var(--b2); font-size: 1.35rem; }
-  .notes__link { margin-top: 18px; }
+  .notes__diagram { margin-top: 10px; }
+  .notes__links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 20px; }
   @media (max-width: 760px) {
     .setup__grid, .notes__grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   }

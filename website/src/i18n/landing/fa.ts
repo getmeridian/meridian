@@ -48,7 +48,7 @@ export const fa: LandingStrings = {
   'step.4.title': 'پیکربندی VLESS+Reality',
   'step.4.text': ' روی TCP 443، جایی که پروب‌ها گواهی یک وب‌سایت واقعی را می‌بینند',
   'step.5.title': 'افزودن XHTTP و Hysteria2',
-  'step.5.text': ' — XHTTP از طریق nginx روی همان پورت، و Hysteria2 روی UDP 443 با مبهم‌سازی salamander',
+  'step.5.text': ' — XHTTP از طریق nginx روی همان پورت، Hysteria2 روی UDP 443 با مبهم‌سازی salamander، و در صورت نیاز پروکسی WEB تلگرام',
   'step.6.title': 'نمایش کد QR',
   'step.6.text': ' و صفحهٔ اتصال، پس از آنکه ترافیک واقعی از اشتراک جدید عبور کرد',
 
@@ -156,11 +156,15 @@ export const fa: LandingStrings = {
   'tech.fp': 'اثرانگشت TLS',
   'tech.fp.body':
     '<p>هر کلاینت TLS یک اثرانگشت یکتای «Client Hello» می‌فرستد. سانسورگران اتصال‌هایی را که اثرانگشتشان با برنامهٔ ادعاشده نمی‌خواند علامت‌گذاری می‌کنند.</p><p>برنامه‌های کلاینت با <strong>uTLS</strong> همان Client Hello مرورگر Chrome را می‌فرستند. Meridian برای هر ورودی Reality و XHTTP یک نسخهٔ Firefox هم منتشر می‌کند، پس اگر سانسورگران یک اثرانگشت را علامت بزنند، دیگری همچنان کار می‌کند.</p>',
+  'tech.throttle': 'توقف در ۱۶ تا ۲۴ کیلوبایت و مسدودسازی IP',
+  'tech.throttle.body':
+    '<p>سامانه‌های DPI حالت‌دار مانند TSPU اغلب اجازه می‌دهند دست‌دهی TCP و TLS کامل شود و حدود ۱۶ تا ۲۴ کیلوبایت داده عبور کند، اما بسته‌های بعدی را بی‌صدا رها می‌کنند و برنامه روی حالت «متصل» می‌ماند. فیلتر همچنین می‌تواند IP سرور، زیرشبکه یا کل ASN میزبان را ببندد.</p><p>Meridian در چند لایه پاسخ می‌دهد: هنگام مسدود شدن IP یا ASN خارجی، یک <strong>رلهٔ داخلی Realm</strong> اضافه کنید، از <strong>حالت دامنه</strong> روی Cloudflare به‌عنوان مسیر جایگزین بهره بگیرید، یا از <strong>Hysteria2</strong> روی UDP 443 استفاده کنید. <a href="{base}/how-blocking-works/">مسدودسازی چگونه کار می‌کند</a>.</p>',
+  'tech.blockingDocs': 'مسدودسازی چگونه کار می‌کند',
 
   // Showcase
   'showcase.title': 'دموها',
   'showcase.page.title': 'صفحهٔ اتصال',
-  'showcase.page.text': 'هر نفر با لینک شخصی خود VPN را به برنامه اضافه می‌کند و میزان مصرف و تاریخ انقضای دسترسی را می‌بیند.',
+  'showcase.page.text': 'هر نفر با لینک شخصی خود VPN را به برنامه اضافه می‌کند، در صورت فعال بودن پروکسی WEB تلگرام را با یک لمس باز می‌کند، و میزان مصرف و تاریخ انقضای دسترسی را می‌بیند.',
   'showcase.console.title': 'پنل مدیریت',
   'showcase.console.text': 'سرورها و کاربران را مدیریت کنید، کد QR بدهید و برای دسترسی تاریخ انقضا یا سقف مصرف تعیین کنید.',
 
@@ -175,8 +179,9 @@ export const fa: LandingStrings = {
   'arch.title': 'پیکربندی‌های سرور',
   'arch.figure': 'مشاهدهٔ نمودار سرور',
   'arch.docs': 'راهنمای معماری',
+  'arch.telegramDocs': 'راهنمای پروکسی WEB تلگرام',
   'arch.alt':
-    'معماری Meridian: nginx اتصال‌های TCP 443 را بر اساس SNI به Xray Reality، XHTTP و صفحه‌های اتصال هدایت می‌کند؛ Hysteria2 روی UDP 443 گوش می‌دهد',
+    'معماری Meridian: nginx اتصال‌های TCP 443 را بر اساس SNI به Xray Reality، XHTTP، سرویس اختیاری netweb (پروکسی WEB تلگرام) و صفحه‌های اتصال هدایت می‌کند؛ Hysteria2 روی UDP 443 گوش می‌دهد',
   'arch.standalone': 'حالت مستقل (بدون دامنه)',
   'arch.standalone.body':
     "<p><strong>nginx</strong> مالک پورت TCP 443 است و اتصال‌ها را با ماژول stream خود بر اساس SNI در TLS هدایت می‌کند. اتصال‌های Reality به <strong>Xray</strong> می‌روند. بقیه به ماژول http در nginx می‌رسند که صفحه‌های اتصال، اشتراک‌ها و XHTTP را روی HTTPS ارائه می‌دهد، با یک گواهی کوتاه‌مدت Let's Encrypt برای IP سرور (صادرشده با acme.sh). <strong>Hysteria2</strong> روی UDP 443 با مبهم‌سازی salamander گوش می‌دهد.</p><p><strong>سرویس کنترل</strong> Meridian پشت nginx روی یک مسیر مخفی قرار دارد: کاربران شما را نگه می‌دارد، اشتراک‌هایشان را ارائه می‌کند و پنل وب را بدون نیاز به تونل SSH روی HTTPS در دسترس قرار می‌دهد. یک agent کوچک روی هر سرور خودش به آن وصل می‌شود، پس گره‌ها پورت اضافه‌ای باز نمی‌کنند.</p>",
@@ -186,4 +191,7 @@ export const fa: LandingStrings = {
   'arch.relay': 'حالت رله (نقطهٔ ورود داخلی)',
   'arch.relay.body':
     '<p>یک فورواردر TCP از نوع <strong>Realm</strong> روی سروری داخل کشور شما، اتصال‌ها را به سرور خروجی شما در خارج منتقل می‌کند. رله‌ها فقط Reality را حمل می‌کنند؛ XHTTP، WSS و Hysteria2 همچنان مستقیم به سرور خروجی وصل می‌شوند. رمزنگاری سرتاسری بین برنامه و سرور خروجی برقرار است، پس رله هرگز متن آشکار را نمی‌بیند.</p><p>با <code>meridian relay add RELAY_IP --exit EXIT</code> یکی اضافه کنید. اشتراک‌ها و صفحه‌های اتصال ورودی‌های رله را خودکار برمی‌دارند.</p>',
+  'arch.telegram': 'پروکسی WEB تلگرام (بدون برنامهٔ VPN)',
+  'arch.telegram.body':
+    '<p>هر سرور خروجی می‌تواند یک <strong>پروکسی WEB تلگرام</strong> اختیاری (<code>netweb</code> / <code>telemt</code> در حالت WEB) روی پورت 443 اجرا کند. کاربران روی یک پیوند <code>tg://webproxy</code> در صفحهٔ اتصال خود می‌زنند و برنامهٔ رسمی تلگرام بدون نصب برنامهٔ VPN روی HTTPS وصل می‌شود. درخواست‌های ریشه و کاوش‌های بدون احراز هویت پاسخ استاندارد 404 nginx می‌گیرند.</p><p>از یک زیردامنهٔ اختصاصی در حالت DNS-only (پیشنهادی)، یک DDNS رایگان (<code>dynv6.net</code>، <code>dpdns.org</code> یا <code>duckdns.org</code>) یا گزینهٔ <code>--auto</code> برای آزمایش سریع بدون تنظیم DNS استفاده کنید. <a href="{base}/telegram-proxy/">راهنمای پروکسی WEB تلگرام</a>.</p>',
 };
