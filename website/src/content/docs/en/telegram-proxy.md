@@ -1,6 +1,8 @@
 ---
-title: Telegram WEB Proxy
-description: Connect official Telegram apps without a VPN app using a dedicated hostname or quick-test address.
+title: Set up a Telegram WEB proxy with telemt
+description: Run a Telegram WEB proxy on a Meridian server. Choose a hostname, share a link or QR code and check which Telegram apps and features work.
+sidebar:
+  label: Telegram WEB Proxy
 ---
 
 Meridian can run an optional Telegram WEB proxy on any exit server using `telemt` (3.5.17, WEB mode). People tap one `tg://webproxy` link or scan one QR code from their personal connection page, and official Telegram connects over HTTPS without installing a separate VPN app.

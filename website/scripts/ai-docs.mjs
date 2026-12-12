@@ -7,7 +7,7 @@
  *
  *       node website/scripts/ai-docs.mjs reference src/meridian/data/ai-reference.md
  *
- * The site's Markdown twins reuse `markdownBody()`. Output depends only on the docs (no dates),
+ * The site's Markdown twins reuse `markdownBody()`. Output depends on the docs and VERSION,
  * and the module needs nothing beyond Node, so the Makefile can run it without `pnpm install`.
  */
 import fs from 'node:fs';
@@ -15,8 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APPS_MARKER, appListMarkdown } from '../src/lib/apps-list.mjs';
 import { DOCS_SLUGS } from '../src/lib/docs-sidebar.mjs';
-
-export const SITE = 'https://getmeridian.org';
+import { projectVersion, SITE } from '../src/lib/project.mjs';
 
 /** Pages in the AI reference, most useful for troubleshooting first. */
 export const AI_REFERENCE_PAGES = [
@@ -85,7 +84,7 @@ export function llmsFull() {
   return bundle(
     'Meridian documentation',
     [
-      'Deploy a hardened self-hosted VPN server with one command, with a built-in web panel and a connection page for each person.',
+      `Meridian ${projectVersion()} (meridian-vpn) is a self-hosted VPN panel and CLI for Xray. It runs on Debian and Ubuntu without Docker and gives each person a private connection link.`,
       `Source: ${SITE}`,
     ],
     DOCS_SLUGS,
@@ -96,7 +95,7 @@ export function llmsFull() {
 export function aiReference() {
   return bundle(
     'Meridian reference for AI assistants',
-    ['Selected pages of the Meridian documentation.', `All pages: ${SITE}/llms-full.txt`],
+    [`Selected pages for Meridian ${projectVersion()} (meridian-vpn).`, `All pages: ${SITE}/llms-full.txt`],
     AI_REFERENCE_PAGES,
   );
 }

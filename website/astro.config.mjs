@@ -9,6 +9,7 @@ import { remarkAppList } from './src/lib/apps-list.mjs';
 import { remarkBlogDemos } from './src/lib/blog-demos.mjs';
 import { remarkDiagrams } from './src/lib/diagrams.mjs';
 import { DOCS_SIDEBAR, DOCS_SLUGS } from './src/lib/docs-sidebar.mjs';
+import { SITE } from './src/lib/project.mjs';
 
 const LOCALES = ['en', 'ru', 'fa', 'zh'];
 const SITEMAP_EXCLUDED = ['/docs/', '/demo/'];
@@ -77,7 +78,7 @@ const dropContributorNotes = {
 };
 
 export default defineConfig({
-  site: 'https://getmeridian.org',
+  site: SITE,
   output: 'static',
   redirects,
   integrations: [

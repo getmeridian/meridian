@@ -1,6 +1,8 @@
 ---
-title: Установка
-description: Как установить Meridian CLI на свой компьютер.
+title: Установка Meridian 4 на компьютер
+description: Как установить meridian-vpn на macOS, Linux или Windows через WSL, проверить установщик, выбрать версию 4 в uv или pipx и перейти с 3.x.
+sidebar:
+  label: Установка
 ---
 
 ## Быстрая установка

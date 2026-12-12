@@ -1,6 +1,8 @@
 ---
-title: نصب
-description: نصب Meridian CLI در کامپیوتر محلی خود.
+title: نصب ابزار خط فرمان Meridian 4
+description: بستهٔ meridian-vpn را در macOS، لینوکس یا ویندوز با WSL نصب کنید. روش بررسی نصب‌کننده، انتخاب نسخهٔ ۴ با uv یا pipx و مهاجرت از 3.x را بخوانید.
+sidebar:
+  label: نصب
 ---
 
 ## نصب سریع

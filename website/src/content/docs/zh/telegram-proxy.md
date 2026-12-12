@@ -1,6 +1,8 @@
 ---
-title: Telegram WEB 代理
-description: 使用专用域名或快速测试地址，无需 VPN 应用即可直连官方 Telegram。
+title: 使用 telemt 搭建 Telegram WEB 代理
+description: 在 Meridian 服务器上部署 Telegram WEB 代理，选择主机名，分享链接或二维码，并确认支持的 Telegram 客户端和功能。
+sidebar:
+  label: Telegram WEB 代理
 ---
 
 Meridian 可以在任意出口服务器上运行可选的 Telegram WEB 代理，底层使用 `telemt`（3.5.17，WEB 模式）。用户在个人连接页面点击一条 `tg://webproxy` 链接或扫描二维码，官方 Telegram 应用就能直接通过 HTTPS 连接，无需另装 VPN 应用。

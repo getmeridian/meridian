@@ -6,6 +6,8 @@
 
 **Typed parity** — `landing/en.ts` and `shell/en.ts` are the references; every other locale is typed `LandingStrings`/`ShellStrings`, so a missing or extra key fails `astro check`. Values may hold trusted inline HTML; `{base}` becomes the locale's docs prefix.
 
+**Search and sharing** — keep `page.description` plain text in each language. It serves the search snippet, social previews and the project's structured data.
+
 **Shell swap only where no locale version exists** — blog and 404 load `swap.ts` (shell dictionaries only, a few KB): `data-t` text, `data-t-label` aria-labels, docs links, and `lang`/`dir` on each `data-i18n-scope` element. The document itself stays English and LTR.
 
 **Explicit choice wins** — `meridian-lang` is written only when the reader clicks a language link; `preferredLocale()` falls back to the browser language. `locales.ts` holds the locale list, `lang` (zh is `zh-CN`, as in Starlight), og locale, and hreflang.

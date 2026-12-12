@@ -1,6 +1,8 @@
 ---
-title: 客户端管理
-description: 通过网页面板或 CLI 管理人员，分享连接页面，以及设置限额和访问密钥。
+title: 管理 VPN 用户、订阅和流量限额
+description: 通过 Meridian 网页面板或命令行添加用户、分享二维码或订阅链接、设置有效期以及撤销访问权限。
+sidebar:
+  label: 客户端管理
 ---
 
 你可以在任意浏览器中通过内置[网页面板](#网页面板)（`meridian panel`）或在终端中用 `meridian client` 管理人员。两者直接操作控制服务 SQLite 中的同一套账户，无需 `apply` 或 SSH。

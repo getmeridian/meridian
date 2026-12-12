@@ -1,6 +1,8 @@
 ---
-title: Installation
-description: Install the Meridian CLI on your local machine.
+title: Install the Meridian 4 CLI
+description: Install meridian-vpn on macOS, Linux or Windows with WSL. Verify the installer, select version 4 with uv or pipx, or plan a move from 3.x.
+sidebar:
+  label: Installation
 ---
 
 ## Quick install

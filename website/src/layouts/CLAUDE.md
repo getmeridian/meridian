@@ -12,7 +12,7 @@
 
 ## What's done well
 
-- **JSON-LD from props** — `BlogPost` builds an Article schema; `Landing.astro` builds Organization and a per-locale FAQPage from the same strings it renders.
+- **JSON-LD from props** — `BlogPost` builds an Article schema. `Landing.astro` links WebSite to its Organization and SoftwareSourceCode, alongside a per-locale FAQPage.
 - **Version at build time** — the footer reads the repo's `VERSION`; no request per page view.
 
 ## Pitfalls

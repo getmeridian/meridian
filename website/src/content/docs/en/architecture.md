@@ -1,6 +1,8 @@
 ---
-title: Architecture
-description: System architecture, traffic flow, and service topology.
+title: How Xray, nginx and the VPN panel work together
+description: Follow a connection through Meridian 4 on port 443. See how the control service, SQLite database and Rust node agents work without Docker.
+sidebar:
+  label: Architecture
 ---
 
 ## Technology stack

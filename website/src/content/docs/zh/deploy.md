@@ -1,6 +1,8 @@
 ---
-title: 部署指南
-description: 完整的部署演练，包括所有配置选项。
+title: 用 Xray 部署 VLESS Reality、XHTTP 和 Hysteria2
+description: 用 meridian deploy 配置单台 VPS，设置 SSH 密钥，选择 IP 或域名模式，验证实际流量并备份服务器。
+sidebar:
+  label: 部署指南
 ---
 
 本指南涵盖 `meridian deploy` 的每个选项。如果这是你的第一次部署，从[快速开始](/zh/getting-started/)开始。

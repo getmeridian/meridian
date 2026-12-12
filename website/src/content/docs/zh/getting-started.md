@@ -1,16 +1,18 @@
 ---
-title: 快速开始
-description: 在几分钟内安装 Meridian 并设置第一台自托管 VPN 服务器。
+title: 在 VPS 上搭建自己的 VPN
+description: 跟随 Meridian 向导在 Debian 或 Ubuntu 上搭建 VPN，无需 Docker 或域名。验证连接后，为每个人生成专属链接。
+sidebar:
+  label: 快速开始
 ---
 
-一条命令即可把全新的 VPS 变成加固过的 VPN 服务器，为你配备内置网页面板，并为每个人生成专属连接页面。本指南带你在几分钟内从零完成可用连接。
+Meridian 4 会在全新安装 Debian 或 Ubuntu 的 VPS 上安装 Xray 和网页面板。无需 Docker 或域名。向导会用实际流量验证连接，然后为每个人生成专属链接和二维码。
 
 有人给你发了链接？这些你都不需要：请看[连接指南](/zh/connecting/)。
 
 ## 前置要求
 
 你需要：
-- 一台运行 Debian 或 Ubuntu 的 **VPS**，可通过 SSH 密钥以 `root` 或免密 `sudo` 用户身份登录
+- 一台全新安装 Debian 或 Ubuntu 的 **VPS**，可通过 SSH 以 `root` 或免密 `sudo` 用户身份登录。如果[只有密码](/zh/deploy/#仅密码登录的服务器)，向导可以创建并安装 SSH 密钥。
 - 你自己电脑上的**终端**（macOS、Linux 或 [Windows 上的 WSL](/zh/wsl/)）
 
 ## 安装 CLI
