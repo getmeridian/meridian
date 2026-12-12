@@ -57,7 +57,7 @@
   margin-top: 0.45em;
 }
 .prose li::marker {
-  color: var(--ac-text);
+  color: var(--pine-text);
 }
 .prose :is(strong, b) {
   color: var(--t1);

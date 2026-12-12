@@ -54,13 +54,14 @@ const more = [...sameCategory, ...fallback].slice(0, 3);
 const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const h2Count = headings.filter((h) => h.depth === 2).length;
 
-const heroUrl = hero ? new URL(hero.src, Astro.site).href : undefined;
+const ogCardPath = `/img/og/${locale}-${slug}.jpg`;
+const ogCardUrl = new URL(ogCardPath, Astro.site).href;
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: title,
   description,
-  ...(heroUrl ? { image: [heroUrl] } : {}),
+  image: [ogCardUrl],
   datePublished: isoDate(date),
   ...(updated ? { dateModified: isoDate(updated) } : {}),
   inLanguage: LOCALE_INFO[locale].lang,
@@ -77,10 +78,10 @@ const articleSchema = {
   title={`${title} | ${ui.title}`}
   description={description}
   ogType="article"
-  ogImage={hero?.src}
+  ogImage={ogCardPath}
   ogImageAlt={heroAlt ?? title}
-  ogImageWidth={hero?.width ?? 1200}
-  ogImageHeight={hero?.height ?? 630}
+  ogImageWidth={1200}
+  ogImageHeight={630}
   locale={locale}
   alternates={alternates}
   rssHref={rssHref(locale)}
@@ -458,8 +459,13 @@ const articleSchema = {
     color: var(--t2);
     font-weight: 500;
   }
+  .post__crumbs .pill {
+    background: var(--pine2);
+    border-color: var(--pine-br);
+    color: var(--pine-text);
+  }
   .post__meta-item--accent dd {
-    color: var(--ac-text);
+    color: var(--pine-text);
   }
 
   /* Specimen-mounted editorial hero */
@@ -488,6 +494,7 @@ const articleSchema = {
     margin: 0 0 32px;
     background: var(--s1);
     border: 1px solid var(--b1);
+    border-inline-start: 3px solid var(--pine);
     border-radius: 12px;
     overflow: hidden;
   }
@@ -528,7 +535,7 @@ const articleSchema = {
     content: '+';
     font-family: var(--mono);
     font-size: 1rem;
-    color: var(--ac-text);
+    color: var(--pine-text);
     line-height: 1;
   }
   .post__toc[open] .post__toc-count::after {
@@ -566,7 +573,7 @@ const articleSchema = {
     margin-top: 48px;
     padding: clamp(22px, 3vw, 32px);
     background: linear-gradient(135deg, var(--ac3), transparent 60%), var(--s1);
-    border: 1px solid color-mix(in srgb, var(--ac) 35%, var(--b1));
+    border: 1px solid var(--b2);
     border-radius: 14px;
     display: flex;
     flex-direction: column;

@@ -33,12 +33,21 @@ const altSuffix = category ? `category/${category}/` : '';
 const alternates = blogAlternates(Astro.site, altSuffix);
 ---
 
-<Base title={title} description={description} locale={locale} alternates={alternates} rssHref={rssHref(locale)}>
+<Base
+  title={title}
+  description={description}
+  ogImage={`/img/og/blog-${locale}.jpg`}
+  ogImageAlt={heading}
+  ogImageWidth={1200}
+  ogImageHeight={630}
+  locale={locale}
+  alternates={alternates}
+  rssHref={rssHref(locale)}
+>
   <main id="main" class="blog-listing">
     <div class="container">
       <header class="blog-listing__head">
         <div class="blog-listing__intro">
-          <p class="atlas-label">{ui.eyebrow}</p>
           <h1>{heading}</h1>
           <p class="blog-listing__desc">{description}</p>
         </div>
@@ -133,7 +142,7 @@ const alternates = blogAlternates(Astro.site, altSuffix);
     background: var(--s2);
   }
   .blog-listing__rss svg {
-    color: var(--ac-text);
+    color: var(--pine-text);
   }
 
   .blog-listing__filters {

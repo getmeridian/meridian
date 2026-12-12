@@ -1,6 +1,6 @@
 ---
-title: "Introducing Meridian 4: native, tiny, and built for the long haul"
-description: "Why Meridian 4 drops Docker, PostgreSQL, and external panels for a native control service, an outbound-only Rust agent, a built-in web console, one-tap connection pages, and an optional Telegram WEB proxy."
+title: "Meridian 4: a well-configured VPN server in one command, without Docker"
+description: "Deploy a hardened VLESS+Reality, XHTTP, Hysteria2, and Telegram WEB proxy server with a built-in web console, outbound-only Rust agent, SQLite control plane, and one-tap links on a 1 GB VPS."
 date: 2026-12-12
 author: "Meridian Team"
 category: release
@@ -15,6 +15,8 @@ readingTime: 9
 featured: true
 heroAlt: "Meridian 4 compass-keyhole emblem routing traffic streams across native exits"
 ---
+
+> **TL;DR:** [Meridian](/) is an open-source CLI that turns a fresh Debian or Ubuntu VPS into a hardened, censorship-resistant VPN (VLESS+Reality, XHTTP, Hysteria2, plus optional Telegram WEB proxy) with a built-in web console and one-tap personal connection pages for family and friends. **Meridian 4** drops Docker, PostgreSQL, Valkey, and external panels completely: the whole stack runs natively on a **1 GB RAM / 1 vCPU VPS** via one SQLite-backed control service (`ctld`), an outbound-only Rust node agent (`netagent`), Xray, and nginx.
 
 Most self-hosted proxy stacks start simple and quietly turn into a small datacenter. You rent a cheap VPS to help five people reach the open internet, and an hour later you are babysitting a Docker daemon, a PostgreSQL container, a Valkey cache, a separate subscription service, hand-written reverse-proxy rules, and an admin panel that wants 2 GB of RAM before a single client connects.
 

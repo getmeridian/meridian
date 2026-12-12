@@ -1,6 +1,6 @@
 ---
-title: "Meridian 4 正式发布：原生、轻量，为长期稳定运行而生"
-description: "Meridian 4 为何放弃 Docker、PostgreSQL 和第三方网页面板，转向原生控制服务、仅主动外连的 Rust agent、内置网页面板、一键连接页面以及可选的 Telegram WEB 代理。"
+title: "Meridian 4：一条命令部署配置完善的零 Docker VPN 服务器"
+description: "在 1 GB VPS 上一键部署安全加固的 VLESS+Reality、XHTTP、Hysteria2 与可选 Telegram WEB 代理，内置网页面板、仅主动外连的 Rust agent、SQLite 控制面与一键连接页。"
 date: 2026-12-12
 author: "Meridian Team"
 category: release
@@ -15,6 +15,8 @@ readingTime: 9
 featured: true
 heroAlt: "Meridian 4 指南针与锁孔徽标将加密流量路由至原生出口"
 ---
+
+> **TL;DR：** [Meridian](/zh/) 是一个开源 CLI，只需一条命令就能把全新的 Debian 或 Ubuntu VPS 部署为安全加固的抗审查 VPN（支持 VLESS+Reality、XHTTP、Hysteria2 与可选 Telegram WEB 代理），附带内置网页面板和面向亲友的一键连接页。**Meridian 4** 彻底移除了 Docker、PostgreSQL、Valkey 和外部面板依赖，整套栈通过基于 SQLite 的控制服务（`ctld`）、仅主动外连的 Rust agent（`netagent`）、Xray 与 nginx 原生运行在 **1 GB 内存 / 1 核 vCPU 的 VPS** 上。
 
 很多自托管代理方案起步时都很简单，却不知不觉演变成了一座微型数据中心。你本来只是想租一台便宜的 VPS 帮五位亲友连上开放互联网，结果一小时后就在照看 Docker 守护进程、PostgreSQL 容器、Valkey 缓存、独立的订阅服务、手写的反向代理规则，以及一个连第一个用户都还没接入就要吃掉 2 GB 内存的管理面板。
 

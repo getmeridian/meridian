@@ -41,10 +41,7 @@ const catName = ui.categories[post.data.category];
   )}
   <div class="blog-card__body">
     <div class="blog-card__meta">
-      <div class="blog-card__badges">
-        {featured && <span class="blog-card__lead-badge">{ui.featuredLabel}</span>}
-        <a href={categoryHref(locale, post.data.category)} class="pill blog-card__category">{catName}</a>
-      </div>
+      <a href={categoryHref(locale, post.data.category)} class="pill blog-card__category">{catName}</a>
       <span class="blog-card__time">{ui.readingTime(post.data.readingTime)}</span>
     </div>
     <Heading class="blog-card__title">
@@ -147,10 +144,17 @@ const catName = ui.categories[post.data.category];
     text-transform: none;
     font-size: 0.78rem;
   }
-  /* Category stays clickable above the stretched title link. */
+  /* Category stays clickable above the stretched title link; pine-emerald pairs with gold FEATURED badge. */
   .blog-card__category {
     position: relative;
     z-index: 1;
+    background: var(--pine2);
+    border-color: var(--pine-br);
+    color: var(--pine-text);
+  }
+  .blog-card__category:hover {
+    color: var(--t1);
+    border-color: var(--pine);
   }
   .blog-card__time {
     font-family: var(--label-font);
@@ -196,7 +200,7 @@ const catName = ui.categories[post.data.category];
     color: var(--t3);
   }
   .blog-card__updated {
-    color: var(--ac-text);
+    color: var(--pine-text);
     font-weight: 500;
   }
   .blog-card__cta {
@@ -225,8 +229,8 @@ const catName = ui.categories[post.data.category];
     display: grid;
     grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
     align-items: stretch;
-    border-color: color-mix(in srgb, var(--ac) 35%, var(--b1));
-    background: linear-gradient(135deg, var(--ac3), transparent 55%), var(--s1);
+    border-color: var(--b2);
+    background: linear-gradient(135deg, var(--ac3), transparent 58%), var(--s1);
   }
   .blog-card--featured .blog-card__media {
     aspect-ratio: auto;

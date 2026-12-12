@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Clean 1200x630 editorial Open Graph card for blog index & posts:
+     brand mark + large title ONLY + uncropped specimen-mounted risograph artwork. Zero badges, zero body text, zero URL clutter. -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Fraunces'; font-weight: 400 700; src: url('../public/fonts/fraunces-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Source Serif 4'; font-weight: 400 700; src: url('../public/fonts/source-serif-4-cyrillic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: 'Source Serif 4'; font-weight: 400 700; src: url('../public/fonts/source-serif-4-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Vazirmatn'; font-weight: 400 700; src: url('../public/fonts/vazirmatn-arabic.woff2') format('woff2'); }
+
+  :root {
+    --bg: #fdfaf6;
+    --mount: #eae4d7;
+    --b1: #dfd8c8;
+    --b2: #cfc6b3;
+    --t1: #1a1d2e;
+    --heading: 'Fraunces', Georgia, serif;
+    --tracking: -0.025em;
+  }
+  :lang(ru) { --heading: 'Source Serif 4', Georgia, serif; }
+  :lang(fa) { --heading: 'Vazirmatn', Tahoma, sans-serif; --tracking: normal; }
+  :lang(zh) { --heading: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', sans-serif; --tracking: normal; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .fig {
+    width: 1200px;
+    height: 630px;
+    padding: 50px 54px;
+    background:
+      radial-gradient(620px 420px at 90% 14%, rgba(200, 147, 58, 0.09), transparent 68%),
+      var(--bg);
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 42px;
+    align-items: center;
+    color: var(--t1);
+    -webkit-font-smoothing: antialiased;
+  }
+  .copy {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font: 600 24px/1 'Fraunces', Georgia, serif;
+    color: var(--t1);
+  }
+  .brand img {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    box-shadow: 0 2px 8px rgba(26, 29, 46, 0.14);
+  }
+  .title-wrap {
+    margin: auto 0;
+    padding-bottom: 18px;
+  }
+  h1 {
+    font: 600 54px/1.10 var(--heading);
+    letter-spacing: var(--tracking);
+    color: var(--t1);
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  h1.is-long { font-size: 46px; line-height: 1.13; }
+  :lang(ru) h1 { font-size: 48px; line-height: 1.14; }
+  :lang(ru) h1.is-long { font-size: 42px; line-height: 1.16; }
+  :lang(fa) h1 { font-size: 46px; line-height: 1.30; }
+  :lang(fa) h1.is-long { font-size: 40px; line-height: 1.32; }
+  :lang(zh) h1 { font-size: 50px; line-height: 1.24; }
+  :lang(zh) h1.is-long { font-size: 44px; line-height: 1.26; }
+
+  .plate {
+    display: flex;
+    align-items: center;
+  }
+  .mount {
+    width: 100%;
+    aspect-ratio: 16 / 10.2;
+    padding: 13px;
+    background: var(--mount);
+    border: 1px solid var(--b2);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(26, 29, 46, 0.09);
+    display: flex;
+  }
+  .mount img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 11px;
+    border: 1px solid var(--b1);
+  }
+</style></head><body>
+<div class="fig">
+  <div class="copy">
+    <div class="brand"><img src="../public/img/logo-512.png" alt="">Meridian</div>
+    <div class="title-wrap"><h1 id="title"></h1></div>
+  </div>
+  <div class="plate">
+    <div class="mount">
+      <img id="hero" src="" alt="">
+    </div>
+  </div>
+</div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const lang = p.get('lang') || 'en';
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+
+  const title = p.get('title') || 'Meridian Blog';
+  const titleEl = document.getElementById('title');
+  titleEl.textContent = title;
+  if (title.length > 52) titleEl.classList.add('is-long');
+
+  document.getElementById('hero').src = p.get('hero') || '../src/assets/blog/07-introducing-meridian-4-hero.webp';
+</script>
+</body></html>

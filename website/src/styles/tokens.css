@@ -39,6 +39,14 @@
   --ac2: light-dark(#C8933A1A, #D4A24E1F);
   --ac3: light-dark(#C8933A0D, #D4A24E0F);
 
+  /* Secondary editorial ink (muted archival spruce-slate harmonized with cream & obsidian) */
+  --pine: light-dark(#244A3D, #7FA896);
+  --pine-hover: light-dark(#1C3A30, #94BDA9);
+  --pine-text: light-dark(#244A3D, #8AB3A1);
+  --on-pine: #FDFAF6;
+  --pine2: light-dark(#244A3D0E, #8AB3A114);
+  --pine-br: light-dark(#244A3D28, #8AB3A12E);
+
   /* Status */
   --ok: light-dark(#23744F, #5CE88E);
   --ok2: light-dark(#23744F12, #5CE88E14);
