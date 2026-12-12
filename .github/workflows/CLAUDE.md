@@ -34,4 +34,5 @@
 - **Stable release type ignores beta tags** — `git describe` excludes `a`/`b`/`rc` tags, or 4.0.0 after 4.0.0b2 would be titled a patch.
 - **Expressions reach shell through `env:`** — never inline `${{ }}` in a `run:` script (code scanning flags it as injection); CI's token is read-only.
 - **PyPI rebuilds after approval** — build both musl agents from the release checkout; the locked Hatchling backend builds an sdist, then a wheel from that sdist. Verify release assets, both agent hashes and versions before the OIDC publishing step.
+- **Partial `--failed` reruns reuse `Website Build` without re-uploading `pages-site-<attempt>`** — `release.yml` verifies `Website Build` succeeded and picks the highest non-expired `pages-site-*` artifact from the run's `artifacts` API instead of deriving the name from `run_attempt`.
 - **System lab timeout 45min** — image builds and package installs on cold caches are slow; the timeout is generous on purpose.
