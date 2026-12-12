@@ -45,6 +45,7 @@ Meridian **没有遥测、分析或广告**，也不会上传诊断报告。连�
 | **系统包与安全更新 → APT 仓库** | 安装从操作系统配置的仓库下载包。基础准备会启用每日包列表刷新和无人值守安全更新，发行版 nginx 不足时从 `nginx.org` 安装。请求标识发行版、架构和软件包。 | 服务器管理员控制 APT 来源和计划；重新应用基础准备会恢复其更新设置。`--no-harden` 不关闭包更新。 |
 | **控制服务安装 → GitHub 和 PyPI** | 从 astral-sh/uv 下载固定版本 uv，使用 uv 下载托管 Python，再从 PyPI 或配置的索引获取确切版本的 `meridian-vpn` 及依赖。可编辑开发安装会先在管理电脑上构建 wheel，可能从包索引获取构建依赖，再通过 SSH 上传该 wheel。 | 已是目标版本或缓存齐全时无需下载。正常安装需要包来源。 |
 | **中继安装 → GitHub 上的 zhboner/realm 发布** | 安装或更改中继二进制时，下载固定版本 Realm 归档，只发送公开文件请求。 | 已安装匹配版本时无需下载。 |
+| **可选 Telegram WEB 代理 → GitHub 上的 telemt/telemt 发布** | 在出口启用 [Telegram WEB 代理](/zh/telegram-proxy/)时，下载固定版本的静态 musl `telemt` 归档（安装为 `/usr/local/bin/netweb`），并在运行前校验 SHA-256。 | 可选项；不指定 `--telegram-proxy-domain` 或 `node telegram-proxy` 即不安装。 |
 | **证书工具 → `raw.githubusercontent.com`** | acme.sh 不存在时，从 acmesh-official/acme.sh 下载固定版本脚本，验证后安装。 | 已有安装会被复用。 |
 | **证书签发与续期 → Let's Encrypt** | acme.sh 为服务器 IP 或域名发送 ACME 请求，包括证书标识、公钥、账户证明和你提供的联系邮箱。cron 执行续期。证书标识也进入公开的 Certificate Transparency 日志。 | 正常部署需要受信任证书。`MERIDIAN_ACME_SERVER` 可选择其他 ACME CA，不会禁用证书。 |
 
@@ -67,29 +68,20 @@ Meridian **没有遥测、分析或广告**，也不会上传诊断报告。连�
 | **可选 WARP → Cloudflare** | 安装从 `pkg.cloudflareclient.com` 获取签名密钥和软件包，warp-cli 注册服务器并建立 WARP 隧道。分配给 WARP 的流量从 Cloudflare 出口访问互联网，Cloudflare 能看到服务器注册信息和出站目标。 | WARP 是可选项；不启用即可避免其安装、注册和隧道。若守护进程已安装，还需在服务器上停止它，才能结束它自身的网络连接。 |
 | **可选路由网关 → DNS 服务与出口池测试 URL** | 设有国家或 IP 路由的网关会解析每个目标域名以进行匹配。它依次通过 DoH 向 Cloudflare `1.1.1.1`、Quad9 `9.9.9.10` 和 Google `8.8.8.8` 查询，并经由其出口发送，因此境内网络只能看到隧道流量。三者都无法解析的域名由主机解析器应答：不存在的域名，以及所有出口都不可用时的全部域名。直连流量使用主机解析器。出口池每 10 秒经出口测试一次，默认访问 `https://www.apple.com/library/test/success.html`；测试网站看到出口 IP 和 HTTP 请求。 | 网关与出口池可选。审查过的出口池配置可将 `probe_url` 指向自有测试端点。只要有出口可达，网关 DNS 就是加密的；但与出口 DNS 不同，DoH 无法应答的域名会回退到主机解析器。 |
 | **Realm 中继 → 下一跳或出口** | 将客户端的加密 TCP 流转发到审查过的配置所指定的目标。不运行 agent、VPN 内核或独立遥测客户端。 | 你选择中继链和出口。 |
+| **可选 Telegram WEB 代理（`netweb`）→ Telegram 数据中心** | 通过 HTTPS/WebSocket 将已认证的 Telegram 流量中继到 Telegram 服务器，不发起 STUN 或中间代理 NAT 探测。未认证请求返回 nginx 默认 404，且 `access_log off`。 | 可选项；用 `meridian node telegram-proxy` 按出口启用或移除。 |
 | **VPN 应用 → 订阅服务、DNS 与健康测试网站** | 你选择的应用刷新订阅，也可能发起自己的 DNS 和连接测试。Meridian 的 Xray JSON 配置设置 `1.1.1.1` / `8.8.8.8` 明文 DNS，并每分钟探测 Apple 测试页；活动中的 Mihomo 回退组每 5 分钟测试同页；sing-box 配置 Cloudflare 的 TLS 和 UDP DNS，并每 3 分钟测试同页。测试网站看到路径的出口 IP，不收到订阅凭据。 | 应用行为与浏览器页面分开。在应用或其配置中管理 DNS 与健康检查。 |
 
 ### 连接页、网页面板与网站
 
 - **连接页和支持页：**只访问自己控制服务的来源，获取页面与配置、账户状态、订阅、共享资源，以及可选的时钟和传输检查。服务收到用户的秘密 URL 与正常浏览器头。QR 生成和图片导出在本地完成，没有第三方请求。
 - **网页面板：**只访问自己的服务来源，用于本地资源、登录、会话刷新、API 读写和可见页面刷新。密码、验证器代码、会话 cookie 和编辑内容发送到你的服务，没有第三方请求。
-- **网站：**只访问自身来源，包括字体、搜索文件、Markdown 副本和演示资源。网页面板演示在浏览器内回答 API 请求，没有分析、外部字体、第三方嵌入或第三方请求。
-
-面板演示使用虚构的用户、访问配置和客户端路由。编辑、批量预览与操作回执只保留在当前标签页中，重新加载后会重置。保存用户时会先执行已到期的 UTC 流量重置，并按首次使用时间计算到期时间，后续预览使用保存后的状态。撤销批量操作只恢复实际发生变更的用户在预览中的字段与访问状态，其他用户之后的编辑会保留。演示不提供密码修改、验证器或通行密钥注册、服务器命令或断开现有连接；这些操作会显示明确提示，也不会联系控制服务。
-
-演示会保留已停用或超出流量限额的用户的连接占位提示和撤销回执。重复轮换密钥或重新签发链接时，已撤销密钥的回执会保留，恢复使用的密钥对应的回执会清除。每位用户都可以通过 CLI 或网页面板轮换密钥、重新签发链接或删除。
-
-令牌预览和签发遵循所有者的权限委派限制与服务的请求校验规则。管理权限以及其他必须通过 CLI 授予的权限，会在创建演示令牌之前被拒绝。
-
-用户预览和保存会拒绝到期时间达到 2099 年的首次使用期限或续期计划。若已有流量但首次使用日期未知，请选择固定的到期时间。
-
-演示中的每月流量重置始终位于每月第一天的 UTC 00:00，直接打开用户链接和连接页面时也一样。
+- **网站：**只访问自身来源，包括字体、搜索文件、Markdown 副本和演示资源。网页面板演示使用虚构数据在浏览器内本地运行，没有分析、外部字体、第三方嵌入或第三方请求。
 
 应用、文档和支持的外部链接只在你主动点击时打开，不会让页面在后台访问这些网站。
 
 ## 下载验证
 
-Xray、Realm、RealiTLScanner、acme.sh 和服务器 uv 安装使用固定版本，并在**执行前校验 SHA-256**。CLI 安装器也会验证固定版本的 uv 安装脚本，该脚本内含归档校验和。Meridian 发布文件提供 `SHA256SUMS`，供运行前验证安装器。摘要不匹配会停止安装。
+Xray、Realm、`telemt`（`netweb`）、RealiTLScanner、acme.sh 和服务器 uv 安装使用固定版本，并在**执行前校验 SHA-256**。CLI 安装器也会验证固定版本的 uv 安装脚本，该脚本内含归档校验和。Meridian 发布文件提供 `SHA256SUMS`，供运行前验证安装器。摘要不匹配会停止安装。
 
 控制服务镜像和 agent 在发布或解压归档前检查**确切大小与 SHA-256**。agent 在应用固定值前验证控制服务对目标状态的签名。内含静态 musl agent 会对照 wheel 的摘要文件验证，并在 SSH 传输后再次校验。集群升级只有在 GitHub 为所有必需文件公布 SHA-256 时才接受新版 Realm。
 
@@ -107,6 +99,8 @@ Xray、Realm、RealiTLScanner、acme.sh 和服务器 uv 安装使用固定版本
 - **防火墙：**UFW 只开放 SSH 端口和角色必需端口：TCP/443 用于 VPN 流量，TCP/80 用于证书签发，启用 Hysteria2 时开放 UDP/443，以及中继监听端口。
 - **出口 DNS：**用户目标通过 Cloudflare、Quad9 和 Google 的 IP 并行发送 DoH 查询。这些服务商能看到域名，主机商不会在明文 DNS 中收到它们。全部失败时不回退到明文解析。安装检查、伪装域名、网关和应用 DNS 按上文描述的独立方式工作。
 - **版本和完整性：**经过验证的二进制下载、签名目标状态及内含静态 musl agent 按上述方式保护安装。控制服务运行确切版本的 Meridian 包。
+- **Telegram WEB 代理（`netweb`）：**可选的 [Telegram WEB 代理](/zh/telegram-proxy/)以中性 systemd 服务（`netweb.service`，`NoNewPrivileges=yes`、`ProtectSystem=strict`、`0600` 配置由 `netagent` 同步）运行经 SHA-256 校验的静态 `telemt` 二进制。每位用户的密钥由其 UUID 经 HMAC 派生，随凭证轮换自动更新。专用 vhost 在 `/` 和所有未认证探测上返回 nginx 默认 404，并在 TLS 监听器和回环诱饵上关闭 `access_log`。
+- **审查威胁模型：**关于主动探测、SNI/ASN 核验和限速的原理以及 Meridian 各层的应对方式，参见[封锁机制原理](/zh/how-blocking-works/)。
 - **TLS：**[acme.sh](https://github.com/acmesh-official/acme.sh) 通过 Let's Encrypt 签发和续期证书，由 nginx 提供。
 
 ## 范围
@@ -114,6 +108,7 @@ Xray、Realm、RealiTLScanner、acme.sh 和服务器 uv 安装使用固定版本
 Meridian 配置 VPN 服务器，本身不实现密码协议。底层安全依赖：
 
 - [Xray-core](https://github.com/XTLS/Xray-core)：VLESS+Reality、XHTTP、WSS 和 Hysteria2。
+- [telemt](https://github.com/telemt/telemt)：可选 Telegram WEB 代理（`netweb`）。
 - [age](https://age-encryption.org/)（通过 pyrage）：快照加密。
 - [nginx](https://nginx.org/)：SNI 路由与 TLS 终止。
 - [acme.sh](https://github.com/acmesh-official/acme.sh)：Let's Encrypt 证书签发与续期。

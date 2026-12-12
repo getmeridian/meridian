@@ -54,6 +54,9 @@ Hardening turns password login off after deploy, so keep the key: later commands
 | `--harden / --no-harden` | on | SSH key-only login, fail2ban, and UFW firewall. Use `--no-harden` on a server shared with other services |
 | `--warp / --no-warp` | off | Send outgoing traffic through Cloudflare WARP |
 | `--geo-block / --no-geo-block` | on | Block Russian domains and IPs on the server |
+| `--telegram-proxy-domain DOMAIN` | (none) | Dedicated DNS-only domain for an optional [Telegram WEB proxy](/en/telegram-proxy/), or `auto` for a quick-test `sslip.io` address without a domain |
+| `--telegram-proxy-carrier MODE` | https | Transport carrier for the Telegram WEB proxy: `https`, `https-lanes`, `websocket`, or `websocket-lanes` |
+| `--no-telegram-proxy` | off | Disable and remove an existing Telegram WEB proxy on this exit |
 | `--country CC` | looked up | Country shown in connection names, such as `DE`. Meridian looks it up from the address registry; set it if that is wrong |
 | `--yes` | | Skip confirmation prompts |
 
@@ -61,7 +64,7 @@ Flags for scripts and UIs (`--json`, `--events`, `--request`, `--dry-run`) are d
 
 ## Choosing a camouflage target
 
-The camouflage target (SNI) is the website your server impersonates. Usually it is **not** a domain you own — it is a real site with TLS 1.3, and anyone who probes your server sees that site's real certificate. To use a domain you own instead, see [Your own domain](#your-own-domain-self-steal).
+The camouflage target (SNI) is the website your server impersonates under Reality — normally a real TLS 1.3 site you **don't** own, so probes see that site's genuine certificate. For why SNI and ASN matching matter against DPI, see [How blocking works](/en/how-blocking-works/). To imitate a domain you own instead, see [Your own domain](#your-own-domain-self-steal).
 
 The best target lives next to your server. A censor sees the SNI together with your server's IP; when the site's DNS really points into the same network, the pair looks like ordinary traffic, while a famous foreign site on a VPS address stands out.
 
@@ -105,8 +108,20 @@ With `--domain` and no `--sni`, the domain does both jobs: Reality imitates it, 
 
 ### Camouflage target vs. domain
 
-- **Camouflage target** (`--sni`) — a popular website you **don't** own, which Reality impersonates; or, with `--self-steal`, a name you do own that points at this server.
-- **Domain** (`--domain`) — a domain you **do** own, pointed at your server. XHTTP and Hysteria2 move to it, and it adds a WSS path through Cloudflare's CDN. See [Domain mode](/en/domain-mode/).
+- **Camouflage target** (`--sni`) — a site Reality impersonates (borrowed by default, or your own DNS-only name with `--self-steal`).
+- **Domain** (`--domain`) — your own domain pointed at the server for CDN-capable XHTTP and WSS paths. See [Domain mode](/en/domain-mode/) for DNS and Cloudflare setup.
+
+## Telegram WEB proxy
+
+Add a built-in Telegram proxy (`telemt` WEB mode) so people can connect Telegram without turning on a VPN app:
+
+```bash
+meridian deploy 198.51.100.10 --telegram-proxy-domain tg.example.com
+# Quick test without a domain (uses an automatic sslip.io hostname):
+meridian deploy 198.51.100.10 --telegram-proxy-domain auto
+```
+
+Meridian mounts the proxy behind a random secret `base_path`, keeps `/` as nginx's stock 404, and publishes live per-person `tg://webproxy` links on each connection page. Use `--telegram-proxy-carrier` to switch carriers, `--no-telegram-proxy` to remove it during redeploy, or `meridian node telegram-proxy` to manage it later. See the [Telegram WEB proxy guide](/en/telegram-proxy/) for trade-offs of `auto` vs. your own subdomain.
 
 ## Hysteria2
 
@@ -224,23 +239,15 @@ The preset is a single route named `ai` covering `geosite:category-ai-!cn`, `ant
 
 ## Geo-blocking
 
-By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN. This keeps your VPS IP out of Russian services' logs, which lowers the chance of it being found and blocked.
-
-Turn it off if your users need those sites through Meridian:
-
-```
-meridian deploy 198.51.100.10 --no-geo-block
-```
-
-For a way to open Russian sites directly while keeping the block, see [Split routing](/en/split-routing/).
+By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN so your VPS IP stays out of domestic service logs (see [How blocking works](/en/how-blocking-works/)). Turn it off with `--no-geo-block`, or keep the block and let devices reach local sites directly via [Split routing](/en/split-routing/).
 
 ## Client addresses
 
-The control service never stores client IP addresses or connection logs. Every TCP connection reaches Xray through nginx on the server. By default the service keeps lifetime traffic totals and last seen; [Privacy](/en/privacy/) lets you opt in to daily history or device limits with a plain disclosure of what they reveal.
+The control service never stores client IP addresses or connection logs. By default it keeps only lifetime traffic totals and last seen; see [Privacy](/en/privacy/) for opt-in daily history and device limits.
 
 ## Adding a relay
 
-After the exit is running, add a relay on a domestic server so users keep a way in if the exit IP gets blocked. See the [Relay guide](/en/relay/).
+Add a domestic relay so users keep a way in if the exit IP is blocked (see the [Relay guide](/en/relay/)):
 
 ```
 meridian relay add 203.0.113.10 --exit 198.51.100.10
@@ -248,43 +255,22 @@ meridian relay add 203.0.113.10 --exit 198.51.100.10
 
 ## Web panel
 
-The control service comes with a built-in web panel (owner console) for one owner: you. It sits on a random secret path, separate from the connection-page path, so links you share never reveal it. `meridian panel` prints its address, and until the panel has an owner, a one-time setup link:
-
-```
-  Meridian web panel
-  URL         https://198.51.100.10/<secret-path>/
-  Setup link  https://198.51.100.10/<secret-path>/#setup=…
-              Works once, for 15 minutes. Open it to choose the owner's password.
-```
-
-After choosing a password you can turn on a sign-in code from an authenticator app. In the web panel you add people, share their links and QR codes, set expiry dates, traffic limits, and device caps, keep private notes and tags, post a notice for everyone, choose privacy levels, and issue scoped API tokens; server health, traffic, monthly allowances, revisions, and topology settings are shown read-only, with the `meridian` command that changes them. See [Web panel](/en/client-management/#web-panel).
-
-Treat the panel address like a password. If you lose the password or the authenticator, `meridian panel --setup-link` prints a reset link: it sets a new password, turns the sign-in code off, and signs out every device.
+The control service ships a single-owner web panel on a random secret path separate from shared connection pages. Run `meridian panel` to print its URL and initial 15-minute setup link (or `meridian panel --setup-link` to reset a lost password/authenticator). See [Web panel](/en/client-management/#web-panel) for everything you can manage from the browser.
 
 ## Backups
 
-At the end of your first deploy, Meridian prints a recovery key, once:
-
-```
-  Recovery key (shown once; Meridian keeps no copy)
-
-    AGE-SECRET-KEY-1…
-
-  Write it down or print it, and keep it offline, away from this computer.
-```
-
-Store it somewhere offline, away from the machines that manage the fleet. CLI changes save an encrypted snapshot on the computer that ran the command. Changes made in the panel can be newer than that copy. If the control server is ever lost, [`meridian restore`](/en/recovery/#control-server-lost) rebuilds it on a new server from the newest snapshot.
+Your first deploy prints a one-time `AGE-SECRET-KEY-1…` recovery key — write it down and keep it offline away from managing computers. CLI changes save an encrypted snapshot on the machine that ran them; run `meridian backup pull` to capture newer web-panel edits. If the control server is lost, [`meridian restore`](/en/recovery/#control-server-lost) rebuilds it on a new server (see [Recovery](/en/recovery/)).
 
 ## Upgrades
 
-`meridian update`, `meridian fleet upgrade`: The control service and node agents upgrade to the installed Meridian version and keep their identities. Use the Realm version tested with this release, or the newer version already selected for this fleet. Only `--latest` looks up a newer same-major release on GitHub; Meridian records the version and verifies each archive against its published SHA-256.
+`meridian update` updates the local CLI. `meridian fleet upgrade` upgrades the control service and node agents to match the installed Meridian version while keeping node identities; Realm and `telemt` stay on their tested/selected versions unless you pass `--latest` (every downloaded archive is SHA-256 verified).
 
 ## Moving from Remnawave
 
-A fleet deployed by an earlier Meridian 4 release runs the Remnawave panel. `meridian migrate` moves it to the control service in place, on the same servers:
+Fleets deployed with earlier Meridian 4 betas run Remnawave and move to the control service in place without changing any user links:
 
 ```
 meridian migrate
 ```
 
-It backs up the panel's database (to your machine and to the control server), carries every client over with their keys, status, limits, expiry, and traffic, replaces each node's container with the agent, and checks that every subscription link is unchanged before it removes Remnawave. Clients keep their links and notice nothing. Panel-only data such as HWID device lists, per-day usage history, and plugin settings is not carried over, and client IP forwarding (which served the panel's per-user IP limits) is turned off; the review lists it. The move is resumable: if it stops, run `meridian migrate` again. See [`meridian migrate`](/en/cli-reference/#meridian-migrate).
+It backs up the panel database, migrates every client's keys, limits, expiry, and traffic, replaces node containers with `netagent`, verifies every subscription URL matches, and then removes Remnawave. Panel-only data (HWID lists, daily history, plugins) is omitted and disclosed in the review; interrupted runs resume safely. See [`meridian migrate`](/en/cli-reference/#meridian-migrate).

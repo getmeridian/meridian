@@ -130,6 +130,8 @@ Your first fleet is the `default` context and stays in `~/.config/meridian/`; ev
 
 - [Deploy guide](/en/deploy/) — every deploy option, camouflage targets, redeploys
 - [Domain mode](/en/domain-mode/) — add a Cloudflare CDN fallback with your own domain
+- [Telegram WEB Proxy](/en/telegram-proxy/) — connect official Telegram apps without a VPN app
 - [Relay nodes](/en/relay/) — give users a domestic entry point
+- [How blocking works](/en/how-blocking-works/) — how DPI and active probing work, and how Meridian counters them
 - [IP blocked?](/en/recovery/) — what to do when the server gets blocked
 - [Troubleshooting](/en/troubleshooting/) — common issues and fixes

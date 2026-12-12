@@ -9,29 +9,32 @@ description: 系统架构、流量流向和服务拓扑。
 - **XHTTP**（Xray-core）— 你域名上的 TLS 路径；没有域名时，则使用服务器 IP 和 Let's Encrypt IP 证书。
 - **WSS**（Xray-core）— 域名模式下添加的、你自己域名上的 TLS 路径。通过 Cloudflare 代理域名后，它和 XHTTP 都经过 CDN，即使 IP 被封锁也仍然可用。
 - **Hysteria2**（Xray-core）— 用于丢包网络的 UDP/443 最后手段，用 salamander 混淆包装，看起来不像 QUIC。默认开启（`--no-hysteria2` 可关闭）。
+- **Telegram WEB 代理（`netweb`）** — 可选的 [`telemt`](https://github.com/telemt/telemt) 3.5.17 WEB 模式，挂载在独立域名和随机秘密 `base_path` 上（见 [Telegram WEB 代理](/zh/telegram-proxy/)）。未认证请求和 `/` 命中回环的 nginx 默认 404 诱饵；`netagent` 从 `ctld` 实时同步由用户 UUID 经 HMAC 派生的密钥。
 - **控制服务与网页面板** — Meridian 自己的服务（`meridian serve`，以 `ctld` 运行），运行在控制服务器上。它把用户、流量、修订、隐私设置和备份保存在一个 SQLite 文件中，提供所有格式的订阅和连接页面，并承载内置网页面板（管理控制台）。它以 systemd 单元运行，不需要 Docker，也不需要数据库服务器。
-- **节点 agent** — 每个出口和路由网关上的一个小型静态 Rust 程序。它主动通过 443 端口的 HTTPS 连接控制服务，校验收到的签名文档，并以独立服务运行 Xray。节点不开放任何管理端口。
-- **nginx** — 拥有公开 TCP/443。其 stream 模块按 SNI 路由连接而不终止 TLS；其 http 模块为控制服务、连接页面、订阅和域名路径终止 TLS。证书来自通过 [acme.sh](https://github.com/acmesh-official/acme.sh) 的 Let's Encrypt。
+- **节点 agent** — 每个出口和路由网关上的一个小型静态 Rust 程序。它主动通过 443 端口的 HTTPS 连接控制服务，校验收到的签名文档，并以独立服务运行 Xray（及可选的 `netweb`）。节点不开放任何管理端口。
+- **nginx** — 拥有公开 TCP/443。其 stream 模块按 SNI 路由连接而不终止 TLS；其 http 模块为控制服务、连接页面、订阅、域名路径及可选的 Telegram WEB 代理虚拟主机终止 TLS。证书来自通过 [acme.sh](https://github.com/acmesh-official/acme.sh) 的 Let's Encrypt。
 - **Realm** — 中继服务器上的 TCP 转发器。
 - **uTLS** — 客户端连接复制浏览器的 TLS Client Hello（以 Chrome 为主，另有 Firefox 副本作为备用条目），所以看起来像普通浏览器流量。
 
-首次应用经审阅的配置时，控制服务会保存订阅名称、刷新间隔、公开联系方式和服务器账单信息。此后可在面板或命令行直接修改这些值，即使出口离线也可保存。每次保存都会检查预览时的版本；再次应用拓扑不会覆盖这些更改。网络配置和访问规则仍由部署端管理。 升级时会保留控制服务已保存的值。如果所有者在首次应用配置前编辑某个字段，该修改会保留，其他字段仍会获得初始值。
-
-通过 `GET /api/settings/presentation`（需 `fleet.read`）读取当前版本。用 `PATCH /api/settings/presentation`（需 `settings.presentation`）只提交已修改的字段及 `expected_version`。版本过期时返回 HTTP 409。事件只记录字段名称，不记录内容。
+首次应用经审阅的配置时，控制服务会从集群配置初始化订阅名称、刷新间隔、公开联系方式和服务器账单信息；此后可在面板或命令行直接修改（即使出口离线），后续拓扑应用会保留这些编辑。
 
 ## 服务拓扑
 
 ### 单服务器（`meridian deploy IP`）
 
 ```mermaid
+%% caption: 单服务器在 TCP 443 与 TCP 80 端口上的流量路由。
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
-    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(run by the agent)"]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
+    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(netcore via netagent)"]
     Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http<br>:8443"]
-    NginxHTTP -->|/page-path/| Page[Connection pages]
-    NginxHTTP -->|/page-path/sub/| Sub[Subscriptions]
-    NginxHTTP -->|/secret-path/| Service["Control service<br>console, API, agents"]
+    NginxHTTP -->|/page-path/| Page["Connection pages"]
+    NginxHTTP -->|/page-path/sub/| Sub["Subscriptions"]
+    NginxHTTP -->|/secret-path/| Service["Control service (ctld)<br>console, API, agents"]
     Internet -->|TCP 80| NginxACME["nginx<br>ACME challenges"]
+    class Nginx,Service accent
+    class XrayReal ok
+    class NginxACME muted
 ```
 
 图中的公开方框表示由 `ctld` 处理的 URL 路由：页面路径根目录重定向旧 UUID 链接，`/sub/` 提供浏览器页面、应用配置和共享资源。
@@ -45,27 +48,37 @@ nginx stream **不**终止 TLS。它从 Client Hello 中读取 SNI 并转发原�
 ### 域名模式
 
 ```mermaid
+%% caption: 域名模式下的 Cloudflare CDN、UDP Hysteria2 及可选 Telegram WEB 代理（netweb）。
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
     CDN["Cloudflare CDN"] -->|TCP 443| Nginx
     Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality"]
-    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain certificate)"]
-    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>control service, pages, subscriptions"]
+    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain cert)"]
+    Nginx -->|"SNI = tg proxy domain"| NginxTG["nginx http<br>(tg proxy cert)"]
+    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>ctld, pages, subs"]
     NginxHTTP -->|"/xhttp-path (no domain)"| XrayXHTTP
     NginxDomain -->|/xhttp-path| XrayXHTTP["Xray XHTTP"]
     NginxDomain -->|/ws-path| XrayWSS["Xray WSS"]
+    NginxTG -->|"/base-path/"| NetWeb["netweb<br>(telemt WEB)"]
+    NginxTG -->|"/"| Decoy["Stock 404 decoy<br>(loopback)"]
     Internet -.->|"UDP 443 (salamander)"| XrayHy2["Xray Hysteria2"]
+    class Nginx,NginxDomain,NginxTG accent
+    class XrayReal,XrayXHTTP,XrayWSS,XrayHy2,NetWeb ok
+    class Decoy muted
 ```
 
-域名只承载 VPN 路径；控制服务、网页面板和页面留在 IP 证书上。
+VPN 域名只承载 XHTTP/WSS 路径，可选的 Telegram WEB 代理使用独立的仅 DNS 域名（`/` 返回 nginx 默认 404 诱饵）；控制服务、网页面板和页面留在 IP 证书上。
 
 ### 中继
 
 ```mermaid
+%% caption: 经由境内 Realm 中继服务器的端到端加密 TCP 转发。
 flowchart LR
-    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm)"]
-    Relay -->|TCP| Exit["Exit server<br>(abroad)"]
+    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm / netfwd)"]
+    Relay -->|raw TCP| Exit["Exit server<br>(abroad)"]
     Exit --> Internet((Internet))
+    class Relay accent
+    class Exit ok
 ```
 
 中继从国内 IP 转发原始 TCP 到出口的 Reality 监听器。端到端加密在客户端和出口之间；中继永远看不到明文。中继仅承载 Reality。`meridian setup` 还可以构建多跳中继链和路由网关，按规则选择出口（或健康检查的出口池），或让匹配的流量直接从网关发出。
@@ -73,12 +86,16 @@ flowchart LR
 ### 控制服务与 agent
 
 ```mermaid
+%% caption: 控制平面：每个 agent 均通过 443 端口的 HTTPS 主动连接 ctld。
 flowchart LR
-    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service<br>(control server)"]
+    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service (ctld)<br>(control server)"]
     Owner(["Owner's browser"]) -->|"HTTPS, password"| Service
-    Agent1["Agent<br>(exit)"] -->|"HTTPS long poll"| Service
-    Agent2["Agent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
+    Agent1["netagent<br>(exit: netcore + netweb)"] -->|"HTTPS long poll"| Service
+    Agent2["netagent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
     Apps(["Client apps"]) -->|"subscription"| Service
+    class Service accent
+    class Agent1,Agent2 ok
+    class CLI,Owner,Apps muted
 ```
 
 所有连接都指向控制服务；没有任何东西会连接到节点。每个 agent 主动通过 443 端口的 HTTPS 连出，等待新文档，并报告它应用了什么以及统计到的流量。控制服务用你的集群自己的密钥为每份节点文档签名，agent 会拒绝签名无法验证的文档，因此伪造或重放的文档不会产生任何改变。新节点使用 Meridian 通过 SSH 交给它的一次性注册令牌加入，之后持有由集群自己的证书颁发机构签发的证书。
@@ -93,6 +110,8 @@ flowchart LR
 4. 没有密钥的**探针**被传递到真实网站并看到其有效证书。
 5. 拥有有效认证的客户端获得 VLESS 隧道。
 6. **uTLS** 使 Client Hello 与 Chrome 的相匹配，击败 TLS 指纹识别。
+
+关于 DPI、主动探测和 SNI/ASN 核验如何作用于这些层级，参见[封锁机制原理](/zh/how-blocking-works/)。
 
 ## 状态模型
 
@@ -121,10 +140,13 @@ Meridian 将拓扑编译为防火墙规则、nginx 路由、证书、Realm 服�
 | 8444 | nginx http，PROXY 协议监听端口 | 内部 |
 | 3000 | 控制服务（网页面板、API、agent、订阅） | localhost |
 | 10000+ | Xray Reality（每个出口） | host network，由防火墙拦截外部访问 |
+| 18000+ | nginx http TLS 虚拟主机（域名、self-steal、Telegram WEB 代理） | localhost |
+| 19000+ | `netweb`（`telemt` 3.5.17 WEB 模式，出口可选） | localhost |
+| 19500+ | `netweb` 的 nginx 默认 404 诱饵上游（可选） | localhost |
 | 20000+ | Xray WSS（域名模式，每个出口） | host network，由防火墙拦截外部访问 |
 | 30000+ | Xray XHTTP（每个出口） | host network，由防火墙拦截外部访问 |
 
-后端 Xray 端口仅通过 nginx 访问；UFW 防火墙会拦截来自互联网的直接连接。agent 只主动连出，因此没有节点开放管理端口。中继服务器仅开放 SSH 和其监听端口。
+后端 Xray 和 `netweb` 端口仅通过 nginx 访问；UFW 防火墙会拦截来自互联网的直接连接。agent 只主动连出，因此没有节点开放管理端口。中继服务器仅开放 SSH 和其监听端口。
 
 ## 服务
 
@@ -136,6 +158,7 @@ Meridian 将拓扑编译为防火墙规则、nginx 路由、证书、Realm 服�
 **在每个出口和路由网关上**（控制服务器同时是出口时也包括它）：
 - `netagent` — 节点 agent
 - `netcore` — 由 agent 启动和配置的 Xray
+- `netweb` — 可选 Telegram WEB 代理（`telemt` 3.5.17 WEB 模式，仅出口），由 agent 配置并重启
 
 **在每个中继上：**
 - `netfwd-*` — 每个中继跳一个 Realm 服务
@@ -158,8 +181,10 @@ agent 是适用于 x86-64 和 ARM64 服务器的静态程序。新版本带来�
 
 ### 在每个出口和路由网关上
 - `/usr/local/bin/netagent` — agent
-- `/etc/netagent/` — 它的注册信息和它写入的 Xray 配置
+- `/usr/local/bin/netweb` — 可选的 `telemt` 3.5.17 静态程序（启用 Telegram WEB 代理时）
+- `/etc/netagent/` — 它的注册信息、Xray 配置及可选的 `netweb.toml`（`0600`）
 - `/var/lib/netagent/` — 它的密钥、证书和状态
+- `/var/lib/netweb/` — 可选的 `netweb` 状态目录
 - `/usr/local/lib/netagent/` — Xray
 
 ### 在每个中继上

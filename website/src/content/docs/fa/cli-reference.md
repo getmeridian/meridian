@@ -29,7 +29,7 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | فعال | ورود تنهای کلید SSH، fail2ban و firewall UFW. `--no-harden` برای سروری که سرویس‌های دیگری روی آن دارند است |
 | `--warp / --no-warp` | خاموش | ترافیک خروجی را از طریق Cloudflare WARP ارسال کنید |
 | `--geo-block / --no-geo-block` | فعال | دامنه‌های روسی و IP‌های روسی را در exit block کنید (`geosite:category-ru` + `geoip:ru`). اشتراک‌های Xray JSON و Mihomo قبلاً آن‌ها را مستقیم از دستگاه ارسال می‌کنند |
-| `--telegram-proxy-domain DOMAIN` | (هیچ) | دامنهٔ اختصاصی با رکورد فقط DNS به این سرور برای WEB-پروکسی اختیاری تلگرام (`telemt` WEB mode) با `base_path` تصادفی و صفحهٔ 404 پیش‌فرض در `/` |
+| `--telegram-proxy-domain DOMAIN` | (هیچ) | دامنهٔ اختصاصی فقط-DNS برای [پروکسی WEB تلگرام](/fa/telegram-proxy/) اختیاری (`telemt` WEB mode) با `base_path` تصادفی و 404 پیش‌فرض در `/`، یا `auto` برای نشانی آزمایشی سریع `sslip.io` بدون دامنه |
 | `--telegram-proxy-carrier MODE` | https | حامل انتقال WEB-پروکسی تلگرام: `https`، `https-lanes`، `websocket` یا `websocket-lanes` |
 | `--no-telegram-proxy` | خاموش | غیرفعال و حذف کردن WEB-پروکسی تلگرام موجود روی این خروجی |
 | `--country CC` | رجیستری آدرس | کشور دو‌حرفی که در نام اتصال‌ها و در فهرست سرورهای پنل وب نمایش داده می‌شود. بدون آن، در اولین استقرار از رجیستری اینترنتی منطقه‌ای (RIR) آدرس سرور پرسیده می‌شود (از طریق RDAP bootstrap مربوط به IANA، بدون سرویس geo-IP)؛ در بازاستقرار، کشور ذخیره‌شده حفظ می‌شود |
@@ -245,15 +245,10 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 
 
 ```bash
-meridian client routing person
-meridian client routing person work --dry-run --json
-meridian client routing person work --yes --json
-meridian client routing person --inherit --yes
+meridian client routing NAME [POLICY] [--inherit] [--dry-run] [--yes] [--json]
 ```
 
-`meridian client routing person` سیاست مؤثر را نشان می‌دهد. با `meridian client routing person work --dry-run --json` بازبینی و با `meridian client routing person work --yes --json` تنظیم فردی را ذخیره کنید. `meridian client routing person --inherit --yes` آن را پاک می‌کند. کارت فرد در پنل از همان بازبینی سرویس استفاده می‌کند و پیش‌نویس را فقط در حافظه نگه می‌دارد. تنظیم فردی بر پروفایل دسترسی و پروفایل بر پیش‌فرض سرورها اولویت دارد. اعمال پیکربندی و صدور دوبارهٔ اعتبارنامه آن را نگه می‌دارند؛ snapshot رمزنگاری‌شده آن را دارد و حذف فرد آن را پاک می‌کند. انتخاب در تازه‌سازی اشتراک به برنامه می‌رسد و حساب یا دسترسی گره را ویرایش نمی‌کند.
-
-خواندن به `people.read` و `people.private` نیاز دارد؛ انتساب به `people.delivery` هم نیاز دارد. `delivery.read` فهرست بازبینی‌شده را می‌خواند. توکن‌های صادرشده دسترسی ثابت قبلی خود را نگه می‌دارند؛ برای انتساب یک توکن با دسترسی تازه صادر کنید. تنظیم فردی بدون دسترسی خصوصی پنهان است و در اشتراک، رویداد یا پیکربندی بازبینی‌شده نیست. پیش‌نمایش چیزی ذخیره نمی‌کند. تأیید به `review_hash` نیاز دارد؛ تغییر تنظیم فردی، عضویت یا فهرست نیازمند بازبینی دوباره است.
+**`client routing`** — سیاست مسیریابی کلاینت یک فرد را می‌خواند یا تغییر می‌دهد (`--inherit` تنظیم خصوصی را پاک می‌کند)؛ با `--dry-run` بازبینی و با `--yes` ذخیره کنید. اولویت‌ها، پشتیبانی قالب‌ها و مجوزها در [مسیریابی تفکیکی](/fa/split-routing/) آمده‌اند.
 
 
 
@@ -348,7 +343,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
-meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] [--yes]
 ```
 
 | پرچم | پیش‌فرض | توضیح |
@@ -359,8 +354,11 @@ meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 | `--sni HOST` | (خودکار) | هدف استتار Reality برای این گره (بدون آن، ابتدا سایتی در زیرشبکهٔ خود گره ترجیح داده می‌شود، وگرنه `www.google.com`) |
 | `--domain DOMAIN` | (هیچ) | دامنه گره: XHTTP به آن منتقل می‌شود و WSS اضافه می‌شود، هر دو از طریق CDN Cloudflare؛ Hysteria2 از گواهینامه آن استفاده می‌کند |
 | `--self-steal` | خاموش | `node add`: استتار با دامنه خودتان (`--sni`، وگرنه `--domain`) که به گره اشاره می‌کند. `node sni`: `NEW_SNI` دامنه خود شماست |
-| `--telegram-proxy-domain DOMAIN` | (هیچ) | `node add`: دامنهٔ اختصاصی با رکورد فقط DNS به این خروجی برای WEB-پروکسی اختیاری تلگرام (`telemt` WEB mode) |
+| `--telegram-proxy-domain DOMAIN` | (هیچ) | `node add`: دامنهٔ اختصاصی فقط-DNS برای [پروکسی WEB تلگرام](/fa/telegram-proxy/) اختیاری (`telemt` WEB mode)، یا `auto` برای نشانی آزمایشی سریع `sslip.io` بدون دامنه |
 | `--telegram-proxy-carrier MODE` | https | `node add`: حامل انتقال WEB-پروکسی تلگرام (`https`، `https-lanes`، `websocket`، `websocket-lanes`) |
+| `--auto` | خاموش | `node telegram-proxy`: استفاده از نشانی خودکار آزمایشی سریع `sslip.io` بدون دامنه (سقف مشترک Let's Encrypt؛ وابسته به IP این سرور) |
+| `--carrier MODE` | https | `node telegram-proxy`: حامل انتقال (`https`، `https-lanes`، `websocket`، `websocket-lanes`) |
+| `--remove` | خاموش | `node telegram-proxy`: غیرفعال‌سازی و حذف پروکسی WEB تلگرام روی این خروجی |
 | `--country CC` | رجیستری آدرس | کشور نمایش‌داده‌شده در نام اتصال‌ها؛ وقتی رجیستری اشتباه است (anycast یا بازه‌های اجاره‌ای) آن را مشخص کنید |
 | `--harden / --no-harden` | فعال | مقاوم‌سازی سیستم‌عامل، SSH و firewall. سرورهای ناوگان همیشه آن را نگه می‌دارند؛ `--no-harden` رد می‌شود |
 | `--yes` | | پرسش تأیید را رد کنید |
@@ -381,6 +379,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 **`node replace`** — یک exit را به سرور دیگری منتقل می‌کند. `EXIT` شناسهٔ exit یا نام ذخیره‌شده یا IP سرور آن است؛ سرور جدید از همان نحو هدف `node add` استفاده می‌کند (نام ذخیره‌شده یا `local` هم کار می‌کند) و مانند `server add` ذخیره می‌شود. exit شناسه، کلیدهای Reality، مسیرهای پروتکل، SNI، تنظیمات WARP و geo، و هر relay را که به آن اشاره می‌کند حفظ می‌کند، بنابراین کاربران relay بدون قطعی کار می‌کنند و کاربران مستقیم نشانی جدید را در تازه‌سازی بعدی اشتراک می‌گیرند. بازبینی، آنچه روی سرور جدید مستقر خواهد شد و همهٔ منابعی را که روی سرور قدیم پاک‌سازی می‌شوند (agent و Xray، فایل‌های nginx، قوانین firewall و گواهینامه‌ها) فهرست می‌کند؛ سرور ذخیره‌شده باقی می‌ماند. برای سرور کنترل (جابه‌جایی آن هر URL اشتراک را تغییر می‌دهد؛ اگر از دست رفته، از `meridian restore` استفاده کنید) و برای سرور جدیدی که از قبل نقش دارد رد می‌شود.
 
 **`node sni`** — برای مسیر Reality یک exit، SNI استتار جدیدی تنظیم می‌کند. `EXIT` ID exit یا نام ذخیره‌شده یا IP سرور آن است. نام‌های `apple.com` و `icloud.com` و `www.microsoft.com` را رد می‌کند، از طریق SSH بررسی می‌کند که exit با TLS 1.3 و HTTP/2 به سایت جدید می‌رسد، بررسی را نشان می‌دهد (relayهایی که از SNI exit پیروی می‌کنند، relayهایی که SNI خود را نگه می‌دارند، دروازه‌های مسیریابی ساخته‌شده بر این مسیر، و آنچه پاک می‌شود)، تأیید می‌گیرد و اعمال می‌کند. نام قدیمی جایگزین می‌شود، نه اینکه کنار نام جدید بماند: برنامه‌ها در تازه‌سازی بعدی اشتراک (هر 6 ساعت) یا تازه‌سازی دستی جابه‌جا می‌شوند و تا آن زمان نمی‌توانند از طریق Reality وصل شوند. XHTTP، WSS و Hysteria2 تغییر نمی‌کنند. وقتی `meridian test --probe` گزارش می‌دهد SNI استتار مسدود است از آن استفاده کنید. با `--self-steal`، `NEW_SNI` دامنه‌ای است که مالکش هستید: به‌جای بررسی دسترسی، بررسی می‌کند که نام به exit ترجمه شود (اگر ترجمه نشود متوقف می‌شود و اگر به جای دیگری اشاره کند هشدار می‌دهد)، و exit برای آن گواهی Let's Encrypt می‌گیرد و خودش به بررسی‌ها پاسخ می‌دهد.
+
+**`node telegram-proxy`** — پروکسی WEB اختیاری تلگرام (`telemt` حالت WEB، با نام سرویس `netweb`) را روی یک خروجی موجود فعال، به‌روزرسانی یا حذف می‌کند. یک `DOMAIN` اختصاصی فقط-DNS که به این خروجی اشاره می‌کند بدهید، یا `--auto` (یا مقدار `auto`) را برای نشانی آزمایشی سریع `sslip.io` بدون تنظیم DNS انتخاب کنید (سقف مشترک Let's Encrypt و وابسته به IP سرور؛ هر زمان می‌توانید به زیردامنهٔ خودتان بروید). با `--carrier` حامل را انتخاب کنید و با `--remove` آن را حذف کنید. ببینید [پروکسی WEB تلگرام](/fa/telegram-proxy/).
 
 
 ### meridian relay
@@ -518,29 +518,7 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 پیش‌فرض `auto` زبان مرورگر هر فرد را برای صفحه‌های اتصال و راهنما انتخاب می‌کند و پیام‌های وضعیت برنامه انگلیسی می‌مانند. `en`، `ru`، `fa` یا `zh` زبان آغازین صفحه‌ها و پیام‌های برنامه را تعیین می‌کند. `fleet language` تنظیم را می‌خواند و `fleet language CODE --yes --json` آن را ذخیره می‌کند. `client set NAME --language CODE` زبان فرد را تعیین می‌کند و `--language default` از پیش‌فرض سرویس پیروی می‌کند. انتخاب ذخیره‌شده در صفحه اولویت دارد و هر فرد همیشه می‌تواند زبان را عوض کند. کد وضعیت‌ها انگلیسی می‌ماند. تنظیمات در اعمال بررسی‌شده و نسخه‌های پشتیبان رمزگذاری‌شده حفظ می‌شوند.
 
 
-#### پیش‌نمایش و توضیح مسیر
-
-`meridian client preview person --suffix singbox --json` و پیش‌نمایش اشتراک پنل، سیاست مؤثر، منبع انتخاب، ترتیب قانون‌ها و DNS هر قالب و موارد حذف‌شده با دلیل را نشان می‌دهند. فیلد اختیاری مقصد، قالب انتخاب‌شده را توضیح می‌دهد. برای Xray، پروفایل تکی و اثرانگشتِ فاقد خروجی جدا مشخص می‌شوند. شمارهٔ قانون‌ها میان قالب‌ها یکسان است: ابتدا شبکهٔ محلی، سپس قانون‌های سفارشی و بعد باقی‌ماندهٔ حالت داخلی. یک شماره ممکن است به چند قانون در فایل برنامه تبدیل شود.
-
-```bash
-meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
-meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
-```
-
-`fleet routing explain` تنظیم اعمال‌شدهٔ سرویس و انتخاب خصوصیِ اختیاری فرد را می‌خواند. نخستین قانون منطبق و عمل آن را می‌دهد؛ مثلاً مقصد از خروجی west می‌رود چون قانون 2 تطبیق داشت. بدون `--person` پیش‌فرض سرورها بررسی می‌شود. `--format` میان Xray JSON، Mihomo/Clash، Stash، sing-box و Base64 انتخاب می‌کند. پیش‌فرض TCP و ترافیک معمولی است؛ `--protocol bittorrent` نتیجهٔ فرضی تشخیص پروتکل را می‌دهد. هیچ درخواست DNS، شبکه یا آزمون دسترسی انجام نمی‌شود. اگر قانون زودتر به پورت نامعلوم یا دادهٔ ثابتِ موجودنبوده در کش نیاز داشته باشد، نتیجه نامعلوم می‌ماند. Xray با `IPIfNonMatch` ابتدا نام‌ها را بررسی می‌کند؛ قانون نهایی TCP/UDP نام‌های منطبق‌نشده را بدون درخواست DNS محلی برای مسیریابی از تونل می‌فرستد. قانون‌های IP اتصال‌هایی را بررسی می‌کنند که مقصدشان با IP مشخص شده است. انتخاب برنامه و دسترسی سرورها می‌تواند اتصال واقعی گروه خودکار را تغییر دهد.
-
-| قالب / برنامه | قانون مقصد | DNS | fake-IP | خروجی انتخابی | BitTorrent |
-| --- | --- | --- | --- | --- | --- |
-| برنامه‌های Xray JSON | هر هشت نوع | DoH، معمولی | حذف می‌شود | در پروفایل تحویلی | تشخیص تقریبی |
-| Mihomo / Clash Meta | هر هشت | DoH، DoT، معمولی | بله | فقط اتصال اصلی | حذف می‌شود |
-| Stash | هر هشت | DoH، DoT، معمولی | حالت بومی؛ fake-IP سفارشی حذف می‌شود | فقط اتصال اصلی | حذف می‌شود |
-| sing-box / Hiddify | دامنهٔ داخلی، CIDR، پورت، TCP/UDP، IP خصوصی | DoH، DoT، معمولی | بله | فقط اتصال پشتیبانی‌شده | حذف می‌شود |
-| برنامهٔ پیوند Base64 | بدون قانون | بدون تنظیم | خیر | بدون انتخاب قانون‌محور | خیر |
-
-سرویس دادهٔ جغرافیایی را فقط از آرشیو Xray موجود در کش و تأییدشده با هش ثابت Meridian می‌خواند. توضیح مسیر دانلودی آغاز نمی‌کند. برنامه‌ها مجموعه‌قانون از راه دور دریافت نمی‌کنند. Xray، DNS عمومیِ تنظیم‌شده را از گروه خودکار می‌فرستد و DNS محلی را مستقیم نگه می‌دارد؛ سایر برنامه‌ها از تنظیم DNS قابل نمایش خود استفاده می‌کنند. انتقال پشتیبانی‌نشده به DNS معمولی تبدیل نمی‌شود. بایت‌های حالت‌های پیشین و پاسخ‌های پیکربندی پیش‌فرض در مجموعهٔ مرجع تغییر نمی‌کنند.
-
-`POST /api/delivery-policies/explain` فیلدهای `destination`، `person` اختیاری، `format`، `port`، `network` و `protocol` را می‌پذیرد. به `delivery.explain` و با فرد به `people.read` و `people.private` هم نیاز دارد. جزئیات سیاست و توضیح مقصد در پیش‌نمایش اشتراک به دسترسی خصوصی نیاز دارد؛ دسترسی پایین‌تر فقط فرادادهٔ قبلی را می‌گیرد. `/info` صفحه ممکن است `user.deliveryCapabilities` داشته باشد: نام قالب، پرچم پشتیبانی و کد حذف، بدون نام سیاست، انتخاب فردی، عضویت، مقصد یا جزئیات اتصال. صفحه این اطلاعات تازه را فقط در حافظه نگه می‌دارد.
+**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` سیاست پیش‌فرض مسیریابی کلاینت را عوض می‌کند؛ `meridian fleet routing explain DESTINATION [--person NAME] [--format FORMAT] [--port N] [--network tcp|udp] [--protocol other|bittorrent] [--json]` بدون درخواست DNS یا شبکه نخستین قانون منطبق را بر پایهٔ تنظیمات اعمال‌شدهٔ سرویس توضیح می‌دهد. قوانین، قابلیت‌های هر قالب و `POST /api/delivery-policies/explain` در [مسیریابی تفکیکی](/fa/split-routing/) توضیح داده شده‌اند.
 
 
 **`fleet response-rules test`** قوانین اعمال‌شدهٔ برنامه را با `--user-agent UA` و گزینه‌های اختیاری `--accept TYPE`، `--person NAME`، `--suffix SUFFIX` و `--json` می‌خواند. اولین قانون سفارشی یا داخلی، قالب یا عدم ارائه، منبع سیاست و تغییر سرآیندهای بدون اطلاعات محرمانه را توضیح می‌دهد. ورودی گذرا و محدود به ۵۱۲/۲۵۶ نویسه است؛ اشتراک، DNS، ثبت دستگاه یا نوشتن انجام نمی‌شود. `--person` نام حساب یا نام نمایشی با طول ۱ تا ۶۴ نویسه را می‌پذیرد؛ مقدار خالی یا طولانی‌تر با خطای ورودی و کد خروج ۲ رد می‌شود. قوانین در `delivery.response_rules` از طریق `fleet export` و `fleet import` بازبینی‌شده ویرایش می‌شوند. این قوانین به سرویس کنترل Meridian نیاز دارند؛ برای Remnawave پیش از افزودن هر قانونی `meridian migrate` را اجرا کنید. [راهنمای مسیریابی](/fa/split-routing/) فیلدها، اولویت و عدم ارائه را توضیح می‌دهد.

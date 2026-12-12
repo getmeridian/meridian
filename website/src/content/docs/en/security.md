@@ -45,6 +45,7 @@ Every recipient can see the connecting machine's IP address and normal protocol 
 | **System packages and security updates → APT repositories** | Installation downloads packages from the OS's configured repositories. The baseline enables daily package-list refresh and unattended security updates. It installs nginx from `nginx.org` if the distribution package is insufficient. Requests identify distribution, architecture, and packages. | The server administrator controls APT sources and schedules; applying the baseline restores its update settings. `--no-harden` does not turn off package updates. |
 | **Control service installation → GitHub and PyPI** | Downloads the pinned uv archive from astral-sh/uv, managed Python through uv, and the exact `meridian-vpn` release plus dependencies from PyPI or configured indexes. An editable checkout builds a wheel on the managing machine, which can fetch build dependencies from its package index, then uploads the wheel over SSH instead. | An already current installation or populated caches avoid downloads. Normal installation needs the package sources. |
 | **Relay installation → GitHub's zhboner/realm releases** | Downloads the pinned Realm archive when installing or changing the relay binary. Sends only the public asset request. | An already installed matching binary needs no download. |
+| **Optional Telegram WEB proxy → GitHub's telemt/telemt releases** | When [Telegram WEB proxy](/en/telegram-proxy/) is enabled on an exit, downloads the pinned static musl `telemt` archive (installed as `/usr/local/bin/netweb`) and verifies its SHA-256 before execution. | Optional; omit `--telegram-proxy-domain` / `node telegram-proxy` to skip it. |
 | **Certificate tool → `raw.githubusercontent.com`** | Downloads the pinned acme.sh script from acmesh-official/acme.sh when it is absent, before verifying and installing it. | An existing installation is reused. |
 | **Certificate issuance and renewal → Let's Encrypt** | acme.sh makes ACME requests for your server IP or domain, sending certificate identifiers, public keys, account proofs, and a contact email if supplied. Renewal runs from cron. Certificate identifiers also appear in public Certificate Transparency logs. | Trusted certificates are required for normal deployment. `MERIDIAN_ACME_SERVER` selects another ACME CA; it does not disable certificates. |
 
@@ -67,29 +68,20 @@ The **agent itself is not downloaded from GitHub by the node**. Meridian's wheel
 | **Optional WARP → Cloudflare** | Installation fetches the signing key and package from `pkg.cloudflareclient.com`; warp-cli registers the server and opens the WARP tunnel. Traffic routed to WARP leaves through Cloudflare, which sees the server registration and egress destinations. | WARP is optional; omit it to avoid its installation, registration, and tunnel. An already installed daemon must be stopped on the server to end its own network connections. |
 | **Optional routing gateway → DNS services and pool probe URL** | A gateway with country or IP routes resolves each destination name to match them. It asks Cloudflare `1.1.1.1`, Quad9 `9.9.9.10`, and Google `8.8.8.8` over DoH in turn, sent through the gateway's exits, so the in-country network sees only tunnel traffic. The host resolver answers names none of them resolves: nonexistent names, and every name while all exits are down. Direct traffic uses the host resolver. An egress pool probes through its exits every 10 seconds, by default `https://www.apple.com/library/test/success.html`; the test site sees the exit IP and HTTP request. | Gateways and pools are optional. The reviewed pool's `probe_url` can name your own test endpoint. Gateway DNS is encrypted while an exit is reachable, but unlike exit DNS it falls back to the host resolver for names DoH cannot answer. |
 | **Realm relay → the next hop or exit** | Forwards the client's encrypted TCP stream to the destinations in its reviewed configuration. Runs no agent, VPN core, or separate telemetry client. | You choose the relay chain and exit. |
+| **Optional Telegram WEB proxy (`netweb`) → Telegram data centers** | Relays authenticated Telegram traffic over HTTPS/WebSocket to Telegram's servers without middle-proxy NAT probes or STUN. Unauthenticated requests receive nginx's stock 404 decoy with `access_log off`. | Optional; enable or remove per exit with `meridian node telegram-proxy`. |
 | **VPN app → subscription service, DNS, and health-test site** | Your chosen app refreshes your subscription and may make its own DNS and connectivity requests. Meridian's Xray JSON profiles configure plain DNS at `1.1.1.1` / `8.8.8.8` and Apple test-page probes every minute; Mihomo fallback checks use that page every 5 minutes when active; sing-box configures Cloudflare DNS over TLS and UDP, with that page every 3 minutes. Probe sites see the path's egress IP, with no subscription credentials. | App behavior is separate from the browser page. Manage DNS and health checks in your app or its configuration. |
 
 ### Connection pages, web panel, and website
 
 - **Connection and support pages:** only their own service origin, for page/configuration, account status, subscriptions, shared assets, and optional clock/transfer checks. The service receives the person's secret URL and normal browser headers. QR generation and image export happen locally. No third-party requests.
 - **Web panel:** only its own service origin, for local assets, sign-in, session refresh, API reads/writes, and visible-screen refreshes. Passwords, authenticator codes, session cookies, and edits go to your service. No third-party requests.
-- **Website:** only its own origin, including fonts, search files, Markdown copies, and demo assets. The web panel demo answers its API in the browser. No analytics, external fonts, embeds, or third-party requests.
-
-The console demo uses invented people, access profiles, and client routing. Edits, bulk reviews, and operation receipts stay in the current tab and reset on reload. Person edits apply due UTC traffic resets and expiry from first use before later reviews. Bulk undo restores the reviewed fields and access status of changed people; other people keep their later edits. Password changes, authenticator and passkey enrollment, server commands, and ending existing connections are unavailable; the demo explains this without contacting a service.
-
-The demo keeps disabled and over-limit share placeholders and their revocation receipts. Repeated key rotation or link reissue keeps receipts for revoked keys and clears those for a restored key. Every person can rotate keys, reissue links, and be removed through the CLI or web panel.
-
-Token reviews and issuance use the owner's delegation limits and the service's request bounds. Administration and other permissions that require the CLI are refused before any demo token is created.
-
-Person previews and saves refuse activation or renewal reaching 2099. If traffic exists but its first-use date is unknown, choose a fixed expiry.
-
-Monthly demo resets stay on the first day of the month at 00:00 UTC, including direct person URLs and the connection page.
+- **Website:** only its own origin, including fonts, search files, Markdown copies, and demo assets. The web panel demo runs locally in the browser with synthetic data. No analytics, external fonts, embeds, or third-party requests.
 
 External app, documentation, and support links open only when you follow them. They do not make the page fetch those sites in the background.
 
 ## Download verification
 
-Xray, Realm, RealiTLScanner, acme.sh, and the server's uv bootstrap use pinned versions and **SHA-256 checks before execution**. The CLI installer also checks its pinned uv installer; that installer carries the archive checksums. Release assets include `SHA256SUMS` for checking the Meridian installer before running it. A mismatch stops the install.
+Xray, Realm, `telemt` (`netweb`), RealiTLScanner, acme.sh, and the server's uv bootstrap use pinned versions and **SHA-256 checks before execution**. The CLI installer also checks its pinned uv installer; that installer carries the archive checksums. Release assets include `SHA256SUMS` for checking the Meridian installer before running it. A mismatch stops the install.
 
 The control service mirror and agent check an artifact's **exact size and SHA-256** before publishing or extracting it. The agent verifies the control service's signature on desired state before applying its pins. Bundled static musl agent builds are checked against the wheel's digest files and verified after SSH transfer. A fleet upgrade accepts a newer Realm release only when GitHub publishes SHA-256 digests for every required asset.
 
@@ -107,6 +99,8 @@ The control service pins the Meridian package version. Python dependencies use t
 - **Firewall**: UFW denies inbound traffic except the server's SSH ports and the ports its role needs — TCP/443 for VPN traffic, TCP/80 where certificates are issued, UDP/443 only when Hysteria2 is enabled, and the listen port on relays
 - **Exit DNS**: user destination lookups use parallel DNS over HTTPS to Cloudflare, Quad9, and Google by IP address. Those operators see the names; the hosting provider does not receive them as plain DNS. If none answers, exit lookups fail without a plain-DNS fallback. Setup checks, camouflage hostname resolution, gateway DNS, and client-app DNS have the separate behavior described above
 - **Pinned software**: verified binary downloads, signed desired state, and bundled static musl agents protect installation as described above; the control service runs the exact Meridian package release
+- **Telegram WEB proxy (`netweb`)**: optional [Telegram WEB proxy](/en/telegram-proxy/) runs a SHA-256-verified static `telemt` binary under a neutral systemd unit (`netweb.service`) with `NoNewPrivileges=yes`, `ProtectSystem=strict`, and `0600` config managed by `netagent`. Per-person secrets are HMAC-derived from each active person's UUID and rotate automatically with credentials. The dedicated vhost serves nginx's stock 404 decoy at `/` and on every unauthenticated probe, with `access_log off` on both the TLS listener and loopback decoy
+- **Censorship threat model**: for how active probing, SNI/ASN checks, and throttling work — and how Meridian's layers counter them — see [How blocking works](/en/how-blocking-works/)
 - **TLS**: [acme.sh](https://github.com/acmesh-official/acme.sh) handles certificates via Let's Encrypt, served by nginx
 
 ## Scope
@@ -114,6 +108,7 @@ The control service pins the Meridian package version. Python dependencies use t
 Meridian configures VPN servers — it does **not** implement cryptographic protocols. The underlying security depends on:
 
 - [Xray-core](https://github.com/XTLS/Xray-core) — VLESS+Reality, XHTTP, WSS, and Hysteria2 protocols
+- [telemt](https://github.com/telemt/telemt) — optional Telegram WEB proxy (`netweb`)
 - [age](https://age-encryption.org/) (through pyrage) — snapshot encryption
 - [nginx](https://nginx.org/) — SNI routing and TLS termination
 - [acme.sh](https://github.com/acmesh-official/acme.sh) — Let's Encrypt certificate issuance and renewal

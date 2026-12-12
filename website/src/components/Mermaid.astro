@@ -1,18 +1,178 @@
 ---
 /**
- * Layout for diagrams rendered at authoring time (src/lib/diagrams.mjs). The SVGs carry their
- * own theme colors; this only places them. No script: nothing renders in the browser.
+ * Layout and theme tokens for diagrams rendered at authoring time (src/lib/diagrams.mjs).
+ * The SVGs carry semantic class hooks (accent, ok, warn, danger, muted) and CSS variables
+ * so every diagram adapts smoothly to both light and dark themes with zero browser JS.
  */
 ---
 
 <style is:global>
+  :root {
+    --dia-canvas: #212432;
+    --dia-card: #2a2e40;
+    --dia-card-alt: #252838;
+    --dia-cluster: #1a1d28;
+    --dia-border: #434861;
+    --dia-text: #f0eee9;
+    --dia-text-muted: #a6a8b6;
+    --dia-edge: #d4a24e;
+    --dia-edge-bg: #212432;
+    --dia-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+
+    --dia-accent-bg: rgba(212, 162, 78, 0.16);
+    --dia-accent-br: #d4a24e;
+    --dia-ok-bg: rgba(92, 232, 142, 0.13);
+    --dia-ok-br: #5ce88e;
+    --dia-warn-bg: rgba(232, 175, 78, 0.15);
+    --dia-warn-br: #e0a84b;
+    --dia-danger-bg: rgba(240, 96, 96, 0.15);
+    --dia-danger-br: #f06060;
+    --dia-muted-bg: rgba(166, 168, 182, 0.08);
+    --dia-muted-br: #565b73;
+  }
+
+  :root[data-theme='light'] {
+    --dia-canvas: #f8f3eb;
+    --dia-card: #ffffff;
+    --dia-card-alt: #f5f0e8;
+    --dia-cluster: #f1eadf;
+    --dia-border: #d5cfc3;
+    --dia-text: #1a1d2e;
+    --dia-text-muted: #555a6e;
+    --dia-edge: #9c7129;
+    --dia-edge-bg: #f8f3eb;
+    --dia-shadow: 0 2px 6px rgba(26, 29, 46, 0.07);
+
+    --dia-accent-bg: #fbf2e1;
+    --dia-accent-br: #b88228;
+    --dia-ok-bg: #ebf6f0;
+    --dia-ok-br: #23744f;
+    --dia-warn-bg: #fdf5e4;
+    --dia-warn-br: #b37a1e;
+    --dia-danger-bg: #fcedec;
+    --dia-danger-br: #b33a3a;
+    --dia-muted-bg: #f3eee5;
+    --dia-muted-br: #b8b2a6;
+  }
+
   figure.diagram {
-    margin: 1.5rem 0;
+    margin: 1.75rem 0;
+    background: var(--dia-canvas);
+    border: 1px solid var(--dia-border);
+    border-radius: 14px;
+    padding: 1.15rem 1rem 1rem;
+    box-shadow: var(--dia-shadow);
+  }
+
+  figure.diagram .diagram-stage {
     overflow-x: auto;
     text-align: center;
+    padding: 0.25rem 0;
   }
+
   figure.diagram svg {
     display: inline-block;
     height: auto;
+    font-family: var(--sl-font, var(--body, 'Source Sans 3', system-ui, sans-serif));
+  }
+
+  figure.diagram svg .node > rect,
+  figure.diagram svg .node > polygon,
+  figure.diagram svg .node > path {
+    stroke-width: 1.4px !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
+  }
+
+  figure.diagram svg .cluster > rect {
+    stroke-width: 1.25px !important;
+    stroke-dasharray: 5 4;
+  }
+
+  figure.diagram svg .cluster-label text,
+  figure.diagram svg .cluster-label tspan {
+    font-weight: 600;
+    fill: var(--dia-text-muted) !important;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+  }
+
+  figure.diagram svg .node text,
+  figure.diagram svg .node tspan {
+    font-weight: 500;
+  }
+
+  figure.diagram svg .edgePath path.path,
+  figure.diagram svg .flowchart-link {
+    stroke-width: 1.75px !important;
+    stroke-linecap: round;
+  }
+
+  figure.diagram svg .edgeLabel rect,
+  figure.diagram svg .labelBkg {
+    fill: var(--dia-edge-bg) !important;
+    opacity: 0.96;
+  }
+
+  figure.diagram svg .edgeLabel text,
+  figure.diagram svg .edgeLabel tspan {
+    font-size: 12.5px;
+    font-weight: 600;
+    fill: var(--dia-text-muted) !important;
+    paint-order: stroke fill;
+    stroke: var(--dia-canvas);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+
+  /* Semantic roles: opt in via `class NodeId accent|ok|warn|danger|muted` in Mermaid source. */
+  figure.diagram svg .node.accent > rect,
+  figure.diagram svg .node.accent > polygon {
+    fill: var(--dia-accent-bg) !important;
+    stroke: var(--dia-accent-br) !important;
+    stroke-width: 1.75px !important;
+  }
+
+  figure.diagram svg .node.ok > rect,
+  figure.diagram svg .node.ok > polygon {
+    fill: var(--dia-ok-bg) !important;
+    stroke: var(--dia-ok-br) !important;
+    stroke-width: 1.6px !important;
+  }
+
+  figure.diagram svg .node.warn > rect,
+  figure.diagram svg .node.warn > polygon {
+    fill: var(--dia-warn-bg) !important;
+    stroke: var(--dia-warn-br) !important;
+    stroke-width: 1.6px !important;
+    stroke-dasharray: 5 3;
+  }
+
+  figure.diagram svg .node.danger > rect,
+  figure.diagram svg .node.danger > polygon {
+    fill: var(--dia-danger-bg) !important;
+    stroke: var(--dia-danger-br) !important;
+    stroke-width: 1.6px !important;
+  }
+
+  figure.diagram svg .node.muted > rect,
+  figure.diagram svg .node.muted > polygon {
+    fill: var(--dia-muted-bg) !important;
+    stroke: var(--dia-muted-br) !important;
+    stroke-dasharray: 4 3;
+  }
+
+  figure.diagram svg .node.muted text,
+  figure.diagram svg .node.muted tspan {
+    fill: var(--dia-text-muted) !important;
+  }
+
+  figure.diagram figcaption.diagram-caption {
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid color-mix(in srgb, var(--dia-border) 55%, transparent);
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--dia-text-muted);
   }
 </style>

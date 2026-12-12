@@ -54,6 +54,9 @@ ssh-copy-id root@198.51.100.10
 | `--harden / --no-harden` | 启 | 仅 SSH 密钥登录、fail2ban 和 UFW 防火墙。`--no-harden` 用于与其他服务共享的服务器 |
 | `--warp / --no-warp` | 关 | 通过 Cloudflare WARP 发送出站流量 |
 | `--geo-block / --no-geo-block` | 启 | 在服务器上屏蔽俄罗斯域名和 IP |
+| `--telegram-proxy-domain DOMAIN` | (无) | 可选 [Telegram WEB 代理](/zh/telegram-proxy/)的独立仅 DNS 域名，或填 `auto` 使用无需域名的快速测试 `sslip.io` 地址 |
+| `--telegram-proxy-carrier MODE` | https | Telegram WEB 代理传输方式：`https`、`https-lanes`、`websocket` 或 `websocket-lanes` |
+| `--no-telegram-proxy` | 关 | 关闭并移除该出口上现有的 Telegram WEB 代理 |
 | `--country CC` | 自动查询 | 显示在连接名称中的国家，例如 `DE`。Meridian 根据地址注册机构信息查询；如果不对，请手动指定 |
 | `--yes` | | 跳过确认提示 |
 
@@ -61,7 +64,7 @@ ssh-copy-id root@198.51.100.10
 
 ## 选择伪装目标
 
-伪装目标（SNI）是你的服务器所模仿的网站。它通常**不是**你拥有的域名，而是一个支持 TLS 1.3 的真实网站，任何探测你的服务器的人都会看到该网站的真实证书。如果想改用自己的域名，见[使用自己的域名](#使用自己的域名-self-steal)。
+伪装目标（SNI）是服务器在 Reality 下模仿的真实 TLS 1.3 网站，外部探测看到的是该网站的真实证书。关于 SNI 与 ASN 匹配为何能抵御 DPI，参见[封锁机制原理](/zh/how-blocking-works/)。如果想改用自己的域名，见[使用自己的域名](#使用自己的域名-self-steal)。
 
 最好的目标就在你的服务器旁边。审查者看到的是 SNI 和你服务器 IP 的组合；当该网站的 DNS 确实指向同一网络时，这个组合看起来就是普通流量，而 VPS 地址上出现一个知名的国外网站则会很显眼。
 
@@ -105,8 +108,20 @@ Meridian 会为该域名签发 Let's Encrypt 证书，并由服务器自己提�
 
 ### 伪装目标 vs 域名
 
-- **伪装目标** (`--sni`) — 你**不**拥有的热门网站，Reality 模仿它；或者在使用 `--self-steal` 时，是你拥有并指向本服务器的域名。
-- **域名** (`--domain`) — 你**确实**拥有的域名，指向你的服务器。XHTTP 和 Hysteria2 移到它，它还添加通过 Cloudflare CDN 的 WSS 路径。详见[域名模式](/zh/domain-mode/)。
+- **伪装目标** (`--sni`) — Reality 模仿的网站（默认借用热门网站，或配合 `--self-steal` 使用你自己的仅 DNS 域名）。
+- **域名** (`--domain`) — 指向服务器的自有域名，用于可走 CDN 的 XHTTP 与 WSS 路径。DNS 与 Cloudflare 配置详见[域名模式](/zh/domain-mode/)。
+
+## Telegram WEB 代理
+
+启用内置 Telegram 代理（`telemt` WEB 模式），让用户无需开启 VPN 应用即可直接连接 Telegram：
+
+```bash
+meridian deploy 198.51.100.10 --telegram-proxy-domain tg.example.com
+# 无域名快速测试（自动使用 sslip.io 地址）：
+meridian deploy 198.51.100.10 --telegram-proxy-domain auto
+```
+
+Meridian 将代理挂载在随机秘密 `base_path` 后，保持 `/` 返回 nginx 默认 404，并在每个人的连接页面上实时同步专属 `tg://webproxy` 链接。可用 `--telegram-proxy-carrier` 切换传输方式、重新部署时用 `--no-telegram-proxy` 移除，或之后用 `meridian node telegram-proxy` 管理。`auto` 与自有子域名的取舍详见 [Telegram WEB 代理指南](/zh/telegram-proxy/)。
 
 ## Hysteria2
 
@@ -224,23 +239,15 @@ meridian route add exit-1 --preset ai
 
 ## 地理封锁
 
-默认情况下，服务器会拒绝通过 VPN 访问俄罗斯域名（`geosite:category-ru`）和俄罗斯 IP 段（`geoip:ru`）。这样可以避免你的 VPS IP 出现在俄罗斯服务的日志中，降低被发现和封锁的风险。
-
-如果你的用户需要通过 Meridian 访问这些网站，可以将其关闭：
-
-```
-meridian deploy 198.51.100.10 --no-geo-block
-```
-
-如果想在保留服务器端封锁的同时让用户的设备直连打开俄罗斯网站，详见[分流路由](/zh/split-routing/)。
+默认情况下，服务器会拒绝经 VPN 访问俄罗斯域名（`geosite:category-ru`）和 IP 段（`geoip:ru`），避免 VPS IP 进入境内服务日志（参见[封锁机制原理](/zh/how-blocking-works/)）。如需关闭请传 `--no-geo-block`，或保持封锁并通过[分流路由](/zh/split-routing/)在设备上直连当地网站。
 
 ## 客户端地址
 
-控制服务从不保存客户端 IP 地址或连接日志。每个 TCP 连接经服务器上的 nginx 到达 Xray。默认保留累计流量总量和最后活跃时间；[隐私](/zh/privacy/)允许主动启用每日历史或设备限制，并清楚说明这些信息会暴露什么。
+控制服务从不保存客户端 IP 地址或连接日志，默认只记录累计流量总量和最后活跃时间；可选的每日历史与设备上限见[隐私](/zh/privacy/)。
 
 ## 添加中继
 
-出口运行后，可以在境内服务器上添加一台 TCP 中继，这样即使出口 IP 被封锁，用户仍然有可用的连接入口。详见[中继节点](/zh/relay/)。
+添加一台境内 TCP 中继，即使出口 IP 被封锁也能保持可达（详见[中继节点](/zh/relay/)）：
 
 ```
 meridian relay add 203.0.113.10 --exit 198.51.100.10
@@ -248,43 +255,22 @@ meridian relay add 203.0.113.10 --exit 198.51.100.10
 
 ## 网页面板
 
-控制服务自带一个内置网页面板（管理控制台），供唯一的所有者——你——使用。它位于随机生成的秘密路径上，与连接页面路径相互独立，因此你分享的链接绝不会暴露它。`meridian panel` 会打印它的地址；在面板还没有所有者时，还会打印一个一次性设置链接：
-
-```
-  Meridian web panel
-  URL         https://198.51.100.10/<secret-path>/
-  Setup link  https://198.51.100.10/<secret-path>/#setup=…
-              Works once, for 15 minutes. Open it to choose the owner's password.
-```
-
-设置密码后，可以开启来自身份验证器应用的登录验证码。在网页面板中，你可以添加用户、分享他们的链接和二维码、设置到期时间、流量限额与设备上限、记录私有备注与标签、发布全员通知、选择隐私级别，以及签发限定权限的 API 令牌；服务器健康状况、流量、每月流量额度、修订和拓扑设置以只读方式显示，并附上修改它们的 `meridian` 命令。详见[网页面板](/zh/client-management/#网页面板)。
-
-请像保护密码一样保护面板地址。如果你丢失了密码或身份验证器，`meridian panel --setup-link` 会打印一个重置链接：它会设置新密码、关闭登录验证码，并让所有设备退出登录。
+控制服务自带单所有者网页面板，位于与分享链接完全隔离的随机秘密路径上。运行 `meridian panel` 查看地址和 15 分钟一次性设置链接（密码或验证器丢失时运行 `meridian panel --setup-link` 重置）。详见[网页面板](/zh/client-management/#网页面板)。
 
 ## 备份
 
-首次部署结束时，Meridian 会显示一次恢复密钥：
-
-```
-  Recovery key (shown once; Meridian keeps no copy)
-
-    AGE-SECRET-KEY-1…
-
-  Write it down or print it, and keep it offline, away from this computer.
-```
-
-请把它离线保存，远离管理集群的机器。通过 CLI 修改配置后，加密快照会保存在执行命令的那台电脑上。之后在面板中所做的修改可能还没有保存在这份快照里。 如果控制服务器丢失，[`meridian restore`](/zh/recovery/#控制服务器丢失) 可以用最新的快照在新服务器上重建它。
+首次部署结束时会一次性显示 `AGE-SECRET-KEY-1…` 恢复密钥——请离线保存并远离管理电脑。CLI 修改会在本机保存加密快照；如需纳入最新的网页面板编辑，运行 `meridian backup pull`。如果控制服务器丢失，用 [`meridian restore`](/zh/recovery/#控制服务器丢失) 在新服务器上重建（见[恢复](/zh/recovery/)）。
 
 ## 升级
 
-`meridian update`, `meridian fleet upgrade`: 控制服务和节点 agent 升级到安装的 Meridian 版本，并保留节点身份。 中继默认使用此版本 Meridian 测试过的 Realm，或此集群此前选定的更高版本。只有指定 `--latest` 时才会在 GitHub 上查找同一主版本的新发行版。Meridian 保存所选版本，并按公布的 SHA-256 校验每个归档。
+`meridian update` 更新本地 CLI。`meridian fleet upgrade` 将控制服务和节点 agent 升级到当前已安装的 Meridian 版本并保留节点身份；Realm 和 `telemt` 保持在测试过或已选定的版本，除非指定 `--latest`（每个下载归档都会校验 SHA-256）。
 
 ## 从 Remnawave 迁移
 
-由更早的 Meridian 4 版本部署的集群运行的是 Remnawave 面板。`meridian migrate` 会在原服务器上就地把它迁移到控制服务：
+由早期 Meridian 4 测试版部署的 Remnawave 集群可就地迁移到控制服务，所有用户链接保持不变：
 
 ```
 meridian migrate
 ```
 
-它会备份面板的数据库（备份到你的机器和控制服务器上），带着每个客户端的密钥、状态、限额、到期时间和流量迁移过去，用 agent 替换每个节点的容器，并在删除 Remnawave 之前检查每条订阅链接都没有变化。客户端保留各自的链接，不会察觉任何变化。只存在于面板中的数据（例如 HWID 设备列表、按天的用量历史和插件设置）不会迁移，客户端 IP 转发（它服务于面板按用户的 IP 限制）也会关闭；审核时会列出这些内容。迁移可以继续：如果中途停止，再次运行 `meridian migrate` 即可。详见 [`meridian migrate`](/zh/cli-reference/#meridian-migrate)。
+它会备份面板数据库，迁移所有用户的密钥、限额、到期时间和流量，用 `netagent` 替换节点容器，核验所有订阅链接无变化后再移除 Remnawave。仅面板特有的数据（HWID 列表、每日历史、插件）不会迁移，并在确认前列出；中断后再次运行即可继续。详见 [`meridian migrate`](/zh/cli-reference/#meridian-migrate)。

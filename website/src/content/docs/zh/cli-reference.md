@@ -29,7 +29,7 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | 启 | 仅 SSH 密钥登录、fail2ban 和 UFW 防火墙。`--no-harden` 用于与其他服务共享的服务器 |
 | `--warp / --no-warp` | 关 | 通过 Cloudflare WARP 发送出站流量 |
 | `--geo-block` / `--no-geo-block` | 启 | 在出口拒绝俄罗斯域名和 IP（`geosite:category-ru` + `geoip:ru`）。Xray JSON 和 Mihomo 订阅已经从设备直接发送它们 |
-| `--telegram-proxy-domain DOMAIN` | (无) | 指向此服务器的专用域名（仅 DNS 的 A 记录），用于可选的 Telegram WEB 代理（`telemt` WEB 模式），使用随机 `base_path` 并在 `/` 返回标准 404 |
+| `--telegram-proxy-domain DOMAIN` | (无) | 指向此服务器的专用仅 DNS 域名，用于可选的 [Telegram WEB 代理](/zh/telegram-proxy/)（`telemt` WEB 模式，随机 `base_path`，`/` 返回标准 404），或填 `auto` 使用无需域名的快速测试 `sslip.io` 地址 |
 | `--telegram-proxy-carrier MODE` | https | Telegram WEB 代理传输载体：`https`、`https-lanes`、`websocket` 或 `websocket-lanes` |
 | `--no-telegram-proxy` | 关闭 | 禁用并移除此出口上现有的 Telegram WEB 代理 |
 | `--country CC` | 地址注册机构 | 显示在连接名称中和网页面板服务器列表中的两字母国家代码。不指定时，首次部署会向服务器地址所属的区域互联网注册机构查询（通过 IANA 的 RDAP 引导服务，不使用 geo-IP 服务）；重新部署则沿用已保存的国家 |
@@ -245,15 +245,10 @@ JSON 筛选计数对所有有效标签均保持整数，包括 `TOKEN` 和 `API_
 
 
 ```bash
-meridian client routing person
-meridian client routing person work --dry-run --json
-meridian client routing person work --yes --json
-meridian client routing person --inherit --yes
+meridian client routing NAME [POLICY] [--inherit] [--dry-run] [--yes] [--json]
 ```
 
-`meridian client routing person` 显示有效策略。运行 `meridian client routing person work --dry-run --json` 审阅，再通过 `meridian client routing person work --yes --json` 保存个人覆盖；`meridian client routing person --inherit --yes` 清除覆盖。面板的用户卡片使用同一服务审阅，草稿只保存在内存中。个人覆盖优先于访问配置默认，访问配置默认优先于服务器默认。应用配置和重新签发凭证保留覆盖；加密快照保存它，删除用户会移除它。选择会在应用刷新订阅时生效，不修改账户或节点访问权限。
-
-读取需要 `people.read` 与 `people.private`，分配还需要 `people.delivery`。`delivery.read` 用于读取已审阅目录。已签发令牌保留原有固定权限；分配策略需要签发包含新权限的令牌。没有私有权限时覆盖被隐藏，订阅、事件和已审阅配置均不包含覆盖字段。预览不写入数据。确认需要 `review_hash`；覆盖、成员关系或目录改变后须重新预览。
+**`client routing`** — 读取或覆盖单人的客户端路由策略（`--inherit` 清除个人覆盖）；用 `--dry-run` 预览、`--yes` 保存。优先级、格式支持与权限见[分流路由](/zh/split-routing/)。
 
 
 
@@ -348,7 +343,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
-meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] [--yes]
 ```
 
 | 标志 | 默认值 | 说明 |
@@ -359,8 +354,11 @@ meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 | `--sni HOST` | (自动) | 此节点的 Reality 伪装目标（不指定时优先选择节点同子网内的网站，否则为 `www.google.com`） |
 | `--domain DOMAIN` | (无) | 节点域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN；Hysteria2 使用其证书 |
 | `--self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni`：`NEW_SNI` 是你自己的域名 |
-| `--telegram-proxy-domain DOMAIN` | (无) | `node add`：指向此出口的专用域名（仅 DNS 的 A 记录），用于可选的 Telegram WEB 代理（`telemt` WEB 模式） |
+| `--telegram-proxy-domain DOMAIN` | (无) | `node add`：指向此出口的专用仅 DNS 域名，用于可选的 [Telegram WEB 代理](/zh/telegram-proxy/)（`telemt` WEB 模式），或填 `auto` 使用无需域名的快速测试 `sslip.io` 地址 |
 | `--telegram-proxy-carrier MODE` | https | `node add`：Telegram WEB 代理传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
+| `--auto` | 关 | `node telegram-proxy`：无需域名，自动使用 `sslip.io` 快速测试地址（共享 Let's Encrypt 限额，且绑定当前服务器 IP） |
+| `--carrier MODE` | https | `node telegram-proxy`：传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
+| `--remove` | 关 | `node telegram-proxy`：关闭并移除此出口上的 Telegram WEB 代理 |
 | `--country CC` | 地址注册机构 | 显示在连接名称中的国家；注册机构信息有误时（任播或租用地址段）请手动指定 |
 | `--harden / --no-harden` | 启 | 操作系统、SSH 和防火墙加固。集群服务器始终保持启用；`--no-harden` 会被拒绝 |
 | `--yes` | | 跳过确认提示 |
@@ -381,6 +379,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 **`node replace`** — 将一个出口移到另一个服务器。`EXIT` 是出口 ID 或其服务器的保存名称或 IP；新服务器使用与 `node add` 相同的目标语法（保存的名称或 `local` 也可用）并像 `server add` 一样被保存。出口保留其 ID、Reality 密钥、协议路径、SNI、WARP 和地理设置以及指向它的每个中继，所以中继用户保持工作，直接用户在下一次订阅刷新时获得新地址。审查列出将部署在新服务器上的内容以及在旧服务器上清理的每个资源（agent 和 Xray、nginx 文件、防火墙规则和证书）；保存的服务器保留。对于控制服务器拒绝（移动它会改变每个订阅 URL；丢失时请使用 `meridian restore`），以及对于已经有角色的新服务器拒绝。
 
 **`node sni`** — 为出口的 Reality 路径设置新的伪装 SNI。`EXIT` 是出口 ID 或其服务器的保存名称或 IP。它拒绝 `apple.com`、`icloud.com` 名称和 `www.microsoft.com`，通过 SSH 检查出口能否以 TLS 1.3 和 HTTP/2 访问新站点，显示审查（跟随出口 SNI 的中继、保留自己 SNI 的中继、基于该路径的路由网关以及将清理的内容），确认后应用。旧名称会被替换而不是并存：应用在下次订阅刷新（每 6 小时）或手动刷新时切换，在此之前无法通过 Reality 连接。XHTTP、WSS 和 Hysteria2 不变。当 `meridian test --probe` 报告伪装 SNI 被封锁时使用。使用 `--self-steal` 时，`NEW_SNI` 是你拥有的域名：它不做可达性检查，而是检查该域名是否解析到出口（无法解析时停止，指向别处时警告），出口会为它申请 Let's Encrypt 证书并自己回应探测。
+
+**`node telegram-proxy`** — 在现有出口上启用、更新或移除可选的 Telegram WEB 代理（`telemt` WEB 模式，服务名 `netweb`）。传入指向该出口的专用仅 DNS `DOMAIN`，或传 `--auto`（或字面值 `auto`）使用免配 DNS 的 `sslip.io` 快速测试地址（共享 Let's Encrypt 限额，且绑定当前 IP；随时可切回自有子域名）。用 `--carrier` 选择传输方式，用 `--remove` 停用并移除。详见 [Telegram WEB 代理](/zh/telegram-proxy/)。
 
 
 ### meridian relay
@@ -518,29 +518,7 @@ meridian fleet import FILE [--dry-run] [--yes] [--forget-unreachable] [--json]
 默认 `auto` 使连接页和帮助页跟随每个人的浏览器语言，应用状态提示保持英语。明确选择 `en`、`ru`、`fa` 或 `zh` 可设置页面的初始语言和应用提示语言。`fleet language` 读取设置，`fleet language CODE --yes --json` 保存设置。`client set NAME --language CODE` 设置用户语言，`--language default` 恢复全局默认值。用户在页面上保存的选择优先，且随时可以切换语言。状态代码保持英文。这些服务设置在经过审核的应用操作和加密备份中保留。
 
 
-#### 预览与解释路由
-
-`meridian client preview person --suffix singbox --json` 与面板订阅预览显示有效策略、选择来源、各格式的有序规则与 DNS，以及省略的功能和原因。可选目的地字段解释当前格式。Xray 预览区分缺少指定出口的单连接配置与指纹配置。规则编号在各格式之间一致：局域网规则最先，其次为自定义规则，最后为内置模式的其余规则。同一编号可能编译为客户端文件中的多条规则。
-
-```bash
-meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
-meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
-```
-
-`fleet routing explain` 读取服务当前已应用的设置及可选个人私有覆盖，返回首次匹配的规则与动作，例如“此目的地通过出口 west，因为规则 2 匹配”。省略 `--person` 可解释服务器默认策略。`--format` 选择 Xray JSON、Mihomo/Clash、Stash、sing-box 或 Base64。默认假设 TCP 和普通流量；`--protocol bittorrent` 提供模拟的协议检测结果。不发送 DNS、网络或可达性查询。更早的规则需要未知端口或缓存中缺失的固定版本地理数据时，结果显示未知。Xray 使用 `IPIfNonMatch` 先检查域名；最终 TCP/UDP 规则将未匹配的域名送入隧道，路由选择无需本地 DNS 查询。IP 规则匹配以 IP 地址连接的目的地。应用选择与服务器可达性可能改变自动组实际使用的连接。
-
-| 格式 / 应用 | 目的地规则 | DNS | fake-IP | 指定出口 | BitTorrent |
-| --- | --- | --- | --- | --- | --- |
-| Xray JSON 应用 | 全部八类匹配 | DoH、普通 DNS | 省略 | 仅限当前配置 | 尽力检测 |
-| Mihomo / Clash Meta | 全部八类 | DoH、DoT、普通 DNS | 支持 | 仅主连接 | 省略 |
-| Stash | 全部八类 | DoH、DoT、普通 DNS | 原生模式，省略自定义 fake-IP | 仅主连接 | 省略 |
-| sing-box / Hiddify | 内联域名、CIDR、端口、TCP/UDP、私有 IP | DoH、DoT、普通 DNS | 支持 | 仅受支持连接 | 省略 |
-| Base64 链接应用 | 无规则 | 无设置 | 不支持 | 无基于规则的选择 | 不支持 |
-
-服务仅从缓存中读取通过 Meridian 固定哈希验证的 Xray 压缩包，不会因解释路由而开始下载。客户端不会收到远程规则集。Xray 将已配置的公共 DNS 请求通过自动组发送，同时保留局域网 DNS 直连；其他客户端使用可表示的 DNS 设置。不支持的传输不会转换为普通 DNS。原有内置模式的字节内容和默认配置的黄金语料响应保持不变。
-
-`POST /api/delivery-policies/explain` 接受 `destination`、可选 `person`、`format`、`port`、`network`、`protocol`。需要 `delivery.explain`；指定用户时还需要 `people.read` 和 `people.private`。订阅预览中的策略详情或目的地解释需要私有权限，较低权限仅返回原有元数据。连接页面的 `/info` 可包含 `user.deliveryCapabilities`：格式名称、支持标志与省略代码，不含策略名称、个人覆盖、成员关系、目的地或连接详情。页面仅在内存中保留这些新鲜数据。
+**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` 切换集群默认客户端路由策略；`meridian fleet routing explain DESTINATION [--person NAME] [--format FORMAT] [--port N] [--network tcp|udp] [--protocol other|bittorrent] [--json]` 按已应用的服务设置离线解释首次匹配的规则，不发起 DNS 或网络请求。策略规则、格式能力及 `POST /api/delivery-policies/explain` 见[分流路由](/zh/split-routing/)。
 
 
 **`fleet response-rules test`** 使用 `--user-agent UA`、可选的 `--accept TYPE`、`--person NAME`、`--suffix SUFFIX` 及 `--json` 读取已应用的应用规则，解释首个自定义或内置匹配、格式或拒绝、策略来源和脱敏后的响应头修改。输入临时保留，限 512/256 个字符；不会获取订阅、查询 DNS、注册设备或写入状态。`--person` 接受 1–64 个字符的账户名或显示名；空值或超长值会返回输入错误（退出码 2）。规则在 `delivery.response_rules` 中编辑，通过 `fleet export` 导出并用 `fleet import` 审阅。应用规则需要 Meridian 控制服务；使用 Remnawave 时，请先运行 `meridian migrate` 再添加规则。[路由指南](/zh/split-routing/)说明字段、优先级和拒绝行为。

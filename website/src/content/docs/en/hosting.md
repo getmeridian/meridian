@@ -39,11 +39,11 @@ Large VPN services are blocked by their traffic signatures and by the subnets th
 
 Public multi-city ping services can help check reachability from inside Russia. The service learns the address you test, and ping cannot prove that TLS transfers work. Submit the address directly to the test service; never paste your server IP into public chats.
 
-When a server stops working after it was fine, see [IP blocked recovery](/en/recovery/).
+For how DPI, active probing, and 16–24 KB byte-count throttling work — and how each Meridian layer responds — see [How blocking works](/en/how-blocking-works/). When a server stops working after it was fine, see [IP blocked recovery](/en/recovery/).
 
-## Hosting reports: October 2026
+## Hosting field reports
 
-**Reported in October 2026; this changes fast.** These are field reports, not endorsements or guarantees for every address a provider sells. Test your own IP on your users' networks.
+**Subnet reachability changes fast.** These are community field reports, not endorsements or guarantees for every address a provider sells. Test your own IP on your users' networks.
 
 | Use | Reports |
 |-----|---------|

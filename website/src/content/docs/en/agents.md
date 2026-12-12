@@ -23,10 +23,10 @@ Our VPN servers are managed with Meridian. Run `meridian help agents` before usi
 
 ## What the CLI gives agents
 
-- **No prompts.** Commands that change something accept `--yes`. The `setup` wizard needs a terminal, so agents use `deploy`, `node add`, `relay add`, and `client add`, or `setup --intent FILE --yes`.
+- **No prompts.** Commands that change something accept `--yes`. The `setup` wizard needs a terminal, so agents use `deploy`, `node add`, `node telegram-proxy` (see [Telegram WEB Proxy](/en/telegram-proxy/)), `relay add`, and `client add`, or `setup --intent FILE --yes`.
 - **JSON envelopes.** Commands with `--json` print one `meridian.output/v1` envelope on stdout, errors included. Progress and warnings go to stderr.
 - **Contracts.** `meridian api commands` lists every command with a machine-readable contract; `meridian api schema NAME` prints its JSON Schema.
-- **Meaningful exit codes.** `0` is success, `2` a user error, `3` missing evidence (SSH, the control service, or local state), and `4` a completed check that found problems. See the [CLI reference](/en/cli-reference/) for each command.
+- **Meaningful exit codes.** `0` is success, `2` a user error, `3` missing evidence (SSH, the control service, or local state), and `4` a completed check that found problems. See the [CLI reference](/en/cli-reference/) for each command, and [How blocking works](/en/how-blocking-works/) when interpreting `meridian test --probe` diagnostics.
 - **Review before change.** `meridian plan` shows what would change, and `meridian apply --yes` applies exactly that.
 
 ## What the docs give agents
@@ -37,4 +37,4 @@ Our VPN servers are managed with Meridian. Run `meridian help agents` before usi
 
 ## Keep secrets out of the chat
 
-Connection pages and subscription URLs give whoever holds them access to your servers. The agent guide tells agents to hand each link only to the person it belongs to and never to print a web panel setup link unless you ask. Don't paste links into a chat you share with others. `meridian doctor` produces a redacted report that is safe to share.
+Connection pages, subscription URLs, and Telegram WEB proxy links give whoever holds them access to your servers. The agent guide tells agents to hand each link only to the person it belongs to and never to print a web panel setup link unless you ask. Don't paste links into a chat you share with others. `meridian doctor` produces a redacted report that is safe to share.
