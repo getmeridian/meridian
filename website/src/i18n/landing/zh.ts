@@ -4,19 +4,19 @@ export const zh: LandingStrings = {
   // Page metadata
   'page.title': 'Meridian — 自托管 VPN，一键正确部署',
   'page.description':
-    '一条命令即可部署加固后的 VLESS+Reality VPN 服务器，自带网页面板与可分享的连接页面。开源。',
-  'page.ogAlt': 'Meridian：自建 VPN，一人一条链接。',
+    '一条命令即可部署轻巧隐蔽的自托管 VPN 服务器、管理面板以及面向家人和朋友的专属链接。开源。',
+  'page.ogAlt': 'Meridian：自建 VPN。部署妥当，分享轻松。',
 
   // Hero
-  'hero.title': '自建 VPN，<em>一人一条链接。</em>',
-  'hero.sub': 'Meridian 在你的服务器上搭建 VPN，Reality 连接看起来像普通的 HTTPS 流量。你邀请的每个人都有自己的专属链接。',
+  'hero.title': '自建 VPN。<em>部署妥当，分享轻松。</em>',
+  'hero.sub': '一条命令即可在你的 VPS 上部署轻巧隐蔽的 VPN 服务器，附带管理面板以及面向家人和朋友的专属链接，无需 Docker。',
   'hero.cta': '开始搭建',
   'hero.demo': '体验演示',
   'hero.grab': '旋转地球或查看连接路线',
   'hero.keys': '用方向键旋转，按 Home 复位，按 Enter 查看连接路线。',
   'hero.pause': '暂停地球动画',
   'hero.resume': '继续播放地球动画',
-  'hero.mapAlt': '地球仪展示了几条示例路线，包括从鄂木斯克经莫斯科到阿姆斯特丹。',
+  'hero.mapAlt': '手绘风格地球仪，展示在全球节点之间流动的加密连接。',
 
   // Server requirements and project license
   'spec.server': '服务器系统',

@@ -1,151 +1,245 @@
-// City-centre coordinates in degrees, not the locations of Meridian users or servers.
-// Each independent example runs from a device through zero or one relay to a server.
+// Global city coordinates and great-circle traffic corridors for the landing Atlas.
+// Illustrative global connectivity only — not locations of Meridian users or servers.
 export const rad = Math.PI / 180;
 export type Vec = [number, number, number];
+
 export const world = (lon: number, lat: number): Vec => {
   const c = Math.cos(lat * rad), l = (lon + 25) * rad;
   return [c * Math.sin(l), Math.sin(lat * rad), c * Math.cos(l)];
 };
-function city(lon: number, lat: number, en: string, ru: string, fa: string, zh: string) {
-  return { lon, lat, pos: world(lon, lat), names: { en, ru, fa, zh } };
+
+export interface Hub {
+  id: string;
+  lon: number;
+  lat: number;
+  pos: Vec;
 }
-export const itineraries = [
-  [city(73.37, 54.99, 'Omsk', 'Омск', 'اومسک', '鄂木斯克'),
-   city(37.62, 55.75, 'Moscow', 'Москва', 'مسکو', '莫斯科'),
-   city(4.90, 52.37, 'Amsterdam', 'Амстердам', 'آمستردام', '阿姆斯特丹')],
-  [city(-46.63, -23.55, 'São Paulo', 'Сан-Паулу', 'سائو پائولو', '圣保罗'),
-   city(-38.52, -3.73, 'Fortaleza', 'Форталеза', 'فورتالزا', '福塔莱萨'),
-   city(-9.14, 38.72, 'Lisbon', 'Лиссабон', 'لیسبون', '里斯本')],
-  [city(36.82, -1.29, 'Nairobi', 'Найроби', 'نایروبی', '内罗毕'),
-   city(18.42, -33.93, 'Cape Town', 'Кейптаун', 'کیپ‌تاون', '开普敦')],
-  [city(121.56, 25.03, 'Taipei', 'Тайбэй', 'تایپه', '台北'),
-   city(103.82, 1.35, 'Singapore', 'Сингапур', 'سنگاپور', '新加坡'),
-   city(115.86, -31.95, 'Perth', 'Перт', 'پرت', '珀斯')],
-  [city(-123.12, 49.28, 'Vancouver', 'Ванкувер', 'ونکوور', '温哥华'),
-   city(-149.90, 61.22, 'Anchorage', 'Анкоридж', 'انکوریج', '安克雷奇'),
-   city(139.69, 35.68, 'Tokyo', 'Токио', 'توکیو', '东京')],
-  [city(-157.86, 21.31, 'Honolulu', 'Гонолулу', 'هونولولو', '火奴鲁鲁'),
-   city(174.76, -36.85, 'Auckland', 'Окленд', 'اوکلند', '奥克兰')],
-  [city(-70.67, -33.45, 'Santiago', 'Сантьяго', 'سانتیاگو', '圣地亚哥'),
-   city(-58.38, -34.60, 'Buenos Aires', 'Буэнос-Айрес', 'بوئنوس آیرس', '布宜诺斯艾利斯')],
-  [city(51.39, 35.69, 'Tehran', 'Тегеран', 'تهران', '德黑兰'),
-   city(28.98, 41.01, 'Istanbul', 'Стамбул', 'استانبول', '伊斯坦布尔'),
-   city(12.50, 41.90, 'Rome', 'Рим', 'رم', '罗马')],
-  [city(76.89, 43.24, 'Almaty', 'Алматы', 'آلماتی', '阿拉木图'),
-   city(100.50, 13.76, 'Bangkok', 'Бангкок', 'بانکوک', '曼谷')],
-  [city(126.98, 37.57, 'Seoul', 'Сеул', 'سئول', '首尔'),
-   city(120.98, 14.60, 'Manila', 'Манила', 'مانیل', '马尼拉'),
-   city(151.21, -33.87, 'Sydney', 'Сидней', 'سیدنی', '悉尼')],
-  [city(-99.13, 19.43, 'Mexico City', 'Мехико', 'مکزیکوسیتی', '墨西哥城'),
-   city(-96.80, 32.78, 'Dallas', 'Даллас', 'دالاس', '达拉斯'),
-   city(-74.01, 40.71, 'New York', 'Нью-Йорк', 'نیویورک', '纽约')],
-  [city(3.38, 6.52, 'Lagos', 'Лагос', 'لاگوس', '拉各斯'),
-   city(31.24, 30.04, 'Cairo', 'Каир', 'قاهره', '开罗')],
-  [city(72.88, 19.08, 'Mumbai', 'Мумбаи', 'بمبئی', '孟买'),
-   city(55.27, 25.20, 'Dubai', 'Дубай', 'دبی', '迪拜'),
-   city(2.17, 41.39, 'Barcelona', 'Барселона', 'بارسلونا', '巴塞罗那')],
-  [city(-87.63, 41.88, 'Chicago', 'Чикаго', 'شیکاگو', '芝加哥'),
-   city(-21.94, 64.15, 'Reykjavik', 'Рейкьявик', 'ریکیاویک', '雷克雅未克'),
-   city(-6.26, 53.35, 'Dublin', 'Дублин', 'دوبلین', '都柏林')],
+
+const hub = (id: string, lon: number, lat: number): Hub => ({ id, lon, lat, pos: world(lon, lat) });
+
+export const hubs: Hub[] = [
+  // Europe
+  hub('lon', -0.12, 51.51),   // London
+  hub('dub', -6.26, 53.35),   // Dublin
+  hub('par', 2.35, 48.86),    // Paris
+  hub('ams', 4.90, 52.37),    // Amsterdam
+  hub('fra', 8.68, 50.11),    // Frankfurt
+  hub('ber', 13.40, 52.52),   // Berlin
+  hub('zrh', 8.54, 47.37),    // Zurich
+  hub('vie', 16.37, 48.21),   // Vienna
+  hub('waw', 21.01, 52.23),   // Warsaw
+  hub('hel', 24.94, 60.17),   // Helsinki
+  hub('sto', 18.07, 59.33),   // Stockholm
+  hub('osl', 10.75, 59.91),   // Oslo
+  hub('rek', -21.94, 64.15),  // Reykjavik
+  hub('lis', -9.14, 38.72),   // Lisbon
+  hub('mad', -3.70, 40.42),   // Madrid
+  hub('rom', 12.50, 41.90),   // Rome
+  hub('ath', 23.73, 37.98),   // Athens
+  hub('iev', 30.52, 50.45),   // Kyiv
+  hub('ist', 28.98, 41.01),   // Istanbul
+  // Eurasia & Central Asia
+  hub('mow', 37.62, 55.75),   // Moscow
+  hub('led', 30.34, 59.93),   // St. Petersburg
+  hub('tbs', 44.83, 41.72),   // Tbilisi
+  hub('gyd', 49.87, 40.41),   // Baku
+  hub('oms', 73.37, 54.99),   // Omsk
+  hub('ovb', 82.93, 55.01),   // Novosibirsk
+  hub('vvo', 131.89, 43.12),  // Vladivostok
+  hub('tas', 69.24, 41.30),   // Tashkent
+  hub('ala', 76.89, 43.24),   // Almaty
+  // Middle East & Africa
+  hub('thr', 51.39, 35.69),   // Tehran
+  hub('ruh', 46.68, 24.71),   // Riyadh
+  hub('doh', 51.53, 25.29),   // Doha
+  hub('dxb', 55.27, 25.20),   // Dubai
+  hub('cai', 31.24, 30.04),   // Cairo
+  hub('cmn', -7.59, 33.57),   // Casablanca
+  hub('dkr', -17.44, 14.72),  // Dakar
+  hub('acc', -0.19, 5.60),    // Accra
+  hub('los', 3.38, 6.52),     // Lagos
+  hub('add', 38.75, 9.01),    // Addis Ababa
+  hub('nbo', 36.82, -1.29),   // Nairobi
+  hub('jnb', 28.05, -26.20),  // Johannesburg
+  hub('cpt', 18.42, -33.93),  // Cape Town
+  // South, East & Southeast Asia
+  hub('del', 77.21, 28.61),   // Delhi
+  hub('bom', 72.88, 19.08),   // Mumbai
+  hub('blr', 77.59, 12.97),   // Bengaluru
+  hub('ccu', 88.36, 22.57),   // Kolkata
+  hub('bkk', 100.50, 13.76),  // Bangkok
+  hub('han', 105.85, 21.03),  // Hanoi
+  hub('kul', 101.69, 3.14),   // Kuala Lumpur
+  hub('sin', 103.82, 1.35),   // Singapore
+  hub('cgk', 106.85, -6.21),  // Jakarta
+  hub('mnl', 120.98, 14.60),  // Manila
+  hub('hkg', 114.17, 22.32),  // Hong Kong
+  hub('pek', 116.41, 39.90),  // Beijing
+  hub('sha', 121.47, 31.23),  // Shanghai
+  hub('tpe', 121.56, 25.03),  // Taipei
+  hub('sel', 126.98, 37.57),  // Seoul
+  hub('osa', 135.50, 34.69),  // Osaka
+  hub('tyo', 139.69, 35.68),  // Tokyo
+  // Oceania & Pacific
+  hub('per', 115.86, -31.95), // Perth
+  hub('mel', 144.96, -37.81), // Melbourne
+  hub('syd', 151.21, -33.87), // Sydney
+  hub('bne', 153.03, -27.47), // Brisbane
+  hub('akl', 174.76, -36.85), // Auckland
+  hub('hnl', -157.86, 21.31), // Honolulu
+  // Americas
+  hub('anc', -149.90, 61.22), // Anchorage
+  hub('yvr', -123.12, 49.28), // Vancouver
+  hub('sea', -122.33, 47.61), // Seattle
+  hub('sfo', -122.42, 37.77), // San Francisco
+  hub('lax', -118.24, 34.05), // Los Angeles
+  hub('den', -104.99, 39.74), // Denver
+  hub('dfw', -96.80, 32.78),  // Dallas
+  hub('chi', -87.63, 41.88),  // Chicago
+  hub('yyz', -79.38, 43.65),  // Toronto
+  hub('yul', -73.57, 45.50),  // Montreal
+  hub('nyc', -74.01, 40.71),  // New York
+  hub('atl', -84.39, 33.75),  // Atlanta
+  hub('mia', -80.19, 25.76),  // Miami
+  hub('mex', -99.13, 19.43),  // Mexico City
+  hub('pty', -79.52, 8.98),   // Panama City
+  hub('bog', -74.07, 4.71),   // Bogota
+  hub('lim', -77.04, -12.05), // Lima
+  hub('for', -38.52, -3.73),  // Fortaleza
+  hub('rio', -43.17, -22.91), // Rio de Janeiro
+  hub('gru', -46.63, -23.55), // Sao Paulo
+  hub('bue', -58.38, -34.60), // Buenos Aires
+  hub('scl', -70.67, -33.45), // Santiago
 ];
-export type City = typeof itineraries[number][number];
-export type Role = 'device' | 'relay' | 'server';
-export const roleAt = (i: number, length: number): Role => i === 0 ? 'device' : i === length - 1 ? 'server' : 'relay';
+
+const byId = new Map(hubs.map((h) => [h.id, h]));
+
+const CORRIDOR_PAIRS: [string, string][] = [
+  // Trans-Atlantic (North, Mid & South)
+  ['nyc', 'lon'], ['nyc', 'par'], ['nyc', 'ams'], ['nyc', 'lis'], ['nyc', 'dub'],
+  ['yul', 'par'], ['yul', 'lon'], ['yyz', 'lon'], ['yyz', 'fra'], ['yyz', 'rek'],
+  ['chi', 'lon'], ['chi', 'fra'], ['chi', 'rek'], ['atl', 'par'], ['atl', 'ams'],
+  ['mia', 'mad'], ['mia', 'lis'], ['mia', 'lon'], ['dfw', 'mad'], ['dfw', 'lon'],
+  ['sfo', 'lon'], ['sfo', 'fra'], ['lax', 'lon'], ['yvr', 'rek'], ['sea', 'rek'],
+  ['mex', 'mad'], ['mex', 'par'], ['pty', 'mad'], ['bog', 'mad'], ['bog', 'lis'],
+  ['lim', 'mad'], ['for', 'lis'], ['rio', 'lis'], ['rio', 'par'], ['gru', 'lis'],
+  ['gru', 'mad'], ['gru', 'lon'], ['bue', 'mad'], ['bue', 'rom'], ['scl', 'mad'],
+  ['nyc', 'cmn'], ['gru', 'dkr'], ['rio', 'cpt'], ['gru', 'jnb'],
+  // Europe & Northern Eurasia
+  ['dub', 'lon'], ['lon', 'par'], ['lon', 'ams'], ['lon', 'fra'], ['lon', 'zrh'],
+  ['lon', 'sto'], ['lon', 'ist'], ['par', 'mad'], ['par', 'rom'], ['par', 'zrh'],
+  ['par', 'ber'], ['ams', 'ber'], ['ams', 'osl'], ['ams', 'sto'], ['ams', 'mow'],
+  ['fra', 'vie'], ['fra', 'waw'], ['fra', 'rom'], ['fra', 'ath'], ['fra', 'ist'],
+  ['fra', 'dxb'], ['ber', 'waw'], ['ber', 'hel'], ['ber', 'iev'], ['zrh', 'rom'],
+  ['vie', 'ath'], ['vie', 'ist'], ['waw', 'iev'], ['waw', 'mow'], ['sto', 'hel'],
+  ['hel', 'led'], ['led', 'mow'], ['osl', 'rek'], ['lis', 'mad'], ['mad', 'rom'],
+  ['rom', 'ath'], ['rom', 'cai'], ['ath', 'cai'], ['ath', 'ist'], ['iev', 'ist'],
+  ['ist', 'tbs'], ['ist', 'mow'], ['ist', 'thr'], ['ist', 'dxb'], ['ist', 'cai'],
+  ['tbs', 'gyd'], ['gyd', 'tas'], ['mow', 'oms'], ['mow', 'ala'], ['mow', 'tas'],
+  ['oms', 'ovb'], ['ovb', 'ala'], ['ovb', 'pek'], ['ovb', 'vvo'], ['vvo', 'tyo'],
+  ['vvo', 'sel'], ['tas', 'del'], ['ala', 'pek'], ['ala', 'bkk'], ['thr', 'fra'],
+  ['thr', 'dxb'], ['thr', 'gyd'], ['thr', 'del'],
+  // Middle East, Africa & Indian Ocean
+  ['mad', 'cmn'], ['par', 'cmn'], ['lis', 'dkr'], ['cmn', 'dkr'], ['cmn', 'cai'],
+  ['dkr', 'acc'], ['acc', 'los'], ['los', 'lon'], ['los', 'par'], ['los', 'add'],
+  ['los', 'jnb'], ['cai', 'ruh'], ['cai', 'dxb'], ['cai', 'add'], ['cai', 'nbo'],
+  ['ruh', 'doh'], ['doh', 'dxb'], ['doh', 'bom'], ['doh', 'nbo'], ['add', 'nbo'],
+  ['add', 'dxb'], ['nbo', 'jnb'], ['nbo', 'cpt'], ['jnb', 'cpt'], ['jnb', 'per'],
+  ['dxb', 'del'], ['dxb', 'bom'], ['dxb', 'blr'], ['dxb', 'sin'], ['dxb', 'hkg'],
+  // South, East & Southeast Asia
+  ['del', 'bom'], ['del', 'ccu'], ['del', 'bkk'], ['del', 'sin'], ['bom', 'blr'],
+  ['bom', 'sin'], ['blr', 'sin'], ['ccu', 'bkk'], ['bkk', 'han'], ['bkk', 'kul'],
+  ['bkk', 'sin'], ['bkk', 'hkg'], ['han', 'hkg'], ['han', 'tpe'], ['kul', 'sin'],
+  ['kul', 'cgk'], ['sin', 'cgk'], ['sin', 'mnl'], ['sin', 'hkg'], ['sin', 'tpe'],
+  ['sin', 'per'], ['sin', 'syd'], ['sin', 'mel'], ['cgk', 'per'], ['cgk', 'syd'],
+  ['mnl', 'tpe'], ['mnl', 'tyo'], ['hkg', 'sha'], ['hkg', 'pek'], ['hkg', 'tpe'],
+  ['hkg', 'tyo'], ['hkg', 'syd'], ['pek', 'sha'], ['pek', 'sel'], ['pek', 'tyo'],
+  ['sha', 'osa'], ['sha', 'tyo'], ['tpe', 'osa'], ['tpe', 'sel'], ['sel', 'osa'],
+  ['sel', 'tyo'], ['osa', 'tyo'],
+  // Oceania & Trans-Pacific
+  ['per', 'mel'], ['per', 'syd'], ['mel', 'syd'], ['mel', 'akl'], ['syd', 'bne'],
+  ['syd', 'akl'], ['bne', 'akl'], ['tyo', 'syd'], ['tyo', 'bne'], ['tyo', 'hnl'],
+  ['tyo', 'anc'], ['tyo', 'sfo'], ['tyo', 'lax'], ['tyo', 'yvr'], ['sel', 'sea'],
+  ['sel', 'sfo'], ['hkg', 'yvr'], ['hkg', 'sfo'], ['tpe', 'lax'], ['syd', 'lax'],
+  ['syd', 'hnl'], ['akl', 'hnl'], ['akl', 'lax'], ['akl', 'scl'], ['hnl', 'sfo'],
+  ['hnl', 'lax'], ['hnl', 'yvr'], ['anc', 'yvr'], ['anc', 'sea'],
+  // Americas
+  ['yvr', 'sea'], ['yvr', 'yyz'], ['sea', 'sfo'], ['sea', 'den'], ['sea', 'chi'],
+  ['sfo', 'lax'], ['sfo', 'den'], ['sfo', 'dfw'], ['sfo', 'chi'], ['sfo', 'nyc'],
+  ['lax', 'dfw'], ['lax', 'mex'], ['lax', 'nyc'], ['den', 'chi'], ['den', 'dfw'],
+  ['chi', 'yyz'], ['chi', 'nyc'], ['chi', 'atl'], ['yyz', 'yul'], ['yyz', 'nyc'],
+  ['yul', 'nyc'], ['nyc', 'atl'], ['nyc', 'mia'], ['nyc', 'bog'], ['atl', 'mia'],
+  ['atl', 'dfw'], ['dfw', 'mex'], ['mia', 'mex'], ['mia', 'pty'], ['mia', 'bog'],
+  ['mia', 'lim'], ['mia', 'gru'], ['mex', 'pty'], ['mex', 'bog'], ['pty', 'bog'],
+  ['pty', 'lim'], ['bog', 'lim'], ['bog', 'gru'], ['lim', 'scl'], ['lim', 'gru'],
+  ['for', 'rio'], ['rio', 'gru'], ['gru', 'bue'], ['gru', 'scl'], ['bue', 'scl'],
+];
+
 export const clamp = (v: number) => Math.max(0, Math.min(1, v));
 export const ease = (t: number) => t * t * (3 - 2 * t);
 export const limbFade = (depth: number) => ease(clamp(depth / .23));
-export const routeBands = [.04, .19, .44, .77, 1];
+export const routeBands = [.05, .20, .45, .78, 1];
 
-function leg(a: Vec, b: Vec) {
+export interface Corridor {
+  from: Hub;
+  to: Hub;
+  pts: Float32Array;
+  at: (t: number) => Vec;
+  angle: number;
+}
+
+function buildCorridor(fromId: string, toId: string): Corridor {
+  const from = byId.get(fromId)!;
+  const to = byId.get(toId)!;
+  const a = from.pos, b = to.pos;
   const angle = Math.acos(Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2])));
-  const s = Math.sin(angle), count = Math.max(8, Math.ceil(angle / (2.5 * rad)));
-  // Spherical interpolation follows the shorter great-circle arc, including across the date line.
+  const s = Math.sin(angle);
+  const steps = Math.max(8, Math.ceil(angle / (2.5 * rad)));
   const at = (t: number): Vec => {
+    if (s < 1e-6) return a;
     const u = Math.sin((1 - t) * angle) / s, v = Math.sin(t * angle) / s;
     return [u*a[0] + v*b[0], u*a[1] + v*b[1], u*a[2] + v*b[2]];
   };
-  const pts = new Float32Array((count + 1) * 3);
-  for (let i = 0; i <= count; i++) pts.set(at(i / count), i * 3);
-  return { pts, at };
-}
-export const journeys = itineraries.map(stops => stops.slice(1).map((to, i) => leg(stops[i].pos, to.pos)));
-export function traceStep(route: number, phase: number) {
-  const legs = journeys[route].length;
-  const p = clamp((phase - .06) / .88) * legs, leg = Math.min(legs - 1, Math.floor(p));
-  // Hold briefly at the relay before beginning the next leg.
-  return { leg, t: ease(clamp((p - leg - .04) / .87)) };
+  const pts = new Float32Array((steps + 1) * 3);
+  for (let i = 0; i <= steps; i++) pts.set(at(i / steps), i * 3);
+  return { from, to, pts, at, angle };
 }
 
-function rankRoutes(yaw: number, pitch: number) {
-  const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = Math.sin(yaw)*cp, dz = Math.cos(yaw)*cp;
-  return itineraries.map((stops, id) => {
-    const depths = stops.map(({ pos: [x,y,z] }) => x*dx + y*sp + z*dz);
-    const minimum = Math.min(...depths);
-    const centre = depths.reduce((sum, d) => sum + clamp(d), 0) / stops.length;
-    return { id, minimum, score: centre + 1.2 * minimum, whole: minimum > .10 };
-  });
-}
-
-export function chooseRoute(yaw: number, pitch: number, after?: number, randomize = false) {
-  const ranked = rankRoutes(yaw, pitch);
-  if (!randomize && after === undefined && Math.cos(yaw) > .98 && ranked[0].whole) return 0;
-  const whole = ranked.filter(r => r.whole);
-  const options = whole.length ? whole : ranked;
-  options.sort((a,b) => b.score - a.score);
-  const prominent = options.filter(r => r.score >= options[0].score - .68);
-  if (randomize) {
-    const pool = after !== undefined && prominent.length > 1
-      ? prominent.filter(r => r.id !== after)
-      : prominent;
-    return pool[Math.floor(Math.random() * pool.length)].id;
-  }
-  if (after !== undefined) {
-    // Rotate through equally readable alternatives in an invariant order on successive taps.
-    for (let n = 1; n <= itineraries.length; n++) {
-      const id = (after + n) % itineraries.length;
-      if (prominent.some(r => r.id === id)) return id;
-    }
-  }
-  return options[0].id;
-}
-
-export function ambientRoutes(yaw: number, pitch: number, activeRoute: number, count = 2): number[] {
-  return rankRoutes(yaw, pitch)
-    .filter(r => r.id !== activeRoute && r.minimum > .06)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, count)
-    .map(r => r.id);
-}
+export const corridors: Corridor[] = CORRIDOR_PAIRS.map(([a, b]) => buildCorridor(a, b));
 
 export const homePitch = 26 * rad, radius = 166, cx = 271, cy = 213;
 export const roll = 13 * rad;
-export const networkInk = { shadow: '#19293b', line: '#f1cd8b', marker: '#f4d49d', server: '#e6b567' };
-export const roleSize = { device: 3.5, relay: 4, server: 5 };
+export const networkInk = {
+  shadow: '#12151f',
+  line: '#eec87d',
+  marker: '#f6db9e',
+  server: '#dfa94f',
+  dot: '#fff6dc',
+};
+export const dotRadius = { hub: 1.05, flight: 1.15 };
+
 export const homeView = ([x, y, z]: Vec): Vec => {
   const v = y * Math.cos(homePitch) - z * Math.sin(homePitch);
-  return [cx + radius*(x*Math.cos(roll) + v*Math.sin(roll)), cy + radius*(x*Math.sin(roll) - v*Math.cos(roll)),
-    y*Math.sin(homePitch) + z*Math.cos(homePitch)];
+  return [
+    cx + radius * (x * Math.cos(roll) + v * Math.sin(roll)),
+    cy + radius * (x * Math.sin(roll) - v * Math.cos(roll)),
+    y * Math.sin(homePitch) + z * Math.cos(homePitch),
+  ];
 };
 
 export type ScreenLeg = { band: number; xy: number[] };
+
 export function visibleLeg(pts: Float32Array, project: (p: Vec) => Vec): ScreenLeg[] {
   const parts: ScreenLeg[] = [];
   let a = project([pts[0], pts[1], pts[2]]);
   for (let i = 3; i < pts.length; i += 3) {
     const b = project([pts[i], pts[i + 1], pts[i + 2]]);
-    if (a[2] > 0 || b[2] > 0) {
-      let ax = a[0], ay = a[1], bx = b[0], by = b[1];
-      if (a[2] < 0 || b[2] < 0) {
-        const t = a[2] / (a[2] - b[2]);
-        const x = ax + (bx - ax) * t - cx, y = ay + (by - ay) * t - cy;
-        const k = radius / Math.hypot(x, y);
-        if (a[2] < 0) { ax = cx+x*k; ay = cy+y*k; } else { bx = cx+x*k; by = cy+y*k; }
-      }
-      const fade = limbFade((Math.max(0, a[2]) + Math.max(0, b[2])) * .5);
-      const band = Math.min(routeBands.length - 1, Math.floor(fade * routeBands.length));
-      const part = parts.at(-1);
-      if (a[2] >= 0 && part?.band === band) part.xy.push(bx, by);
-      else parts.push({ band, xy: [ax, ay, bx, by] });
+    const z = Math.min(a[2], b[2]);
+    if (z > 0) {
+      const band = Math.min(routeBands.length - 1, Math.floor(limbFade(z) * routeBands.length));
+      const last = parts[parts.length - 1];
+      if (last && last.band === band) last.xy.push(b[0], b[1]);
+      else parts.push({ band, xy: [a[0], a[1], b[0], b[1]] });
     }
     a = b;
   }

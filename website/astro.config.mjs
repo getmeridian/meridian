@@ -118,8 +118,8 @@ export default defineConfig({
       ],
       disable404Route: true,
       credits: false,
-      // Blog, demo, and other custom pages live outside Starlight, so the validator cannot see them.
-      plugins: [starlightLinksValidator({ exclude: ['/blog/**', '/en/blog/**', '/ru/blog/**', '/fa/blog/**', '/zh/blog/**', '/demo/'] })],
+      // Landing pages, blog, and demo live outside Starlight, so the validator cannot see them.
+      plugins: [starlightLinksValidator({ exclude: ['/', '/ru/', '/fa/', '/zh/', '/blog/**', '/en/blog/**', '/ru/blog/**', '/fa/blog/**', '/zh/blog/**', '/demo/'] })],
     }),
     sitemap({
       // Redirects and tools are not pages to index; Astro's own redirect stubs are already left out.
