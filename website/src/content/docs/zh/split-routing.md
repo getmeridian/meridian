@@ -186,7 +186,6 @@ meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --net
 
 ## 按应用选择订阅响应
 
-应用响应规则需要 Meridian 控制服务。在 `control.backend: remnawave` 下，任何非空规则列表都会在生成计划前被拒绝，请先运行 `meridian migrate`。
 
 在导出文件中编辑 `delivery.response_rules` 并通过 `meridian fleet import` 应用。规则按书写顺序评估，首次命中决定唯一动作（动作不叠加）。空列表保持现有订阅字节完全不变。规则随加密快照保存，并在面板**设置 / 高级**中只读展示。
 

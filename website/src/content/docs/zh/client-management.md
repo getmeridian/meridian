@@ -372,7 +372,7 @@ meridian client preview person --user-agent "Hiddify/2" --suffix json --json
 
 ## 访问配置
 
-命名访问配置定义在已审核拓扑中（`meridian profile add|set|remove|list`），成员关系保存在控制服务中。内置 `default` 配置授权整个集群（含未来新增出口）。一个人可同时属于多个配置（权限合并）；共用同一认证入站的公开端点共享访问执行。访问配置需要 Meridian 控制服务（Remnawave 集群请先运行 `meridian migrate`）。
+命名访问配置定义在已审核拓扑中（`meridian profile add|set|remove|list`），成员关系保存在控制服务中。内置 `default` 配置授权整个集群（含未来新增出口）。一个人可同时属于多个配置（权限合并）；共用同一认证入站的公开端点共享访问执行。
 
 ```bash
 meridian profile add limited --grant exit:main --yes

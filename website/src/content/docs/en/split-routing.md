@@ -186,7 +186,6 @@ meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --net
 
 ## Response rules by app
 
-App response rules require Meridian's control service. Under `control.backend: remnawave`, any nonempty rule list is refused before planning; run `meridian migrate` first.
 
 Edit `delivery.response_rules` in a fleet export and apply via `meridian fleet import`. Rules run in written order and the first match supplies one action (actions do not accumulate). An empty list leaves existing subscription bytes unchanged. Rules travel in encrypted snapshots and appear read-only under **Settings / Advanced** in the console.
 

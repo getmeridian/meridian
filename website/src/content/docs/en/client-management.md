@@ -372,7 +372,7 @@ In **People**, select rows (click **Select** in Simple view; checkboxes show dir
 
 ## Access profiles
 
-Named access profiles live in reviewed topology (`meridian profile add|set|remove|list`) while membership lives in the control service. The built-in `default` profile grants the whole fleet, including future exits. A person may belong to several profiles (grants combine); public endpoints sharing an authentication inbound share enforcement. Access profiles require Meridian's control service (run `meridian migrate` first on Remnawave).
+Named access profiles live in reviewed topology (`meridian profile add|set|remove|list`) while membership lives in the control service. The built-in `default` profile grants the whole fleet, including future exits. A person may belong to several profiles (grants combine); public endpoints sharing an authentication inbound share enforcement.
 
 ```bash
 meridian profile add limited --grant exit:main --yes
