@@ -1,6 +1,8 @@
 ---
-title: Connecting
-description: You received a Meridian link. Install an app, add the connection, and get it working again when it stops.
+title: Connect to a VPN with your Meridian link
+description: Received a private link? Choose a VPN app for your phone or computer, import the subscription, scan a QR code or fix a failed connection.
+sidebar:
+  label: Connecting
 ---
 
 Someone who runs a Meridian server sent you a link. This page is for you: you need no command line and no server knowledge.

@@ -1,6 +1,8 @@
 ---
-title: AI Agents
-description: Let Claude Code, Codex, Cursor, or another AI agent run Meridian for you, safely.
+title: Manage a VPN with an AI coding agent
+description: Use Claude Code, Codex or Cursor with the Meridian CLI. Read JSON results, review a plan before applying changes and keep access links private.
+sidebar:
+  label: AI Agents
 ---
 
 Meridian is built to be driven by AI agents as well as people. An agent can deploy servers, add people, read health checks, and explain failures, using the same commands you would.

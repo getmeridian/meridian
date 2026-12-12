@@ -1,16 +1,18 @@
 ---
-title: Getting Started
-description: Install Meridian and set up your first self-hosted VPN server.
+title: Set up your own VPN on a VPS
+description: Use the Meridian wizard to set up a VPN on Debian or Ubuntu without Docker or a domain. Test the connection and share your first private link.
+sidebar:
+  label: Getting Started
 ---
 
-One command turns a fresh VPS into a hardened VPN server, with a built-in web panel for you and a connection page for each person. This guide takes you from zero to a working connection in a few minutes.
+Meridian 4 installs Xray and a web panel on a fresh Debian or Ubuntu VPS. You can start without Docker or a domain. The wizard checks that traffic gets through, then gives you a private link and QR code for each person.
 
 Someone sent you a link? You don't need any of this: see [Connecting](/en/connecting/).
 
 ## Prerequisites
 
 You need:
-- A **VPS** running Debian or Ubuntu that you can reach over SSH with a key, as root or a user with passwordless sudo
+- A fresh Debian or Ubuntu **VPS** with SSH access as root or a user with passwordless sudo. If you have [only a password](/en/deploy/#password-only-servers), the wizard can create and install an SSH key.
 - A **terminal** on your own machine (macOS, Linux, or [WSL on Windows](/en/wsl/))
 
 ## Install the CLI

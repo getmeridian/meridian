@@ -1,6 +1,8 @@
 ---
-title: 架构
-description: 系统架构、流量流向和服务拓扑。
+title: Xray、nginx 和 VPN 面板如何协作
+description: 了解 Meridian 4 如何在 443 端口分发流量，以及控制服务、SQLite 数据库和 Rust 节点代理如何在没有 Docker 的情况下协作。
+sidebar:
+  label: 架构
 ---
 
 ## 技术栈

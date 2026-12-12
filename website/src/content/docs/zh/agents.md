@@ -1,6 +1,8 @@
 ---
-title: AI 智能体
-description: 让 Claude Code、Codex、Cursor 或其他 AI 智能体安全地替你运行 Meridian。
+title: 使用 AI 编程助手管理 VPN
+description: 通过 Claude Code、Codex 或 Cursor 操作 Meridian CLI。了解如何读取 JSON 结果、在执行前审核变更计划并保护私人连接链接。
+sidebar:
+  label: AI 智能体
 ---
 
 Meridian 既面向人，也面向 AI 智能体。智能体使用与你相同的命令，就能部署服务器、添加用户、查看健康检查并解释故障。
