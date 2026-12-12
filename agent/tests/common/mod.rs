@@ -93,6 +93,10 @@ pub struct FakeExec {
     pub asset_dirs: Mutex<Vec<String>>,
     /// `xray api adu`/`rmu` fail (the agent must fall back to a restart).
     pub api_down: Mutex<bool>,
+    /// `systemctl reload` fails (tests offline_expiry_pending retry and restart fallback).
+    pub reload_down: Mutex<bool>,
+    /// `netweb healthcheck` fails (tests pre-validation rejection when api_address is None).
+    pub healthcheck_down: Mutex<bool>,
     /// What `xray api adu` received (the file is removed right after).
     pub added: Mutex<Vec<Value>>,
     /// What `xray api adi` received: inbounds rebuilt with all their users.
@@ -206,6 +210,13 @@ impl Exec for FakeExec {
                     "restart" if self.stuck.lock().unwrap().contains(&name) => {
                         fail("", "Job for unit failed: timed out\n")
                     }
+                    "reload" => {
+                        if *self.reload_down.lock().unwrap() || !unit.active {
+                            fail("", "Job for unit reload failed\n")
+                        } else {
+                            ok("")
+                        }
+                    }
                     "start" | "restart" => {
                         if name == "netcore.service" {
                             self.live_sessions.lock().unwrap().clear();
@@ -253,6 +264,17 @@ impl Exec for FakeExec {
                 )?;
                 std::fs::write(flag("--output"), [0, 0, 0, 0, 0])?;
                 ok("")
+            }
+            "netweb" if args.first() == Some(&"healthcheck") => {
+                let path = args.get(1).copied().unwrap_or_default();
+                let mode = std::fs::metadata(path)?.mode() & 0o777;
+                assert_eq!(mode, 0o600, "staged netweb.toml must be 0600");
+                let text = std::fs::read_to_string(path)?;
+                if *self.healthcheck_down.lock().unwrap() || text.contains("reject-me") {
+                    fail("", "[telemt] healthcheck failed: config invalid\n")
+                } else {
+                    ok("")
+                }
             }
             _ if args.first() == Some(&"api") => self.xray_api(args),
             _ if args.first() == Some(&"run") => {
@@ -586,6 +608,60 @@ pub fn unit(id: &str, name: &str, depends_on: &[&str], restart_on: &[&str]) -> V
         "kind": "systemd_unit", "id": id, "depends_on": depends_on, "name": name,
         "content": format!("[Service]\nExecStart=/usr/local/lib/netagent/netcore run -c /etc/netagent/core.json\n# {id}\n"),
         "enabled": true, "state": "started", "restart_on": restart_on,
+    })
+}
+
+pub fn web_proxy_config(
+    padding_mode: &str,
+    api_address: Option<&str>,
+    api_token: Option<&str>,
+) -> Value {
+    json!({
+        "kind": "web_proxy_config",
+        "id": "webproxy-config",
+        "depends_on": [],
+        "path": "/etc/netagent/netweb.toml",
+        "hostname": "tg.example.com",
+        "base_path": "secretpath99",
+        "public_addr": "198.51.100.10:443",
+        "listen_port": 19123,
+        "decoy_port": 19512,
+        "carrier": "https",
+        "padding_mode": padding_mode,
+        "api_address": api_address,
+        "api_token": api_token,
+    })
+}
+
+pub fn web_proxy_users(users: &[(&str, &str, Option<u64>)]) -> Value {
+    let items: Vec<Value> = users
+        .iter()
+        .map(|(id, secret, exp)| {
+            let mut obj = json!({"user_id": id, "secret": secret});
+            if let Some(deadline) = exp {
+                obj["expires_unix"] = json!(deadline);
+            }
+            obj
+        })
+        .collect();
+    json!({
+        "kind": "web_proxy_users",
+        "id": "webproxy-users",
+        "depends_on": ["webproxy-config"],
+        "users": items,
+    })
+}
+
+pub fn web_proxy_unit() -> Value {
+    json!({
+        "kind": "systemd_unit",
+        "id": "webproxy-unit",
+        "depends_on": ["webproxy-config", "webproxy-users"],
+        "name": "netweb.service",
+        "content": "[Service]\nExecStart=/usr/local/bin/netweb run --log-level silent /etc/netagent/netweb.toml\nExecReload=/bin/kill -HUP $MAINPID\n",
+        "enabled": true,
+        "state": "started",
+        "restart_on": ["webproxy-config", "webproxy-users"],
     })
 }
 

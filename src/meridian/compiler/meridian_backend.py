@@ -94,6 +94,7 @@ def _web_proxy_spec(
         base_path=payload.base_path,
         listen_port=payload.listen_port,
         decoy_port=payload.decoy_port,
+        api_port=payload.api_port,
         carrier=payload.carrier,  # type: ignore[arg-type]
         padding_mode=payload.padding_mode,  # type: ignore[arg-type]
         region=region,

@@ -23,6 +23,7 @@ use crate::model::{
 };
 use crate::state::LedgerEntry;
 use crate::system::Exec;
+use crate::web_proxy::users_outcome as web_proxy_users_outcome;
 use crate::xray::users_outcome;
 use crate::{debug, info};
 
@@ -109,6 +110,9 @@ impl Claims {
                 Spec::XrayConfig(spec) => {
                     paths.insert(spec.path.clone());
                 }
+                Spec::WebProxyConfig(spec) => {
+                    paths.insert(spec.path.clone());
+                }
                 Spec::BinaryPin(spec) => {
                     paths.insert(spec.install_path.clone());
                 }
@@ -127,6 +131,7 @@ fn installed_path(resource: &Resource) -> Option<&str> {
     match &resource.spec {
         Spec::File(spec) => Some(&spec.path),
         Spec::XrayConfig(spec) => Some(&spec.path),
+        Spec::WebProxyConfig(spec) => Some(&spec.path),
         Spec::BinaryPin(spec) => Some(&spec.install_path),
         _ => None,
     }
@@ -152,6 +157,7 @@ impl Engine<'_> {
         let mut changed = BTreeSet::new();
         let mut placed_users: HashSet<String> = HashSet::new();
         let mut config_seen = false;
+        let mut web_proxy_config_seen = false;
         let mut expiry_pending = false;
         let mut observations = Vec::with_capacity(resources.len());
         let mut entries: HashMap<String, LedgerEntry> = HashMap::new();
@@ -196,6 +202,24 @@ impl Engine<'_> {
                         resource,
                         resources,
                         config_seen,
+                        &statuses,
+                        &placed_users,
+                        &changed,
+                    ),
+                    Spec::WebProxyConfig(spec) => {
+                        web_proxy_config_seen = true;
+                        self.apply_web_proxy_config(
+                            spec,
+                            resources,
+                            &entries,
+                            &mut changed,
+                            &mut placed_users,
+                        )
+                    }
+                    Spec::WebProxyUsers(_) => web_proxy_users_outcome(
+                        resource,
+                        resources,
+                        web_proxy_config_seen,
                         &statuses,
                         &placed_users,
                         &changed,
@@ -404,7 +428,7 @@ impl Engine<'_> {
                 fsutil::remove_if_present(&self.unit_path(&name)).map_err(|err| err.to_string())?;
                 self.systemctl(&["daemon-reload"]).map(|_| ())
             }
-            "file" | "xray_config" | "binary_pin" => {
+            "file" | "xray_config" | "web_proxy_config" | "binary_pin" => {
                 let key = if entry.kind == "binary_pin" {
                     "install_path"
                 } else {

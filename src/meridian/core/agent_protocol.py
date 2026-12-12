@@ -63,6 +63,8 @@ Capability = Literal[
     "xray_config",
     "xray_users",
     "hysteria2_users",
+    "web_proxy_config",
+    "web_proxy_users",
     "user_flow_blocking",
     "offline_user_expiry",
     "realm_forwarders",

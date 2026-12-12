@@ -798,6 +798,229 @@
       "title": "VlessUser",
       "type": "object"
     },
+    "WebProxyConfigResource": {
+      "additionalProperties": false,
+      "description": "The Telegram WEB proxy (`telemt`) configuration rendered deterministically to TOML.\n\nActive accounts come from the sibling `web_proxy_users` resource. When only users\nchange and `netweb.service` is running, the agent atomically writes the rendered\nTOML and hot-reloads `netweb.service` via SIGHUP without dropping active Telegram\nsessions. A change to this resource restarts `netweb.service` via `restart_on`.",
+      "properties": {
+        "api_address": {
+          "anyOf": [
+            {
+              "pattern": "^127\\.0\\.0\\.1:[0-9]{1,5}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Loopback address of telemt's read-only `[server.api]` for reload confirmation.",
+          "title": "Api Address"
+        },
+        "api_token": {
+          "anyOf": [
+            {
+              "description": "Lowercase hex SHA-256 digest.",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bearer token sent to `api_address` (written as `auth_header = \"Bearer <token>\"`).",
+          "title": "Api Token"
+        },
+        "base_path": {
+          "title": "Base Path",
+          "type": "string"
+        },
+        "carrier": {
+          "enum": [
+            "https",
+            "https-lanes",
+            "websocket",
+            "websocket-lanes"
+          ],
+          "title": "Carrier",
+          "type": "string"
+        },
+        "decoy_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Decoy Port",
+          "type": "integer"
+        },
+        "depends_on": {
+          "description": "Resources that must be applied first; each names an earlier entry of `resources`.",
+          "items": {
+            "description": "Resource identifier, unique within one desired-state document and stable across revisions.",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Depends On",
+          "type": "array"
+        },
+        "hostname": {
+          "maxLength": 253,
+          "minLength": 1,
+          "pattern": "^(?=.{1,253}\\.?$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.?$",
+          "title": "Hostname",
+          "type": "string"
+        },
+        "id": {
+          "description": "Resource identifier, unique within one desired-state document and stable across revisions.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "web_proxy_config",
+          "default": "web_proxy_config",
+          "title": "Kind",
+          "type": "string"
+        },
+        "listen_port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Listen Port",
+          "type": "integer"
+        },
+        "padding_mode": {
+          "enum": [
+            "plain",
+            "dd"
+          ],
+          "title": "Padding Mode",
+          "type": "string"
+        },
+        "path": {
+          "description": "Absolute path. No segment may start with a dot, so `.`/`..` traversal and hidden files are impossible. The agent may still refuse a path outside its allowlist with `path_not_allowed`.",
+          "maxLength": 255,
+          "pattern": "^(?:/[A-Za-z0-9_@+-][A-Za-z0-9._@+-]*)+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "public_addr": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Public Addr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "depends_on",
+        "kind",
+        "path",
+        "hostname",
+        "base_path",
+        "public_addr",
+        "listen_port",
+        "decoy_port",
+        "carrier",
+        "padding_mode",
+        "api_address",
+        "api_token"
+      ],
+      "title": "WebProxyConfigResource",
+      "type": "object"
+    },
+    "WebProxyUser": {
+      "additionalProperties": false,
+      "description": "A Telegram WEB proxy client (`telemt` WEB mode).",
+      "properties": {
+        "expires_unix": {
+          "anyOf": [
+            {
+              "maximum": 4070908800,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last known access deadline in UTC seconds, rounded up. Only sent with offline_user_expiry negotiated.",
+          "title": "Expires Unix"
+        },
+        "secret": {
+          "description": "The person's 16-byte MTProxy secret for this WEB proxy endpoint, lowercase hex.",
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Secret",
+          "type": "string"
+        },
+        "user_id": {
+          "description": "Opaque, stable user identifier assigned by the service. Xray carries it as the client `email`, so traffic counters map back to it; it is never a person's name.",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "secret"
+      ],
+      "title": "WebProxyUser",
+      "type": "object"
+    },
+    "WebProxyUsersResource": {
+      "additionalProperties": false,
+      "description": "The complete client list of a node's Telegram WEB proxy, applied by hot-reloading `netweb.service`.",
+      "properties": {
+        "depends_on": {
+          "description": "Resources that must be applied first; each names an earlier entry of `resources`.",
+          "items": {
+            "description": "Resource identifier, unique within one desired-state document and stable across revisions.",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Depends On",
+          "type": "array"
+        },
+        "id": {
+          "description": "Resource identifier, unique within one desired-state document and stable across revisions.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "web_proxy_users",
+          "default": "web_proxy_users",
+          "title": "Kind",
+          "type": "string"
+        },
+        "users": {
+          "items": {
+            "$ref": "#/$defs/WebProxyUser"
+          },
+          "maxItems": 10000,
+          "title": "Users",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "depends_on",
+        "kind",
+        "users"
+      ],
+      "title": "WebProxyUsersResource",
+      "type": "object"
+    },
     "XrayConfigResource": {
       "additionalProperties": false,
       "description": "The Xray configuration, validated with `xray run -test` before it replaces the old file.\n\nInbounds whose users come from `xray_users` or `hysteria2_users` resources keep\nan empty `settings.clients` list here. The agent adds users through Xray's gRPC\nAPI and also writes them into those `clients` lists on disk (without a restart),\nso a reboot never loses a user. A change to this resource restarts Xray through\nthe systemd unit that lists it in `restart_on`.",
@@ -930,6 +1153,8 @@
       "nginx_artifact": "#/$defs/NginxArtifactResource",
       "realm_forwarder": "#/$defs/RealmForwarderResource",
       "systemd_unit": "#/$defs/SystemdUnitResource",
+      "web_proxy_config": "#/$defs/WebProxyConfigResource",
+      "web_proxy_users": "#/$defs/WebProxyUsersResource",
       "xray_config": "#/$defs/XrayConfigResource",
       "xray_users": "#/$defs/XrayUsersResource"
     },
@@ -953,6 +1178,12 @@
     },
     {
       "$ref": "#/$defs/Hysteria2UsersResource"
+    },
+    {
+      "$ref": "#/$defs/WebProxyConfigResource"
+    },
+    {
+      "$ref": "#/$defs/WebProxyUsersResource"
     },
     {
       "$ref": "#/$defs/RealmForwarderResource"

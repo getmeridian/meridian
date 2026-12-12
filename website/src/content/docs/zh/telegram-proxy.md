@@ -200,4 +200,5 @@ meridian test --probe
 - 控制服务（`ctld`）使用 HMAC-SHA256，根据每位活跃用户的 UUID、域名和 `base_path` 派生出 16 字节专属密钥，签署更新后的节点文档并同步到出口上的 `netagent`。
 - 只要活跃用户的访问配置包含该出口，其个人连接页面就会自动出现 **Telegram WEB 代理**卡片，附带**在 Telegram 中打开**按钮和二维码。
 - 在管理网页面板中，每位用户的**分享**弹窗也会展示同一条实时链接和二维码；也可以通过 CLI 执行 `meridian client show NAME --connections` 查看。
-- 添加、禁用、到期或删除用户都会自动更新 `netweb`。轮换或重新签发用户凭据时，其 Telegram WEB 代理密钥也会同步变更。详见[客户端管理](/zh/client-management/)。
+- 添加、禁用、到期或删除用户时，`netweb` 会热重载配置，不重启服务，也不会中断其他人的活跃 Telegram 会话。轮换或重新签发用户凭据时，其 Telegram WEB 代理密钥也会以同样方式无感更新。
+- 已知的账号到期时间会由各出口上的 `netagent` 依据上次协商的服务端时钟在本地执行，即使控制服务暂时不可达，到期的 Telegram WEB 代理访问也会按时撤销。详见[客户端管理](/zh/client-management/)。

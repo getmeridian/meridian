@@ -57,6 +57,7 @@ _BASE_PATH_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 _BASE_PATH_ALPHABET = string.ascii_lowercase + string.digits
 _SECRET_HEX_RE = re.compile(r"^[0-9a-f]{32}$")
 _SECRET_CONTEXT = "meridian-telegram-web-proxy-v1"
+_API_TOKEN_CONTEXT = "meridian-telegram-web-proxy-api-v1"
 
 
 def telegram_proxy_docs_url(lang: str = "en", *, anchor: str = "") -> str:
@@ -153,6 +154,13 @@ def derive_web_proxy_secret(user_uuid: str, hostname: str, base_path: str) -> st
     return hmac.new(key, message, hashlib.sha256).digest()[:16].hex()
 
 
+def derive_web_proxy_api_token(base_path: str, hostname: str, api_port: int) -> str:
+    """Derive a deterministic 64-hex loopback API bearer token for `telemt` `[server.api]`."""
+    key = base_path.encode("utf-8")
+    message = f"{_API_TOKEN_CONTEXT}\n{hostname.strip().lower()}\n{api_port}".encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
+
+
 def encode_web_proxy_link_secret(
     secret_hex: str,
     *,
@@ -233,6 +241,7 @@ class TelegramWebProxySpec(CoreModel):
     public_addr: str = Field(default="", exclude_if=lambda value: not value)
     listen_port: PortValue = 19000
     decoy_port: PortValue = 19500
+    api_port: PortValue | None = Field(default=None, exclude_if=lambda value: value is None)
     carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
     padding_mode: TelegramWebProxyPaddingMode = DEFAULT_WEB_PROXY_PADDING_MODE
     region: OptionalCountryCodeValue = Field(default="", exclude_if=lambda value: not value)

@@ -396,6 +396,7 @@ class WebProxyRuntimePayload(CoreModel):
     base_path: str
     listen_port: int = Field(ge=1, le=65535)
     decoy_port: int = Field(ge=1, le=65535)
+    api_port: int | None = Field(default=None, ge=1, le=65535, exclude_if=lambda value: value is None)
     carrier: str = "https"
     padding_mode: str = "dd"
 

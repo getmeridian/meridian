@@ -938,6 +938,20 @@
       "additionalProperties": false,
       "description": "Concrete runtime specification stored in `NodeSpec` and `ServiceSettings`.",
       "properties": {
+        "api_port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api Port"
+        },
         "base_path": {
           "title": "Base Path",
           "type": "string"

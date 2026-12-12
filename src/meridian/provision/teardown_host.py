@@ -48,7 +48,10 @@ EXEC = {
     "ctld": "/opt/ctld/bin/meridian serve --config /etc/ctld/config.json",
     "netagent": "/usr/local/bin/netagent run --bootstrap /etc/netagent/bootstrap.json --state-dir /var/lib/netagent",
     "netcore": "/usr/local/lib/netagent/netcore run -c /etc/netagent/core.json",
-    "netweb": "/usr/local/bin/netweb run --log-level normal /etc/netagent/netweb.toml",
+    "netweb": "/usr/local/bin/netweb run --log-level silent /etc/netagent/netweb.toml",
+}
+LEGACY_EXEC: dict[str, tuple[str, ...]] = {
+    "netweb": ("/usr/local/bin/netweb run --log-level normal /etc/netagent/netweb.toml",),
 }
 LEGACY = ("/opt/3x-ui", "/opt/remnawave", "/opt/ctlsvc", "/opt/remnanode", "/opt/netagent")
 
@@ -238,7 +241,8 @@ def inspect_unit(unit: str, executable: str) -> bool:
     if not os.path.lexists(path) and state == "not-found":
         return False
     absolute(path)
-    if state != "loaded" or not path.is_file() or "ExecStart=" + executable not in path.read_text().splitlines():
+    accepted = {f"ExecStart={exe}" for exe in (executable, *LEGACY_EXEC.get(unit, ()))}
+    if state != "loaded" or not path.is_file() or not any(line in accepted for line in path.read_text().splitlines()):
         raise Refuse("A service name is in use by an unrecognized unit; no service was removed.")
     effective = command("systemctl", "show", unit + ".service", "-p", "FragmentPath", "--value").strip()
     dropins = command("systemctl", "show", unit + ".service", "-p", "DropInPaths", "--value").strip()

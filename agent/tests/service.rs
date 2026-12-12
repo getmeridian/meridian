@@ -213,3 +213,102 @@ fn the_rust_agent_enrolls_applies_and_counts_traffic_against_the_python_service(
     assert_eq!(finished["result"]["effect"], "core_restart");
     assert_eq!(exec.count("systemctl restart netcore.service"), 1);
 }
+
+#[test]
+fn python_and_rust_web_proxy_toml_match_byte_for_byte() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let python = std::env::var_os("MERIDIAN_TEST_PYTHON");
+    let mut command = Command::new(python.as_deref().unwrap_or(std::ffi::OsStr::new("uv")));
+    if python.is_none() {
+        command.args(["run", "--quiet", "python"]);
+    }
+    let script = r#"
+import json, sys
+sys.path.insert(0, "src")
+from meridian.control.models import UserRecord
+from meridian.control.web_proxy_config import render_telemt_toml, web_proxy_resources
+from meridian.core.telegram_web_proxy import TelegramWebProxySpec
+
+cases = [
+    (
+        TelegramWebProxySpec(
+            exit_ref="main", hostname="tg.example.com", base_path="secretpath99",
+            public_addr="198.51.100.10:443", listen_port=19123, decoy_port=19512,
+            api_port=20123, carrier="https", padding_mode="dd",
+        ),
+        [],
+    ),
+    (
+        TelegramWebProxySpec(
+            exit_ref="main", hostname="tg.example.com", base_path="secretpath99",
+            public_addr="198.51.100.10:443", listen_port=19123, decoy_port=19512,
+            api_port=None, carrier="https", padding_mode="dd",
+        ),
+        [],
+    ),
+    (
+        TelegramWebProxySpec(
+            exit_ref="main", hostname="tg.example.com", base_path="AbC/def_99",
+            public_addr="198.51.100.10:443", listen_port=19123, decoy_port=19512,
+            api_port=20123, carrier="https", padding_mode="dd",
+        ),
+        [
+            UserRecord(username="bob", user_id="u-bob", uuid="22222222-2222-4222-8222-222222222222", sub_token="tok2", status="active", created_at="2026-01-01T00:00:00Z"),
+            UserRecord(username="alice", user_id="u-alice", uuid="11111111-1111-4111-8111-111111111111", sub_token="tok1", status="active", created_at="2026-01-01T00:00:00Z"),
+        ],
+    ),
+    (
+        TelegramWebProxySpec(
+            exit_ref="main", hostname="tg2.example.com", base_path="slug1234",
+            public_addr="198.51.100.20:443", listen_port=19200, decoy_port=19600,
+            api_port=None, carrier="websocket", padding_mode="plain",
+        ),
+        [
+            UserRecord(username="carol", user_id="u-carol", uuid="33333333-3333-4333-8333-333333333333", sub_token="tok3", status="active", created_at="2026-01-01T00:00:00Z"),
+        ],
+    ),
+]
+out = []
+for spec, users in cases:
+    resources = web_proxy_resources(spec, users, typed=True)
+    out.append({
+        "config": resources[0],
+        "users": resources[1],
+        "toml": render_telemt_toml(spec, users),
+    })
+print(json.dumps(out))
+"#;
+    let Ok(output) = command.args(["-c", script]).current_dir(repo).output() else {
+        eprintln!("skipping Python/Rust TOML parity check: cannot run uv");
+        return;
+    };
+    assert!(
+        output.status.success(),
+        "python parity helper failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let cases: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(cases.len(), 4);
+    for (idx, case) in cases.iter().enumerate() {
+        let cfg_res = meridian_agent::model::Resource::parse(&case["config"]).unwrap();
+        let users_res = meridian_agent::model::Resource::parse(&case["users"]).unwrap();
+        let meridian_agent::model::Spec::WebProxyConfig(cfg) = cfg_res.spec else {
+            panic!(
+                "case {idx}: expected WebProxyConfig, got {:?}",
+                cfg_res.spec
+            );
+        };
+        let meridian_agent::model::Spec::WebProxyUsers(users) = users_res.spec else {
+            panic!(
+                "case {idx}: expected WebProxyUsers, got {:?}",
+                users_res.spec
+            );
+        };
+        let rust_toml = meridian_agent::web_proxy::render_toml(&cfg, &users.users);
+        let py_toml = case["toml"].as_str().unwrap();
+        assert_eq!(
+            rust_toml, py_toml,
+            "TOML mismatch between Rust and Python in case {idx}"
+        );
+    }
+}

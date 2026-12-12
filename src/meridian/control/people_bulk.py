@@ -123,12 +123,12 @@ class BulkLedger:
             for row in self.store.rows("SELECT spec FROM nodes WHERE spec IS NOT NULL")
         ]
         policy = read_access_profiles(self.store)
-        after_documents = [with_users(spec, after, profiles=policy) for spec in specs]
+        after_documents = [with_users(spec, after, profiles=policy, typed_web_proxy=True) for spec in specs]
         if any(
             len(resource["users"]) > MAX_USERS_PER_INBOUND
             for document in after_documents
             for resource in document
-            if resource["kind"] in ("xray_users", "hysteria2_users")
+            if resource["kind"] in ("xray_users", "hysteria2_users", "web_proxy_users")
         ):
             raise ServiceError(
                 "invalid_request",
@@ -137,7 +137,8 @@ class BulkLedger:
                 400,
             )
         return sum(
-            canonical_sha256(with_users(spec, before, profiles=policy)) != canonical_sha256(document)
+            canonical_sha256(with_users(spec, before, profiles=policy, typed_web_proxy=True))
+            != canonical_sha256(document)
             for spec, document in zip(specs, after_documents, strict=True)
         )
 

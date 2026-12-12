@@ -320,6 +320,8 @@ def _render_http_route(
     path = route.path if route.path.startswith("/") else f"/{route.path}"
     if route.kind == "webproxy":
         connection_value = f"${upgrade_var}" if upgrade_var else "$http_connection"
+        # Overwrite unconditionally: without client-IP forwarding, hide client IPs and block spoofing.
+        forwarded_for = "$remote_addr" if forward_ip else "127.0.0.1"
         # Exact match on the no-slash base path returns 404 so nginx never synthesizes a 301 redirect.
         return (
             f"    location = {path} {{ return 404; }}\n"
@@ -327,7 +329,7 @@ def _render_http_route(
             f"        proxy_pass http://{upstream};\n"
             "        proxy_http_version 1.1;\n"
             "        proxy_set_header Host $host;\n"
-            "        proxy_set_header X-Forwarded-For $remote_addr;\n"
+            f"        proxy_set_header X-Forwarded-For {forwarded_for};\n"
             "        proxy_set_header Upgrade $http_upgrade;\n"
             f"        proxy_set_header Connection {connection_value};\n"
             "        proxy_connect_timeout 5s;\n"

@@ -20,6 +20,7 @@ pub const PREFIX: &str = "/s3cr3t/agent/v1";
 
 pub struct ServiceState {
     pub pki: TestPki,
+    pub fleet_epoch: u64,
     /// Polls answer these documents in turn, then `desired: null`.
     pub documents: VecDeque<Value>,
     /// Deliberately raw commands, including hostile ones; kept until a result is acknowledged.
@@ -92,7 +93,7 @@ impl ServiceState {
         self.sessions.clear();
         ok(json!({
             "type": "enrolled", "protocol": "meridian.agent/v1", "fleet_id": FLEET_ID,
-            "node_id": NODE_ID, "fleet_epoch": 1, "certificate_pem": certificate,
+            "node_id": NODE_ID, "fleet_epoch": self.fleet_epoch, "certificate_pem": certificate,
             "certificate_expires_at": "2027-01-27T00:00:00Z",
             "ca_certificate_pem": self.pki.ca_pem, "service_certificate_pem": self.pki.service_pem,
         }))
@@ -137,7 +138,7 @@ impl ServiceState {
         self.sessions.insert(token.clone());
         let now = now_unix().saturating_add_signed(self.clock_offset);
         ok(json!({
-            "type": "welcome", "protocol": "meridian.agent/v1", "fleet_epoch": 1,
+            "type": "welcome", "protocol": "meridian.agent/v1", "fleet_epoch": self.fleet_epoch,
             "capabilities": self.capabilities.iter().filter(|cap| body["capabilities"].as_array().unwrap()
                 .iter().any(|offered| offered.as_str() == Some(**cap))).collect::<Vec<_>>(), "session_token": token,
             "session_expires_at": format_unix(now + 3600), "server_time": format_unix(now),
@@ -240,6 +241,7 @@ impl FakeService {
     pub fn start(pki: &TestPki) -> FakeService {
         let state = Arc::new(Mutex::new(ServiceState {
             pki: pki.clone(),
+            fleet_epoch: 1,
             documents: VecDeque::new(),
             commands: Vec::new(),
             results: HashMap::new(),
