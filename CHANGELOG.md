@@ -12,6 +12,13 @@ describes your whole fleet; a small agent on every server applies it; and no
 server needs Docker. The first sections list what changed in each beta,
 newest first; the last is what 4.0 changes compared with 3.x.
 
+### Since 4.0.0b23
+
+- Added a four-choice Telegram WEB proxy step in `meridian setup` (skip, own DNS-only subdomain, free subdomain guide for `dynv6.net`/`dpdns.org`/`duckdns.org`, or zero-setup `sslip.io` quick test) and `--auto` / `--telegram-proxy-domain auto` support in `meridian node telegram-proxy`, `meridian deploy`, and `meridian node add`, with plain-language trade-offs when choosing a shared reflector address (shared Let's Encrypt limits, IP visibility, and IP-tied links).
+- Connected the setup wizard, CLI, and Owner Console UI directly to localized documentation pages (`https://getmeridian.org/<lang>/<page>/`), with a Quick-test badge on `sslip.io`/`nip.io` endpoints in Settings and Servers and an automated drift-guard test (`tests/test_docs_links.py`) verifying every code-to-docs link across all four locales.
+- Added two new four-language website guides (`telegram-proxy` and `how-blocking-works`, covering TSPU/DPI inspection, active probing, 16–24 KB throttling, and how Meridian's layers counter them), upgraded the build-time Mermaid SVG pipeline with rounded editorial cards, semantic color roles, and localized captions, and tightened existing docs across all four locales (fixing stale client-management notes, removing duplicated delivery sections, and removing operator CLI blocks from the end-user connecting guide).
+- Added cross-maintenance pointers in `AGENTS.md` and folder `CLAUDE.md` files for coupled code, UI, locale, contract, and documentation surfaces, and fixed GitHub Pages deployment artifact lookup after partial CI reruns.
+
 ### Since 4.0.0b22
 
 - Exit nodes can now run an optional Telegram WEB proxy using `telemt` 3.5.17 WEB mode, giving official Telegram apps (Desktop 7.1+, iOS 13.0+, Android 13.0+) direct access without a separate VPN app (#98).
