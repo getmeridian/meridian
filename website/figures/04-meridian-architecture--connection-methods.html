@@ -2,30 +2,230 @@
 <html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="shared.css">
 <style>
   table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--s1); border: 1px solid var(--b1); border-radius: 14px; overflow: hidden; }
-  th, td { text-align: left; padding: 14px 16px; border-top: 1px solid var(--b1); vertical-align: top; }
-  thead th { border-top: none; background: var(--s2); font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--t2); }
-  tbody th { font: 600 19px/1.2 var(--heading); width: 190px; }
+  th, td { text-align: start; padding: 14px 16px; border-top: 1px solid var(--b1); vertical-align: top; }
+  thead th { border-top: none; background: var(--s2); font: 500 12px/1.3 var(--label-font); letter-spacing: .08em; text-transform: uppercase; color: var(--t2); }
+  tbody th { font: 600 19px/1.25 var(--heading); width: 200px; }
   code { white-space: nowrap; }
-  tbody th small { display: block; font: 400 14px/1.3 var(--body); color: var(--t2); margin-top: 4px; }
-  td { font-size: 16px; color: var(--t2); }
-  td .yes, td .no { font-size: 16px; }
-  .order { font: 500 12px/1 var(--mono); color: var(--ac-ink); display: block; margin-bottom: 6px; letter-spacing: .08em; }
+  tbody th small { display: block; font: 400 14px/1.35 var(--body); color: var(--t2); margin-top: 4px; }
+  td { font-size: 15.5px; color: var(--t2); }
+  td .yes, td .no { font-size: 15.5px; }
+  .order { font: 500 12px/1.2 var(--label-font); color: var(--ac-ink); display: block; margin-bottom: 6px; letter-spacing: .08em; text-transform: uppercase; }
+  :root:is(:lang(fa), :lang(zh)) thead th,
+  :root:is(:lang(fa), :lang(zh)) .order { letter-spacing: normal; text-transform: none; font-size: 13px; }
 </style></head><body>
 <div class="fig">
-  <div class="eyebrow">Architecture</div>
-  <h1>Four connection methods, one subscription</h1>
-  <p class="lede">Every subscription lists the methods in this order. Apps that import Xray JSON, Mihomo, or sing-box switch to the next one when a method stops working.</p>
+  <div class="eyebrow" data-t="eyebrow">Architecture</div>
+  <h1 data-t="title">Four connection methods, one subscription</h1>
+  <p class="lede" data-t="lede">Every subscription lists the methods in this order. Apps that import Xray JSON, Mihomo, or sing-box switch to the next one when a method stops working.</p>
   <div class="body">
     <table>
-      <thead><tr><th>Method</th><th>Wire</th><th>Who terminates TLS</th><th>Through a relay</th><th>Through Cloudflare</th><th>Needs</th></tr></thead>
+      <thead>
+        <tr>
+          <th data-t="cMethod">Method</th>
+          <th data-t="cWire">Wire</th>
+          <th data-t="cTls">Who terminates TLS</th>
+          <th data-t="cRelay">Through a relay</th>
+          <th data-t="cCf">Through Cloudflare</th>
+          <th data-t="cNeeds">Needs</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><th><span class="order">1 · PRIMARY</span>Reality<small>VLESS, uTLS Chrome + Firefox copies</small></th><td>TCP 443, routed by SNI</td><td>Xray, with the exit's x25519 key</td><td><span class="yes">Yes</span><br>relays carry Reality only</td><td><span class="no">No</span><br>dials the server IP</td><td>Nothing</td></tr>
-        <tr><th><span class="order">2</span>XHTTP<small>VLESS in HTTPS requests</small></th><td>TCP 443, secret path</td><td>nginx: IP certificate, or your domain's</td><td><span class="no">No</span></td><td><span class="yes">Yes</span>, in domain mode</td><td>Nothing</td></tr>
-        <tr><th><span class="order">3</span>WSS<small>VLESS over WebSocket</small></th><td>TCP 443, secret path</td><td>nginx, domain certificate</td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td><td><code>--domain</code></td></tr>
-        <tr><th><span class="order">4 · LAST RESORT</span>Hysteria2<small>salamander, not QUIC-shaped</small></th><td>UDP 443, no nginx</td><td>Xray</td><td><span class="no">No</span></td><td><span class="no">No</span><br>Cloudflare can't carry UDP</td><td>On by default<br><code>--no-hysteria2</code> turns it off</td></tr>
+        <tr>
+          <th><span class="order" data-t="o1">1 / PRIMARY</span>Reality<small data-t="m1Sub">VLESS, uTLS Chrome + Firefox copies</small></th>
+          <td data-t="m1Wire">TCP 443, routed by SNI</td>
+          <td data-t="m1Tls">Xray, with the exit's x25519 key</td>
+          <td data-html="m1Relay"><span class="yes">Yes</span><br>relays carry Reality only</td>
+          <td data-html="m1Cf"><span class="no">No</span><br>dials the server IP</td>
+          <td data-t="m1Needs">Nothing</td>
+        </tr>
+        <tr>
+          <th><span class="order" data-t="o2">2</span>XHTTP<small data-t="m2Sub">VLESS in HTTPS requests</small></th>
+          <td data-t="m2Wire">TCP 443, secret path</td>
+          <td data-t="m2Tls">nginx: IP certificate, or your domain's</td>
+          <td data-html="m2Relay"><span class="no">No</span></td>
+          <td data-html="m2Cf"><span class="yes">Yes</span>, in domain mode</td>
+          <td data-t="m2Needs">Nothing</td>
+        </tr>
+        <tr>
+          <th><span class="order" data-t="o3">3</span>WSS<small data-t="m3Sub">VLESS over WebSocket</small></th>
+          <td data-t="m3Wire">TCP 443, secret path</td>
+          <td data-t="m3Tls">nginx, domain certificate</td>
+          <td data-html="m3Relay"><span class="no">No</span></td>
+          <td data-html="m3Cf"><span class="yes">Yes</span></td>
+          <td><code>--domain</code></td>
+        </tr>
+        <tr>
+          <th><span class="order" data-t="o4">4 / LAST RESORT</span>Hysteria2<small data-t="m4Sub">salamander, not QUIC-shaped</small></th>
+          <td data-t="m4Wire">UDP 443, no nginx</td>
+          <td data-t="m4Tls">Xray</td>
+          <td data-html="m4Relay"><span class="no">No</span></td>
+          <td data-html="m4Cf"><span class="no">No</span><br>Cloudflare can't carry UDP</td>
+          <td data-html="m4Needs">On by default<br><code>--no-hysteria2</code> turns it off</td>
+        </tr>
       </tbody>
     </table>
   </div>
-  <div class="foot"><span>getmeridian.org</span><span>Domain mode does not hide the server: Reality and Hysteria2 still dial its IP</span></div>
+  <div class="foot"><span class="mono">getmeridian.org</span><span data-t="footRight">Domain mode does not hide the server: Reality and Hysteria2 still dial its IP</span></div>
 </div>
+<script type="application/json" id="i18n">
+{
+  "en": {
+    "eyebrow": "Architecture",
+    "title": "Four connection methods, one subscription",
+    "lede": "Every subscription lists the methods in this order. Apps that import Xray JSON, Mihomo, or sing-box switch to the next one when a method stops working.",
+    "cMethod": "Method",
+    "cWire": "Wire",
+    "cTls": "Who terminates TLS",
+    "cRelay": "Through a relay",
+    "cCf": "Through Cloudflare",
+    "cNeeds": "Needs",
+    "o1": "1 / PRIMARY",
+    "m1Sub": "VLESS, uTLS Chrome + Firefox copies",
+    "m1Wire": "TCP 443, routed by SNI",
+    "m1Tls": "Xray, with the exit's x25519 key",
+    "m1Relay": "<span class=\"yes\">Yes</span><br>relays carry Reality only",
+    "m1Cf": "<span class=\"no\">No</span><br>dials the server IP",
+    "m1Needs": "Nothing",
+    "o2": "2",
+    "m2Sub": "VLESS in HTTPS requests",
+    "m2Wire": "TCP 443, secret path",
+    "m2Tls": "nginx: IP certificate, or your domain's",
+    "m2Relay": "<span class=\"no\">No</span>",
+    "m2Cf": "<span class=\"yes\">Yes</span>, in domain mode",
+    "m2Needs": "Nothing",
+    "o3": "3",
+    "m3Sub": "VLESS over WebSocket",
+    "m3Wire": "TCP 443, secret path",
+    "m3Tls": "nginx, domain certificate",
+    "m3Relay": "<span class=\"no\">No</span>",
+    "m3Cf": "<span class=\"yes\">Yes</span>",
+    "o4": "4 / LAST RESORT",
+    "m4Sub": "salamander, not QUIC-shaped",
+    "m4Wire": "UDP 443, no nginx",
+    "m4Tls": "Xray",
+    "m4Relay": "<span class=\"no\">No</span>",
+    "m4Cf": "<span class=\"no\">No</span><br>Cloudflare can't carry UDP",
+    "m4Needs": "On by default<br><code>--no-hysteria2</code> turns it off",
+    "footRight": "Domain mode does not hide the server: Reality and Hysteria2 still dial its IP"
+  },
+  "ru": {
+    "eyebrow": "Архитектура",
+    "title": "Четыре способа подключения, одна подписка",
+    "lede": "Каждая подписка перечисляет способы в этом порядке. Приложения с поддержкой Xray JSON, Mihomo или sing-box переключаются на следующий, если текущий перестал работать.",
+    "cMethod": "Способ",
+    "cWire": "Транспорт",
+    "cTls": "Кто завершает TLS",
+    "cRelay": "Через релей",
+    "cCf": "Через Cloudflare",
+    "cNeeds": "Требуется",
+    "o1": "1 / ОСНОВНОЙ",
+    "m1Sub": "VLESS, копии uTLS Chrome + Firefox",
+    "m1Wire": "TCP 443, маршрутизация по SNI",
+    "m1Tls": "Xray, по ключу x25519 выхода",
+    "m1Relay": "<span class=\"yes\">Да</span><br>релеи передают только Reality",
+    "m1Cf": "<span class=\"no\">Нет</span><br>соединение напрямую с IP",
+    "m1Needs": "Ничего",
+    "o2": "2",
+    "m2Sub": "VLESS внутри HTTPS-запросов",
+    "m2Wire": "TCP 443, секретный путь",
+    "m2Tls": "nginx: IP-сертификат или доменный",
+    "m2Relay": "<span class=\"no\">Нет</span>",
+    "m2Cf": "<span class=\"yes\">Да</span>, в доменном режиме",
+    "m2Needs": "Ничего",
+    "o3": "3",
+    "m3Sub": "VLESS поверх WebSocket",
+    "m3Wire": "TCP 443, секретный путь",
+    "m3Tls": "nginx, сертификат домена",
+    "m3Relay": "<span class=\"no\">Нет</span>",
+    "m3Cf": "<span class=\"yes\">Да</span>",
+    "o4": "4 / РЕЗЕРВНЫЙ",
+    "m4Sub": "salamander, не похож на QUIC",
+    "m4Wire": "UDP 443, без nginx",
+    "m4Tls": "Xray",
+    "m4Relay": "<span class=\"no\">Нет</span>",
+    "m4Cf": "<span class=\"no\">Нет</span><br>Cloudflare не передаёт UDP",
+    "m4Needs": "Включён по умолчанию<br><code>--no-hysteria2</code> отключает",
+    "footRight": "Доменный режим не скрывает IP сервера: Reality и Hysteria2 подключаются к нему напрямую"
+  },
+  "fa": {
+    "eyebrow": "معماری",
+    "title": "چهار روش اتصال، یک اشتراک",
+    "lede": "هر اشتراک این روش‌ها را به همین ترتیب فهرست می‌کند. برنامه‌هایی که Xray JSON، Mihomo یا sing-box را می‌خوانند، هنگام از کار افتادن یک روش به روش بعدی می‌روند.",
+    "cMethod": "روش",
+    "cWire": "بستر شبکه",
+    "cTls": "خاتمه‌دهندهٔ TLS",
+    "cRelay": "از طریق واسطه",
+    "cCf": "از طریق Cloudflare",
+    "cNeeds": "پیش‌نیاز",
+    "o1": "1 / اصلی",
+    "m1Sub": "VLESS با نسخه‌های uTLS Chrome و Firefox",
+    "m1Wire": "پورت TCP 443، مسیریابی با SNI",
+    "m1Tls": "Xray با کلید x25519 سرور خروجی",
+    "m1Relay": "<span class=\"yes\">بله</span><br>واسطه‌ها فقط Reality را عبور می‌دهند",
+    "m1Cf": "<span class=\"no\">خیر</span><br>مستقیم به IP سرور وصل می‌شود",
+    "m1Needs": "هیچ",
+    "o2": "2",
+    "m2Sub": "VLESS درون درخواست‌های HTTPS",
+    "m2Wire": "پورت TCP 443، مسیر مخفی",
+    "m2Tls": "nginx: گواهی IP یا گواهی دامنهٔ شما",
+    "m2Relay": "<span class=\"no\">خیر</span>",
+    "m2Cf": "<span class=\"yes\">بله</span>، در حالت دامنه",
+    "m2Needs": "هیچ",
+    "o3": "3",
+    "m3Sub": "VLESS روی WebSocket",
+    "m3Wire": "پورت TCP 443، مسیر مخفی",
+    "m3Tls": "nginx، گواهی دامنه",
+    "m3Relay": "<span class=\"no\">خیر</span>",
+    "m3Cf": "<span class=\"yes\">بله</span>",
+    "o4": "4 / آخرین گزینه",
+    "m4Sub": "salamander، بدون شکل QUIC",
+    "m4Wire": "پورت UDP 443، بدون nginx",
+    "m4Tls": "Xray",
+    "m4Relay": "<span class=\"no\">خیر</span>",
+    "m4Cf": "<span class=\"no\">خیر</span><br>Cloudflare ترافیک UDP را عبور نمی‌دهد",
+    "m4Needs": "پیش‌فرض روشن است<br><code>--no-hysteria2</code> آن را خاموش می‌کند",
+    "footRight": "حالت دامنه IP سرور را پنهان نمی‌کند: Reality و Hysteria2 همچنان مستقیم به IP وصل می‌شوند"
+  },
+  "zh": {
+    "eyebrow": "架构",
+    "title": "四种连接方式，一份订阅",
+    "lede": "每份订阅都按此顺序列出连接方式。支持导入 Xray JSON、Mihomo 或 sing-box 的应用会在某种方式失效时自动切换到下一种。",
+    "cMethod": "方式",
+    "cWire": "传输层",
+    "cTls": "TLS 终结方",
+    "cRelay": "经由中继",
+    "cCf": "经由 Cloudflare",
+    "cNeeds": "前提条件",
+    "o1": "1 / 首选",
+    "m1Sub": "VLESS，含 Chrome + Firefox 的 uTLS 指纹",
+    "m1Wire": "TCP 443，按 SNI 分流",
+    "m1Tls": "Xray，使用出口的 x25519 密钥",
+    "m1Relay": "<span class=\"yes\">支持</span><br>中继仅转发 Reality",
+    "m1Cf": "<span class=\"no\">不支持</span><br>直连服务器 IP",
+    "m1Needs": "无",
+    "o2": "2",
+    "m2Sub": "封装在 HTTPS 请求中的 VLESS",
+    "m2Wire": "TCP 443，秘密路径",
+    "m2Tls": "nginx：IP 证书或域名证书",
+    "m2Relay": "<span class=\"no\">不支持</span>",
+    "m2Cf": "<span class=\"yes\">支持</span>（域名模式）",
+    "m2Needs": "无",
+    "o3": "3",
+    "m3Sub": "基于 WebSocket 的 VLESS",
+    "m3Wire": "TCP 443，秘密路径",
+    "m3Tls": "nginx，域名证书",
+    "m3Relay": "<span class=\"no\">不支持</span>",
+    "m3Cf": "<span class=\"yes\">支持</span>",
+    "o4": "4 / 兜底",
+    "m4Sub": "salamander 混淆，不呈现 QUIC 特征",
+    "m4Wire": "UDP 443，不经 nginx",
+    "m4Tls": "Xray",
+    "m4Relay": "<span class=\"no\">不支持</span>",
+    "m4Cf": "<span class=\"no\">不支持</span><br>Cloudflare 不代理 UDP",
+    "m4Needs": "默认开启<br><code>--no-hysteria2</code> 可关闭",
+    "footRight": "域名模式不会隐藏服务器 IP：Reality 和 Hysteria2 仍直接连接其 IP"
+  }
+}
+</script>
+<script src="i18n.js"></script>
 </body></html>

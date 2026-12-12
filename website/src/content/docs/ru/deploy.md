@@ -45,6 +45,7 @@ ssh-copy-id root@198.51.100.10
 | `--domain DOMAIN` | (нет) | Ваш домен: переносит на него XHTTP и добавляет WSS (оба способа могут работать через CDN Cloudflare) |
 | `--self-steal` | выкл. | Маскировка под ваш собственный домен (`--sni` или `--domain`), направленный на этот сервер (см. [Ваш собственный домен](#ваш-собственный-домен-self-steal)) |
 | `--hysteria2/--no-hysteria2` | вкл. | Включить протокол Hysteria2 на порту UDP/443 как резервный способ для нестабильных сетей |
+| `--fingerprint NAME` | chrome | TLS-отпечаток клиента для Reality, XHTTP и WSS (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `random`, `randomized`) |
 | `--client-name NAME` | default | Имя первого клиента |
 | `--display-name NAME` | (нет) | Заголовок на страницах подключения и название подписки (например, «VPN Алисы») |
 | `--icon EMOJI_OR_URL` | (нет) | Значок для страницы подключения — эмодзи или ссылка на изображение |

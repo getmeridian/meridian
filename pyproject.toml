@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "meridian-vpn"
 dynamic = ["version"]
-description = "Deploy a self-hosted VPN server with a built-in web panel and shareable connection pages"
+description = "One command deploys a lightweight, stealth self-hosted VPN server, a management panel, and individual links for family and friends."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

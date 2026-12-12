@@ -75,12 +75,11 @@ const specs = [
   }
   .hero__title :global(em) {
     display: block;
-    font-style: italic;
+    font-style: normal;
     color: var(--ac-text);
-    letter-spacing: -.034em;
+    letter-spacing: inherit;
   }
-  .hero__title:lang(ru) { font-size: clamp(3rem, 5.1vw, 5.15rem); }
-  .hero__title:is(:lang(ru), :lang(fa), :lang(zh)) :global(em) { font-style: normal; letter-spacing: inherit; }
+  .hero__title:lang(ru) { font-size: clamp(2.85rem, 4.75vw, 4.75rem); }
   .hero__sub {
     margin: clamp(18px, 2vw, 27px) 0;
     max-width: 43ch;

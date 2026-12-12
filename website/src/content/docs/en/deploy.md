@@ -45,6 +45,7 @@ Hardening turns password login off after deploy, so keep the key: later commands
 | `--domain DOMAIN` | (none) | Your domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN |
 | `--self-steal` | off | Camouflage with your own domain (`--sni`, else `--domain`) instead of someone else's site (see [Your own domain](#your-own-domain-self-steal)) |
 | `--hysteria2/--no-hysteria2` | on | Offer Hysteria2 on UDP/443 as the last fallback |
+| `--fingerprint NAME` | chrome | TLS fingerprint clients present on Reality, XHTTP, and WSS (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `random`, `randomized`) |
 | `--client-name NAME` | default | Name of the first client |
 | `--display-name NAME` | (none) | Label for connection pages (e.g. "Alice's VPN") |
 | `--icon EMOJI_OR_URL` | (none) | Page icon — emoji or image URL |

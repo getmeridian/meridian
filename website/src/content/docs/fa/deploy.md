@@ -45,6 +45,7 @@ Hardening پس از deploy ورود با گذرواژه را خاموش می‌�
 | `--domain DOMAIN` | (هیچ) | دامنه شما: XHTTP به آن منتقل می‌شود و WSS اضافه می‌شود، هر دو از طریق CDN Cloudflare |
 | `--self-steal` | خاموش | استتار با دامنه خودتان (`--sni`، وگرنه `--domain`) به‌جای سایت دیگران ([دامنه خودتان](#دامنه-خودتان-self-steal) را ببینید) |
 | `--hysteria2/--no-hysteria2` | فعال | Hysteria2 را روی UDP/443 به عنوان آخرین fallback ارائه دهید |
+| `--fingerprint NAME` | chrome | اثر انگشت TLS که کلاینت‌ها در Reality، XHTTP و WSS نشان می‌دهند (`chrome`، `firefox`، `safari`، `ios`، `android`، `edge`، `random`، `randomized`) |
 | `--client-name NAME` | default | نام کلاینت اول |
 | `--display-name NAME` | (هیچ) | برچسب برای صفحات اتصال (مثل "VPN علی") |
 | `--icon EMOJI_OR_URL` | (هیچ) | آیکون صفحه — emoji یا URL تصویر |

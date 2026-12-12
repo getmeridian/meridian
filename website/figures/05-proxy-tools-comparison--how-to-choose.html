@@ -2,34 +2,185 @@
 <html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="shared.css">
 <style>
   .rows { display: grid; gap: 10px; }
-  .r { display: grid; grid-template-columns: 1fr 34px 250px; align-items: center; background: var(--s1); border: 1px solid var(--b1); border-radius: 12px; padding: 15px 20px; }
-  .r .need { font-size: 17.5px; }
+  .r { display: grid; grid-template-columns: 1fr 38px 285px; gap: 8px; align-items: center; background: var(--s1); border: 1px solid var(--b1); border-radius: 12px; padding: 15px 20px; }
+  .r .need { font-size: 17px; line-height: 1.4; }
   .r .tool { font: 600 20px/1.2 var(--heading); }
-  .r .tool small { display: block; font: 400 13.5px/1.3 var(--body); color: var(--t2); margin-top: 3px; }
+  .r .tool small { display: block; font: 400 13.5px/1.35 var(--body); color: var(--t2); margin-top: 4px; }
   .r.me { border-color: #c8933a66; background: linear-gradient(var(--ac-bg), var(--ac-bg)), var(--s1); }
   .r.me .tool { color: var(--ac-ink); }
+  .r .arrow svg { width: 20px; height: 20px; display: block; }
   .grid2 { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .grid2 .card { padding: 16px 20px; }
   .grid2 h4 { font: 600 16.5px/1.25 var(--heading); }
-  .grid2 p { font-size: 15.5px; margin-top: 4px; }
+  .grid2 ul { margin: 8px 0 0; padding-inline-start: 18px; color: var(--t2); font-size: 15px; }
+  .grid2 li { margin-top: 4px; }
 </style></head><body>
 <div class="fig">
-  <div class="eyebrow">Self-hosted proxy tools</div>
-  <h1>Start from what you need</h1>
-  <p class="lede">The tools differ less in protocols than in who does the server work.</p>
+  <div class="eyebrow" data-t="eyebrow">Self-hosted proxy tools</div>
+  <h1 data-t="title">Start from what you need</h1>
+  <p class="lede" data-t="lede">The tools differ less in protocols than in who does the server work.</p>
   <div class="body">
     <div class="rows">
-      <div class="r"><span class="need">Many protocols and per-user controls in a browser</span><span class="arrow">→</span><span class="tool">3x-ui<small>web panel for Xray-core</small></span></div>
-      <div class="r"><span class="need">Every Remnawave knob, your own reverse proxy and domain</span><span class="arrow">→</span><span class="tool">Remnawave<small>assembled by hand</small></span></div>
-      <div class="r"><span class="need">Setup from a desktop app, WireGuard-family protocols</span><span class="arrow">→</span><span class="tool">Outline or Amnezia<small>app-first</small></span></div>
-      <div class="r"><span class="need">One Reality server for a few people</span><span class="arrow">→</span><span class="tool">reality-ezpz<small>install script, no web panel</small></span></div>
-      <div class="r me"><span class="need">Reality, XHTTP, Hysteria2, and CDN fallback set up correctly on one or many servers, with relays and a reviewed plan for every change</span><span class="arrow">→</span><span class="tool">Meridian<small>CLI that builds a Remnawave fleet</small></span></div>
+      <div class="r">
+        <span class="need" data-t="n1">Many protocols and per-user controls in a browser</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        <span class="tool">3x-ui<small data-t="t1Sub">web panel for Xray-core</small></span>
+      </div>
+      <div class="r">
+        <span class="need" data-t="n2">Every Remnawave knob, your own reverse proxy and domain</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        <span class="tool">Remnawave<small data-t="t2Sub">assembled by hand</small></span>
+      </div>
+      <div class="r">
+        <span class="need" data-t="n3">Setup from a desktop app, WireGuard-family protocols</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        <span class="tool"><span data-t="t3Name">Outline or Amnezia</span><small data-t="t3Sub">app-first</small></span>
+      </div>
+      <div class="r">
+        <span class="need" data-t="n4">One Reality server for a few people</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        <span class="tool">reality-ezpz<small data-t="t4Sub">install script, no web panel</small></span>
+      </div>
+      <div class="r me">
+        <span class="need" data-t="n5">Reality, XHTTP, Hysteria2, CDN fallback, optional Telegram WEB proxy, relays, built-in web panel, and reviewed plans on one or many servers</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        <span class="tool">Meridian<small data-t="t5Sub">Native ctld + SQLite + Rust agent, zero Docker</small></span>
+      </div>
     </div>
     <div class="grid2">
-      <div class="card"><h4>Five questions that separate them</h4><p>What you install · who sets up certificates, firewall, and 443 · how users get connected · several servers? · can you see a change before it happens?</p></div>
-      <div class="card"><h4>Where Meridian is the wrong choice</h4><p>You need VMess, Trojan, Shadowsocks, WireGuard, or OpenVPN · the server hosts other services · you'd rather not use a terminal.</p></div>
+      <div class="card">
+        <h4 data-t="g1Title">Five questions that separate them</h4>
+        <ul>
+          <li data-t="g1i1">What you install on the server</li>
+          <li data-t="g1i2">Who sets up certificates, firewall, and port 443</li>
+          <li data-t="g1i3">How users get connected</li>
+          <li data-t="g1i4">Whether it scales to several servers</li>
+          <li data-t="g1i5">Whether you can review a change before it happens</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4 data-t="g2Title">Where Meridian is the wrong choice</h4>
+        <ul>
+          <li data-t="g2i1">You need VMess, Trojan, Shadowsocks, WireGuard, or OpenVPN</li>
+          <li data-t="g2i2">The server already hosts other services</li>
+          <li data-t="g2i3">You would rather never touch a terminal</li>
+        </ul>
+      </div>
     </div>
   </div>
-  <div class="foot"><span>getmeridian.org</span><span>Claims checked against each project's own docs</span></div>
+  <div class="foot"><span class="mono">getmeridian.org</span><span data-t="footRight">Claims checked against each project's own docs</span></div>
 </div>
+<script type="application/json" id="i18n">
+{
+  "en": {
+    "eyebrow": "Self-hosted proxy tools",
+    "title": "Start from what you need",
+    "lede": "The tools differ less in protocols than in who does the server work.",
+    "n1": "Many protocols and per-user controls in a browser",
+    "t1Sub": "web panel for Xray-core",
+    "n2": "Every Remnawave knob, your own reverse proxy and domain",
+    "t2Sub": "assembled by hand",
+    "n3": "Setup from a desktop app, WireGuard-family protocols",
+    "t3Name": "Outline or Amnezia",
+    "t3Sub": "app-first",
+    "n4": "One Reality server for a few people",
+    "t4Sub": "install script, no web panel",
+    "n5": "Reality, XHTTP, Hysteria2, CDN fallback, optional Telegram WEB proxy, relays, built-in web panel, and reviewed plans on one or many servers",
+    "t5Sub": "Native ctld + SQLite + Rust agent, zero Docker",
+    "g1Title": "Five questions that separate them",
+    "g1i1": "What you install on the server",
+    "g1i2": "Who sets up certificates, firewall, and port 443",
+    "g1i3": "How users get connected",
+    "g1i4": "Whether it scales to several servers",
+    "g1i5": "Whether you can review a change before it happens",
+    "g2Title": "Where Meridian is the wrong choice",
+    "g2i1": "You need VMess, Trojan, Shadowsocks, WireGuard, or OpenVPN",
+    "g2i2": "The server already hosts other services",
+    "g2i3": "You would rather never touch a terminal",
+    "footRight": "Claims checked against each project's own docs"
+  },
+  "ru": {
+    "eyebrow": "Инструменты для своего прокси",
+    "title": "Отталкивайтесь от своей задачи",
+    "lede": "Эти инструменты различаются не столько протоколами, сколько тем, кто выполняет серверную работу.",
+    "n1": "Много протоколов и ручное управление пользователями в браузере",
+    "t1Sub": "веб-панель для Xray-core",
+    "n2": "Все настройки Remnawave, свой обратный прокси и домен",
+    "t2Sub": "ручная сборка",
+    "n3": "Настройка из десктопного приложения, протоколы семейства WireGuard",
+    "t3Name": "Outline или Amnezia",
+    "t3Sub": "ориентированы на приложение",
+    "n4": "Один сервер Reality для нескольких человек",
+    "t4Sub": "скрипт установки, без веб-панели",
+    "n5": "Reality, XHTTP, Hysteria2, резерв через CDN, опциональный Telegram WEB прокси, релеи, встроенная веб-панель и проверяемые планы для одного или многих серверов",
+    "t5Sub": "Нативный ctld + SQLite + Rust-агент, без Docker",
+    "g1Title": "Пять вопросов, которые их разделяют",
+    "g1i1": "Что именно ставится на сервер",
+    "g1i2": "Кто настраивает сертификаты, файрвол и порт 443",
+    "g1i3": "Как подключаются пользователи",
+    "g1i4": "Удобно ли управлять несколькими серверами",
+    "g1i5": "Можно ли проверить изменения до их применения",
+    "g2Title": "Когда Meridian не подойдёт",
+    "g2i1": "Нужны VMess, Trojan, Shadowsocks, WireGuard или OpenVPN",
+    "g2i2": "На сервере уже работают другие сервисы",
+    "g2i3": "Вы вообще не хотите открывать терминал",
+    "footRight": "Факты сверены с документацией каждого проекта"
+  },
+  "fa": {
+    "eyebrow": "ابزارهای پروکسی خودمیزبان",
+    "title": "از نیاز خودتان شروع کنید",
+    "lede": "تفاوت این ابزارها کمتر در پروتکل‌هاست و بیشتر در این است که چه کسی کارهای سرور را انجام می‌دهد.",
+    "n1": "پروتکل‌های متنوع و کنترل هر کاربر در مرورگر",
+    "t1Sub": "پنل وب برای Xray-core",
+    "n2": "همهٔ تنظیمات Remnawave با ریورس پروکسی و دامنهٔ خودتان",
+    "t2Sub": "چیدمان دستی",
+    "n3": "راه‌اندازی از برنامهٔ دسکتاپ، پروتکل‌های خانوادهٔ WireGuard",
+    "t3Name": "Outline یا Amnezia",
+    "t3Sub": "برنامه‌محور",
+    "n4": "یک سرور Reality برای چند نفر",
+    "t4Sub": "اسکریپت نصب، بدون پنل وب",
+    "n5": "پروتکل‌های Reality، XHTTP و Hysteria2، مسیر جایگزین CDN، پروکسی اختیاری Telegram WEB، سرورهای واسطه، پنل وب داخلی و برنامه‌های بازبینی‌شده روی یک یا چند سرور",
+    "t5Sub": "سرویس بومی ctld + SQLite + عامل Rust، بدون Docker",
+    "g1Title": "پنج پرسشی که آن‌ها را جدا می‌کند",
+    "g1i1": "چه چیزی روی سرور نصب می‌شود",
+    "g1i2": "چه کسی گواهی‌ها، فایروال و پورت ۴۴۳ را تنظیم می‌کند",
+    "g1i3": "کاربران چطور وصل می‌شوند",
+    "g1i4": "آیا برای چند سرور هم مناسب است",
+    "g1i5": "آیا پیش از اعمال تغییر می‌توان آن را بازبینی کرد",
+    "g2Title": "کجا Meridian انتخاب مناسبی نیست",
+    "g2i1": "به VMess، Trojan، Shadowsocks، WireGuard یا OpenVPN نیاز دارید",
+    "g2i2": "سرور هم‌زمان سرویس‌های دیگری را میزبانی می‌کند",
+    "g2i3": "ترجیح می‌دهید اصلاً سراغ ترمینال نروید",
+    "footRight": "موارد با مستندات رسمی هر پروژه بررسی شده‌اند"
+  },
+  "zh": {
+    "eyebrow": "自建代理工具对比",
+    "title": "从你的实际需求出发",
+    "lede": "这些工具的差别不在于协议本身，而在于由谁来承担服务器配置和维护工作。",
+    "n1": "在浏览器中管理多种协议和逐用户控制",
+    "t1Sub": "Xray-core 的 Web 面板",
+    "n2": "需要 Remnawave 的全部开关，自配反向代理与域名",
+    "t2Sub": "手工组装",
+    "n3": "通过桌面端应用配置，使用 WireGuard 系列协议",
+    "t3Name": "Outline 或 Amnezia",
+    "t3Sub": "应用优先",
+    "n4": "给少数人搭一台 Reality 服务器",
+    "t4Sub": "安装脚本，无 Web 面板",
+    "n5": "在一台或多台服务器上正确部署 Reality、XHTTP、Hysteria2、CDN 兜底、可选 Telegram WEB 代理、中继、内置 Web 面板和变更前审核计划",
+    "t5Sub": "原生 ctld + SQLite + Rust 节点代理，零 Docker",
+    "g1Title": "区分它们的五个问题",
+    "g1i1": "在服务器上安装哪些组件",
+    "g1i2": "由谁配置证书、防火墙和 443 端口",
+    "g1i3": "用户如何获取连接并上手",
+    "g1i4": "是否支持扩展到多台服务器",
+    "g1i5": "变更执行前能否先预览和审核",
+    "g2Title": "不适合选择 Meridian 的场景",
+    "g2i1": "需要 VMess、Trojan、Shadowsocks、WireGuard 或 OpenVPN",
+    "g2i2": "同一台服务器还托管着其他服务",
+    "g2i3": "你完全不想使用终端",
+    "footRight": "各项说明均核对自对应项目的官方文档"
+  }
+}
+</script>
+<script src="i18n.js"></script>
 </body></html>

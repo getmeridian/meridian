@@ -1,8 +1,37 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/logo-512.png" width="80" alt="Meridian">
+  <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/logo-512.png" width="72" alt="Meridian">
 </p>
 
 <h1 align="center">Meridian</h1>
+
+<p align="center">
+  <strong>Your own VPN. Deployed right, easy to share.</strong><br>
+  One command deploys a lightweight, stealth VPN server on your own VPS,<br>
+  with a management panel and individual links for family and friends.
+</p>
+
+<p align="center">
+  <a href="https://getmeridian.org/">Website</a> |
+  <a href="https://getmeridian.org/en/getting-started/">Docs</a> |
+  <a href="https://getmeridian.org/en/blog/">Blog</a> |
+  <a href="https://getmeridian.org/en/blog/07-introducing-meridian-4/">What's new in v4</a>
+</p>
+
+<p align="center">
+  Demo:
+  <a href="https://getmeridian.org/demo/console/">Web Panel</a> |
+  <a href="https://getmeridian.org/demo/">Connection Page</a>
+</p>
+
+<p align="center">
+  <sub>
+    Site &amp; docs:
+    <a href="https://getmeridian.org/">English</a> |
+    <a href="https://getmeridian.org/ru/">Русский</a> |
+    <a href="https://getmeridian.org/fa/">فارسی</a> |
+    <a href="https://getmeridian.org/zh/">中文</a>
+  </sub>
+</p>
 
 <p align="center">
   <a href="https://github.com/getmeridian/meridian/actions/workflows/ci.yml"><img src="https://github.com/getmeridian/meridian/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,94 +40,83 @@
   <a href="https://github.com/getmeridian/meridian/stargazers"><img src="https://img.shields.io/github/stars/getmeridian/meridian" alt="GitHub stars"></a>
 </p>
 
-<p align="center"><b>Deploy it right. Share it easily.</b><br>Turn a fresh Debian or Ubuntu VPS into a hardened self-hosted VPN with a built-in web panel, per-person connection pages, and optional Telegram WEB proxy.</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/overview.webp" width="760" alt="Meridian sets up firewall, SSH hardening, nginx SNI routing on port 443, Xray (Reality, XHTTP, Hysteria2), control service and web panel, and TLS certificates, then generates a connection page and subscription URL for each person">
-</p>
-
-Meridian runs from your computer over SSH, configures and verifies the server with real traffic, and requires no Docker and no domain to get started. Each person gets their own **connection page** with one-tap setup; you get a self-hosted **web panel** to manage people and monitor servers from any browser.
-
-<p align="center">
-  <a href="https://getmeridian.org/#video"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/video/meridian-setup-thumbnail.jpg" width="640" alt="Video: a full meridian setup, start to finish"></a>
-  <br><sub><a href="https://getmeridian.org/#video">Watch a full <code>meridian setup</code></a> (3½ min) | <a href="https://getmeridian.org/video/meridian-setup.mp4">download MP4</a> | <a href="https://getmeridian.org/ru/#video">по-русски</a></sub>
-</p>
-
-## Web panel and connection pages
-
-Interactive browser demos with sample data:
+<br>
 
 <table>
   <tr>
-    <td width="30%" valign="top"><a href="https://getmeridian.org/demo/"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/connection-page-phone.webp" alt="Connection page on a phone: pick a platform and app, import with one tap, and connect"></a></td>
-    <td width="70%" valign="top"><a href="https://getmeridian.org/demo/console/"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/console-people.webp" alt="Web panel People list: status, expiry, last seen, and traffic against limits"></a></td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="https://getmeridian.org/demo/"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/connection-page-account.webp" alt="Account panel on a connection page: status, traffic, and days left"></a></td>
-    <td valign="top"><a href="https://getmeridian.org/demo/console/#/servers"><img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/console-servers.webp" alt="Web panel Servers screen: node health, versions, and monthly allowances"></a></td>
+    <td width="29%" valign="top">
+      <a href="https://getmeridian.org/demo/">
+        <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/connection-page-phone.webp" alt="Connection page on a phone: pick a platform and app, import with one tap, and connect">
+      </a>
+    </td>
+    <td width="71%" valign="top">
+      <a href="https://getmeridian.org/demo/console/">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/console-people-dark.webp">
+          <img src="https://raw.githubusercontent.com/getmeridian/meridian/main/website/public/img/showcase/console-people.webp" alt="Web panel People list: status, expiry, last seen, and traffic against limits">
+        </picture>
+      </a>
+    </td>
   </tr>
 </table>
 
-<p align="center"><b><a href="https://getmeridian.org/demo/">Try the connection page</a></b> | <b><a href="https://getmeridian.org/demo/console/">Try the web panel</a></b></p>
+<p align="center">
+  <sub>Interactive browser demos with sample data: <strong><a href="https://getmeridian.org/demo/">Connection page</a></strong> | <strong><a href="https://getmeridian.org/demo/console/">Web panel</a></strong></sub>
+</p>
 
-- **Web panel (`meridian panel`):** manage people, share links and QR codes, set expiry dates, traffic quotas, and optional device limits, cut off active sessions, and monitor server health.
-- **Connection page:** available in English, Russian, Persian, and Chinese. Shows recommended apps, one-tap import, QR code, account status, and an optional one-tap **Telegram only** link. The same URL works directly as a subscription in VPN apps (`Xray JSON`, `Mihomo`, `sing-box`, `Base64`).
-
-## Install
-
-macOS or Linux (Windows via [WSL](https://getmeridian.org/en/wsl/)):
-
-```bash
-curl -sSf https://getmeridian.org/install.sh | bash
-```
-
-Or with Python (`uv` / `pipx`): `uv tool install 'meridian-vpn>=4.0.0b0,<5'`
-
-Requirements: a fresh Debian or Ubuntu VPS reachable over SSH with a key (root or passwordless sudo).
+---
 
 ## Quick start
 
+Install on macOS or Linux (Windows via [WSL](https://getmeridian.org/en/wsl/)):
+
 ```bash
+curl -sSf https://getmeridian.org/install.sh | bash
 meridian setup
 ```
 
-The interactive wizard walks through server setup, camouflage selection, optional domain or Telegram WEB proxy, and your first users, showing a plan before touching anything.
+> Prefer Python tooling? `uv tool install 'meridian-vpn>=4.0.0b0,<5'`
+> You only need SSH access to a fresh Debian or Ubuntu VPS (root or passwordless `sudo`). No Docker and no domain required.
 
-For a single server in one line:
+`meridian setup` walks through server selection, camouflage, optional domain or Telegram WEB proxy, and your first users, showing the exact plan before changing anything on the server. To deploy a single server non-interactively:
 
 ```bash
 meridian deploy 198.51.100.10 --client-name alice
 ```
 
-Send each person their link. Useful day-to-day commands:
+---
 
-```bash
-meridian panel                                      # open the web panel
-meridian client add bob carol                       # add people
-meridian node telegram-proxy main tg.example.com    # add Telegram WEB proxy (or --auto to test)
-meridian test                                       # test traffic end to end
-```
+## Why Meridian
 
-## What Meridian sets up
+- **Lightweight native stack, zero Docker:** runs comfortably on a 1 GB RAM / 1 vCPU VPS using a single SQLite-backed control service (`ctld`), a static outbound-only Rust node agent (`netagent`), Xray, and nginx. No PostgreSQL, Redis/Valkey, or container daemon.
+- **Stealth and hardened by default:** nginx demultiplexes TCP 443 by SNI without decrypting, sending unauthenticated probes to a real website with a valid certificate. Every deploy sets up key-only SSH, UFW, fail2ban, BBR, automatic Let's Encrypt (including bare-IP certificates without a domain), disabled request logs, and zero stored client IPs.
+- **Multiple transports on port 443:** VLESS+Reality and XHTTP over TCP 443 alongside Hysteria2 over UDP 443 with Salamander obfuscation, so apps fail over automatically when one transport degrades.
+- **Optional Telegram WEB proxy:** runs `telemt` WEB mode on a dedicated subdomain behind a stock nginx `404` decoy so official Telegram apps connect without a VPN client ([guide](https://getmeridian.org/en/telegram-proxy/)).
+- **Sharing without tech support:** every person gets an individual connection page in English, Russian, Persian, or Chinese with recommended apps, one-tap import, QR code, account status, and a subscription URL (`Xray JSON`, `Mihomo`, `sing-box`, `Base64`) that updates automatically when you add or replace servers.
+- **Management panel included (`meridian panel`):** protected by TOTP or WebAuthn passkeys. Add or revoke people, copy links and QR codes, set expiry dates, traffic quotas, and device limits, cut off active sessions, and monitor server health.
+- **Scale and recover cleanly:** add exits, domestic Realm relays, or split-routing gateways through reviewed `plan` and `apply` changes; keep encrypted off-server backups (`meridian backup pull`) and rebuild on a fresh VPS with `meridian restore`.
 
-- **Multiple transports on port 443:** VLESS+Reality and XHTTP on TCP 443, plus Hysteria2 on UDP 443 with Salamander obfuscation. Capable apps switch automatically if one path degrades.
-- **SNI camouflage:** nginx routes TCP 443 by SNI without decrypting. Probes without your key reach a real site (or your own domain with `--self-steal`) and see a valid certificate.
-- **Optional Telegram WEB proxy:** runs `telemt` WEB mode on a dedicated subdomain with a stock nginx `404` decoy so official Telegram apps (iOS 13.0+, Android 13.0+, Desktop 7.1+) connect without a VPN app. [Guide](https://getmeridian.org/en/telegram-proxy/).
-- **Hardening and privacy:** key-only SSH, fail2ban, BBR, UFW, automatic Let's Encrypt certificates (including IP certificates with no domain), disabled nginx request logs, and no stored client IPs.
-- **Scale and recovery:** add exits, domestic relays, or routing gateways anytime, keep encrypted off-server backups (`meridian backup pull`), and rebuild on a new VPS with `meridian restore`.
+---
 
-## Grow and diagnose
+## Day-to-day commands
 
-```bash
-meridian node add 198.51.100.20 --name germany      # add another exit
-meridian relay add 203.0.113.10 --exit main         # add a domestic Realm relay
-meridian node replace main 198.51.100.30            # move a blocked exit without breaking links
-meridian test 198.51.100.10 --probe                 # inspect the server as a censor sees it
-meridian check                                      # check server health over SSH
-meridian doctor --ai                                # redacted diagnostic report
-```
+| Command | What it does |
+|---------|--------------|
+| `meridian panel` | Open the self-hosted web management panel |
+| `meridian client add bob carol` | Create individual links and connection pages |
+| `meridian node add 198.51.100.20 --name germany` | Add another exit node (outbound-only `netagent`) |
+| `meridian relay add 203.0.113.10 --exit main` | Add a domestic Realm relay in front of an exit |
+| `meridian node replace main 198.51.100.30` | Move a blocked exit to a fresh VPS without breaking links |
+| `meridian node telegram-proxy main tg.example.com` | Add a Telegram WEB proxy (or `--auto` to test) |
+| `meridian test --probe` | Verify end-to-end traffic and inspect the server as a censor sees it |
+| `meridian backup pull` / `meridian restore` | Pull an encrypted backup or rebuild on a new server |
+| `meridian check` / `meridian doctor --ai` | Check fleet health over SSH or generate a redacted diagnostic report |
 
-## Client apps
+---
+
+## Supported client apps
+
+Each connection page recommends the right client for the visitor's device automatically:
 
 | App | Platforms |
 |-----|-----------|
@@ -107,12 +125,23 @@ meridian doctor --ai                                # redacted diagnostic report
 | [Clash Mi](https://clashmi.app/download) | iOS, Android, Windows, macOS, Linux |
 | [Throne](https://github.com/throneproj/Throne/releases/latest) | Windows, macOS, Linux |
 
-Each connection page recommends the right app for the visitor's device.
+And more: any client that imports `Xray JSON`, `Mihomo`, `sing-box`, or `Base64` subscriptions works out of the box.
+
+---
 
 ## Documentation
 
-- **Guides:** [Getting started](https://getmeridian.org/en/getting-started/) | [Deploy](https://getmeridian.org/en/deploy/) | [Domain mode](https://getmeridian.org/en/domain-mode/) | [Telegram WEB proxy](https://getmeridian.org/en/telegram-proxy/) | [How blocking works](https://getmeridian.org/en/how-blocking-works/) | [Recovery](https://getmeridian.org/en/recovery/)
-- **Reference:** [CLI reference](https://getmeridian.org/en/cli-reference/) | [Architecture](https://getmeridian.org/en/architecture/) | [Security](https://getmeridian.org/en/security/)
-- **AI agents:** run `meridian help agents` or point your agent at [getmeridian.org/llms.txt](https://getmeridian.org/llms.txt)
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) | [Issues](https://github.com/getmeridian/meridian/issues)
-- **License:** [MIT](LICENSE)
+| Topic | Links |
+|-------|-------|
+| **Getting started** | [Quick guide](https://getmeridian.org/en/getting-started/), [Installation](https://getmeridian.org/en/installation/), [Windows (WSL)](https://getmeridian.org/en/wsl/), [Deploy](https://getmeridian.org/en/deploy/) |
+| **Operations** | [Domain mode](https://getmeridian.org/en/domain-mode/), [Relays](https://getmeridian.org/en/relay/), [Telegram WEB proxy](https://getmeridian.org/en/telegram-proxy/), [Recovery](https://getmeridian.org/en/recovery/) |
+| **Reference & blog** | [CLI reference](https://getmeridian.org/en/cli-reference/), [Architecture](https://getmeridian.org/en/architecture/), [Security](https://getmeridian.org/en/security/), [Meridian 4 blog post](https://getmeridian.org/en/blog/07-introducing-meridian-4/) |
+| **AI agents** | Run `meridian help agents` or point your agent at [getmeridian.org/llms.txt](https://getmeridian.org/llms.txt) |
+
+<br>
+
+<p align="center">
+  <a href="CONTRIBUTING.md">Contributing</a> |
+  <a href="https://github.com/getmeridian/meridian/issues">Issues</a> |
+  <a href="LICENSE">MIT License</a>
+</p>

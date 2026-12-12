@@ -1,0 +1,43 @@
+---
+import BlogListing from '../../../../components/blog/BlogListing.astro';
+import { getPosts, orderedCategories, type Post } from '../../../../components/blog/posts';
+import { LOCALES, type Locale } from '../../../../i18n/locales';
+import { blogUi, type BlogCategory } from '../../../../i18n/blog';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const locale of LOCALES) {
+    const all = await getPosts(locale);
+    for (const category of orderedCategories(all)) {
+      paths.push({
+        params: { locale, category },
+        props: {
+          locale,
+          category,
+          posts: all.filter((p) => p.data.category === category),
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  locale: Locale;
+  category: BlogCategory;
+  posts: Post[];
+}
+
+const { locale, category, posts } = Astro.props;
+const ui = blogUi(locale);
+const categoryName = ui.categories[category];
+---
+
+<BlogListing
+  locale={locale}
+  title={`${categoryName} | ${ui.title}`}
+  heading={categoryName}
+  description={ui.categoryCount(posts.length, categoryName)}
+  posts={posts}
+  category={category}
+/>

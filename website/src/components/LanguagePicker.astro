@@ -9,15 +9,28 @@ import { LOCALES, LOCALE_INFO, homeOf, type Locale } from '../i18n';
 interface Props {
   locale: Locale;
   label: string;
+  alternates?: { hreflang: string; href: string }[];
 }
 
-const { locale, label } = Astro.props;
+const { locale, label, alternates } = Astro.props;
+
+function hrefFor(target: Locale): string {
+  const match = alternates?.find((a) => a.hreflang === LOCALE_INFO[target].hreflang);
+  if (match) {
+    try {
+      return new URL(match.href).pathname;
+    } catch {
+      return match.href;
+    }
+  }
+  return homeOf(target);
+}
 ---
 
 <nav class="lang-picker" aria-label={label} data-t-label="nav.language">
   {LOCALES.map((l) => (
     <a
-      href={homeOf(l)}
+      href={hrefFor(l)}
       hreflang={LOCALE_INFO[l].hreflang}
       lang={LOCALE_INFO[l].lang}
       data-lang-choice={l}

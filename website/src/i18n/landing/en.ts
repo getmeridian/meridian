@@ -7,21 +7,21 @@
  */
 export const en = {
   // Page metadata
-  'page.title': 'Meridian — Self-Hosted VPN, Deployed Right',
+  'page.title': 'Meridian — Your Own VPN, Deployed Right',
   'page.description':
-    'One command deploys a hardened VLESS+Reality VPN server with a built-in web panel and a link to share. Open source.',
-  'page.ogAlt': 'Meridian: Your own VPN. A link to share.',
+    'One command deploys a lightweight, stealth self-hosted VPN server, a management panel, and individual links for family and friends. Open source.',
+  'page.ogAlt': 'Meridian: Your own VPN. Deployed right, easy to share.',
 
   // Hero
-  'hero.title': 'Your own VPN. <em>A link to share.</em>',
-  'hero.sub': 'Meridian sets up a VPN on your server that can blend in with ordinary web traffic. Each person you invite gets a private connection link.',
+  'hero.title': 'Your own VPN. <em>Deployed right, easy&nbsp;to&nbsp;share.</em>',
+  'hero.sub': 'One command deploys a lightweight, stealth VPN server on your own VPS, with a management panel and individual links for family and friends. No Docker required.',
   'hero.cta': 'Set up Meridian',
   'hero.demo': 'Try the demos',
   'hero.grab': 'Spin globe or trace connections',
   'hero.keys': 'Use the arrow keys to rotate, Home to reset, or Enter to trace the connections.',
   'hero.pause': 'Pause globe animation',
   'hero.resume': 'Resume globe animation',
-  'hero.mapAlt': 'An illustrated globe with example city routes, including Omsk via Moscow to Amsterdam.',
+  'hero.mapAlt': 'An illustrated globe showing encrypted connection streams moving between hubs worldwide.',
 
   // Server requirements and project license
   'spec.server': 'Server OS',

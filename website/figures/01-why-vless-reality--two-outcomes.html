@@ -1,59 +1,171 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="shared.css">
 <style>
-  .hello { display: grid; grid-template-columns: 1fr; gap: 14px; }
   .wire { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 18px; }
-  .branch { border-radius: 12px; padding: 20px 22px; border: 1px solid; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .branch { border-radius: 12px; padding: 20px 22px; border: 1px solid; display: flex; flex-direction: column; }
   .branch.ok { background: var(--ok-bg); border-color: #2d8b5f33; }
   .branch.probe { background: var(--s2); border-color: var(--b2); }
-  .branch h3 { font: 600 21px/1.2 var(--heading); }
-  .branch .who { font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
-  .ok .who { color: var(--ok); } .probe .who { color: var(--t2); }
-  ol { margin: 12px 0 0 20px; color: var(--t2); } li { margin-top: 5px; }
-  .result { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--b2); font-weight: 600; }
+  .branch h3 { font: 600 21px/1.25 var(--heading); }
+  .branch .who { font: 500 12px/1.2 var(--label-font); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
+  :root:is(:lang(fa), :lang(zh)) .branch .who,
+  :root:is(:lang(fa), :lang(zh)) .badge { letter-spacing: normal; text-transform: none; }
+  .ok .who { color: var(--ok); }
+  .probe .who { color: var(--t2); }
+  ol { margin: 12px 0 0; padding-inline-start: 20px; color: var(--t2); }
+  li { margin-top: 6px; }
+  .result { margin-top: auto; padding-top: 14px; border-top: 1px dashed var(--b2); font-weight: 600; display: flex; align-items: baseline; gap: 10px; }
+  .ok .result { margin-top: 16px; color: var(--ok); }
+  .probe .result { margin-top: 16px; color: var(--t1); }
+  .badge { flex: none; font: 500 11px/1 var(--label-font); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--b2); background: var(--s1); color: var(--t2); }
+  .ok .badge { color: var(--ok); border-color: #23744f40; background: var(--s1); }
   .fork { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; height: 26px; margin-top: 4px; }
-  .fork div { border-left: 2px solid var(--b2); margin-left: 50%; }
+  .fork div { border-inline-start: 2px solid var(--b2); margin-inline-start: 50%; }
 </style></head><body>
 <div class="fig">
-  <div class="eyebrow">VLESS + Reality</div>
-  <h1>One Client Hello, two outcomes</h1>
-  <p class="lede">On the wire, a real client and a censor's probe send the same thing. Only the server can tell them apart, and it answers the probe with a real website.</p>
+  <div class="eyebrow" data-t="eyebrow">VLESS + Reality</div>
+  <h1 data-t="title">One Client Hello, two outcomes</h1>
+  <p class="lede" data-t="lede">On the wire, a real client and a censor's probe send the same thing. Only the server can tell them apart, and it answers the probe with a real website.</p>
   <div class="body">
     <div class="card">
-      <div class="label">What the censor sees, either way</div>
+      <div class="label" data-t="wireLabel">What the censor sees, either way</div>
       <div class="wire">
-        <span class="pill">TCP 443</span>
-        <span class="pill">TLS 1.3 Client Hello</span>
-        <span class="pill ac">SNI = camouflage target</span>
-        <span class="pill">Chrome fingerprint (uTLS)</span>
-        <span class="pill">random-looking session ID</span>
+        <span class="pill" data-t="p1">TCP 443</span>
+        <span class="pill" data-t="p2">TLS 1.3 Client Hello</span>
+        <span class="pill ac" data-t="p3">SNI = camouflage target</span>
+        <span class="pill" data-t="p4">Chrome fingerprint (uTLS)</span>
+        <span class="pill" data-t="p5">random-looking session ID</span>
       </div>
     </div>
     <div class="fork"><div></div><div></div></div>
-    <div class="split" style="margin-top:0">
+    <div class="split">
       <div class="branch ok">
-        <div class="who">Client with the exit's public key</div>
-        <h3>Token in the session ID checks out</h3>
+        <div class="who" data-t="okWho">Client with the exit's public key</div>
+        <h3 data-t="okTitle">Token in the session ID checks out</h3>
         <ol>
-          <li>Server finishes the TLS handshake itself</li>
-          <li>Temporary certificate, verified with the shared x25519 secret</li>
-          <li>VLESS runs inside the TLS session</li>
+          <li data-t="ok1">Server finishes the TLS handshake itself</li>
+          <li data-t="ok2">Temporary certificate, verified with the shared x25519 secret</li>
+          <li data-t="ok3">VLESS runs inside the TLS session</li>
         </ol>
-        <div class="result" style="color:var(--ok)">→ Encrypted tunnel to the open internet</div>
+        <div class="result"><span class="badge" data-t="resultBadge">Outcome</span><span data-t="okResult">Encrypted tunnel to the open internet</span></div>
       </div>
       <div class="branch probe">
-        <div class="who">Prober, scanner, or wrong key</div>
-        <h3>No valid token</h3>
+        <div class="who" data-t="probeWho">Prober, scanner, or wrong key</div>
+        <h3 data-t="probeTitle">No valid token</h3>
         <ol>
-          <li>Server relays the whole connection to the real target site</li>
-          <li>Prober completes a handshake with that site</li>
-          <li>It receives the site's genuine CA-signed certificate</li>
+          <li data-t="probe1">Server relays the whole connection to the real target site</li>
+          <li data-t="probe2">Prober completes a handshake with that site</li>
+          <li data-t="probe3">It receives the site's genuine CA-signed certificate</li>
         </ol>
-        <div class="result" style="color:var(--t1)">→ An ordinary website. Nothing to block on.</div>
+        <div class="result"><span class="badge" data-t="resultBadge">Outcome</span><span data-t="probeResult">An ordinary website. Nothing to block on.</span></div>
       </div>
     </div>
   </div>
-  <div class="foot"><span>getmeridian.org</span><span>Reality keeps the private key on the exit; clients hold only the public key</span></div>
+  <div class="foot"><span class="mono">getmeridian.org</span><span data-t="footRight">Reality keeps the private key on the exit; clients hold only the public key</span></div>
 </div>
+<script type="application/json" id="i18n">
+{
+  "en": {
+    "eyebrow": "VLESS + Reality",
+    "title": "One Client Hello, two outcomes",
+    "lede": "On the wire, a real client and a censor's probe send the same thing. Only the server can tell them apart, and it answers the probe with a real website.",
+    "wireLabel": "What the censor sees, either way",
+    "p1": "TCP 443",
+    "p2": "TLS 1.3 Client Hello",
+    "p3": "SNI = camouflage target",
+    "p4": "Chrome fingerprint (uTLS)",
+    "p5": "random-looking session ID",
+    "okWho": "Client with the exit's public key",
+    "okTitle": "Token in the session ID checks out",
+    "ok1": "Server finishes the TLS handshake itself",
+    "ok2": "Temporary certificate, verified with the shared x25519 secret",
+    "ok3": "VLESS runs inside the TLS session",
+    "okResult": "Encrypted tunnel to the open internet",
+    "probeWho": "Prober, scanner, or wrong key",
+    "probeTitle": "No valid token",
+    "probe1": "Server relays the whole connection to the real target site",
+    "probe2": "Prober completes a handshake with that site",
+    "probe3": "It receives the site's genuine CA-signed certificate",
+    "probeResult": "An ordinary website. Nothing to block on.",
+    "resultBadge": "Outcome",
+    "footRight": "Reality keeps the private key on the exit; clients hold only the public key"
+  },
+  "ru": {
+    "eyebrow": "VLESS + Reality",
+    "title": "Один Client Hello, два исхода",
+    "lede": "В сети настоящий клиент и проверка цензора отправляют одно и то же. Различить их может только сервер, и на проверку он отвечает настоящим сайтом.",
+    "wireLabel": "Что видит цензор в обоих случаях",
+    "p1": "TCP 443",
+    "p2": "TLS 1.3 Client Hello",
+    "p3": "SNI = сайт маскировки",
+    "p4": "Отпечаток Chrome (uTLS)",
+    "p5": "случайный на вид session ID",
+    "okWho": "Клиент с публичным ключом выхода",
+    "okTitle": "Токен в session ID подтверждён",
+    "ok1": "Сервер сам завершает рукопожатие TLS",
+    "ok2": "Временный сертификат проверяется общим секретом x25519",
+    "ok3": "Внутри TLS-сессии работает VLESS",
+    "okResult": "Зашифрованный туннель в открытый интернет",
+    "probeWho": "Сканер, проверка или неверный ключ",
+    "probeTitle": "Действительного токена нет",
+    "probe1": "Сервер пересылает всё соединение на настоящий целевой сайт",
+    "probe2": "Сканер завершает рукопожатие с этим сайтом",
+    "probe3": "Он получает подлинный сертификат сайта от удостоверяющего центра",
+    "probeResult": "Обычный веб-сайт. Не за что блокировать.",
+    "resultBadge": "Итог",
+    "footRight": "Приватный ключ Reality остаётся на выходе; у клиентов только публичный ключ"
+  },
+  "fa": {
+    "eyebrow": "VLESS + Reality",
+    "title": "یک Client Hello، دو نتیجه",
+    "lede": "روی شبکه، کلاینت واقعی و کاوشگر سانسورچی دقیقاً یک چیز می‌فرستند. فقط سرور می‌تواند آن‌ها را از هم تشخیص دهد و به کاوشگر با یک وب‌سایت واقعی پاسخ می‌دهد.",
+    "wireLabel": "آنچه سانسورچی در هر دو حالت می‌بیند",
+    "p1": "TCP 443",
+    "p2": "TLS 1.3 Client Hello",
+    "p3": "SNI = سایت استتار",
+    "p4": "اثرانگشت Chrome (uTLS)",
+    "p5": "شناسهٔ نشستِ به‌ظاهر تصادفی",
+    "okWho": "کلاینت با کلید عمومی سرور خروجی",
+    "okTitle": "توکن درون شناسهٔ نشست معتبر است",
+    "ok1": "سرور خودش دست‌دهی TLS را کامل می‌کند",
+    "ok2": "گواهی موقت با راز مشترک x25519 تأیید می‌شود",
+    "ok3": "VLESS درون نشست TLS اجرا می‌شود",
+    "okResult": "تونل رمزنگاری‌شده به اینترنت آزاد",
+    "probeWho": "کاوشگر، اسکنر یا کلید اشتباه",
+    "probeTitle": "توکن معتبری وجود ندارد",
+    "probe1": "سرور کل اتصال را به سایت هدفِ واقعی هدایت می‌کند",
+    "probe2": "کاوشگر دست‌دهی را با همان سایت کامل می‌کند",
+    "probe3": "گواهی اصیل و امضاشده توسط CA همان سایت را می‌گیرد",
+    "probeResult": "یک وب‌سایت عادی. هیچ نشانه‌ای برای مسدودسازی نیست.",
+    "resultBadge": "نتیجه",
+    "footRight": "کلید خصوصی Reality روی سرور خروجی می‌ماند؛ کلاینت‌ها فقط کلید عمومی دارند"
+  },
+  "zh": {
+    "eyebrow": "VLESS + Reality",
+    "title": "同一个 Client Hello，两种结果",
+    "lede": "在线路上，真实客户端和审查探测发送的内容完全一样。只有服务器能分辨两者，并向探测方返回真实的网站。",
+    "wireLabel": "无论哪种情况，审查方看到的都是",
+    "p1": "TCP 443",
+    "p2": "TLS 1.3 Client Hello",
+    "p3": "SNI = 伪装目标站点",
+    "p4": "Chrome 指纹（uTLS）",
+    "p5": "看似随机的 session ID",
+    "okWho": "持有出口公钥的客户端",
+    "okTitle": "session ID 中的令牌校验通过",
+    "ok1": "服务器自行完成 TLS 握手",
+    "ok2": "临时证书通过共享的 x25519 密钥完成验证",
+    "ok3": "VLESS 在这条 TLS 会话内运行",
+    "okResult": "通往开放互联网的加密隧道",
+    "probeWho": "探测器、扫描器或错误密钥",
+    "probeTitle": "没有有效令牌",
+    "probe1": "服务器将整条连接原样转发给真实的目标站点",
+    "probe2": "探测方与该真实站点完成握手",
+    "probe3": "收到目标站点由正规 CA 签发的真实证书",
+    "probeResult": "一个普通网站。没有可封锁的特征。",
+    "resultBadge": "结果",
+    "footRight": "Reality 私钥留在出口服务器上，客户端仅持有公钥"
+  }
+}
+</script>
+<script src="i18n.js"></script>
 </body></html>

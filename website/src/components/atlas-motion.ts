@@ -68,7 +68,11 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
       yaw = wrap(yaw + baseline * dt + (vx - baseline) * distance);
       const next = pitch + vy * distance; pitch = latitude(next); if (pitch !== next) vy = 0;
       vx = baseline + (vx - baseline) * damping; vy *= damping;
-      if (Math.hypot(vx - baseline, vy) < .00006) { coasting = false; ramp = 1; chooseRoute(false); describe(); }
+      if (!paused && !reduced) {
+        phase += dt / passage;
+        signal = phase;
+      }
+      if (Math.hypot(vx - baseline, vy) < .00006) { coasting = false; ramp = 1; describe(); }
       dirty = true;
     } else if (moving()) {
       ramp = Math.min(1, ramp + dt / 750);
@@ -96,14 +100,13 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
   }
   function chooseRoute(next: boolean, randomize = false) {
     if (!painter) return;
-    phase = Math.floor(phase) + 1;
     route = painter.nextRoute(yaw, pitch, next ? route : undefined, randomize);
     signal = reduced ? phase + .50 : phase;
     dirty = true;
   }
   function restAfterInput() {
     ramp = 0; coasting = tracing = false;
-    if (!paused && !reduced) chooseRoute(false);
+    if (!paused && !reduced) signal = phase;
     describe(); schedule();
   }
   async function prepare() {
@@ -170,12 +173,17 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
       if (e.pointerType === 'touch' && Math.abs(y) > Math.abs(x) * 1.15) {
         suppressClick = true; releasePointer(); describe(); schedule(); return;
       }
-      tracing = false; signal = null; p.moved = true; deliberate(); describe();
+      tracing = false; p.moved = true; deliberate(); describe();
     }
     const dx = -(e.clientX - p.lastX) / p.radius, dy = (e.clientY - p.lastY) / p.radius;
     const dt = clamp(e.timeStamp - p.at, 4, 100), blend = 1 - Math.exp(-dt / 30);
     vx += (clamp(dx / dt, -.008, .008) - vx) * blend; vy += (clamp(dy / dt, -.005, .005) - vy) * blend;
-    yaw = wrap(yaw + dx); pitch = latitude(pitch + dy); dirty = true;
+    yaw = wrap(yaw + dx); pitch = latitude(pitch + dy);
+    if (!paused && !reduced) {
+      phase += dt / passage;
+      signal = phase;
+    }
+    dirty = true;
     p.lastX = e.clientX; p.lastY = e.clientY; p.at = e.timeStamp; schedule();
   });
   grab.addEventListener('pointerup', e => {
