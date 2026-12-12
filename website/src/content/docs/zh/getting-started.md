@@ -130,6 +130,8 @@ meridian --context default client list
 
 - [部署指南](/zh/deploy/) — 所有部署选项、伪装目标、重新部署
 - [域名模式](/zh/domain-mode/) — 使用你自己的域名添加 Cloudflare CDN 备用线路
+- [Telegram WEB 代理](/zh/telegram-proxy/) — 无需 VPN 应用直接连接官方 Telegram
 - [中继节点](/zh/relay/) — 为用户提供境内入口
+- [封锁如何工作](/zh/how-blocking-works/) — DPI、主动探测原理以及 Meridian 的应对机制
 - [IP 被封锁？](/zh/recovery/) — 服务器 IP 被封锁时的应对方法
 - [故障排除](/zh/troubleshooting/) — 常见问题与排查方法

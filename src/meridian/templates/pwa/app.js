@@ -67,7 +67,8 @@ var T = {
     'apps.ios.android.macos': 'iOS, Android, macOS',
     language: 'Language', close: 'Close', copy: 'Copy', 'qr.code': 'QR code',
     'tg.title': 'Telegram only (no VPN app)',
-    'tg.desc': 'Connects Telegram directly without turning on a VPN app. Requires Telegram iOS 13.0+, Android 13.0+, or Desktop 7.1+. Voice and video calls still need the VPN.',
+    'tg.desc': 'Connect Telegram without turning on a VPN app',
+    'tg.note': 'Requires Telegram iOS 13.0+, Android 13.0+, or Desktop 7.1+. Voice and video calls still need the VPN.',
     'tg.open': 'Open in Telegram',
     'tg.fallback': 'Browser link',
   },
@@ -169,7 +170,8 @@ var T = {
     'proto.wss': 'Через CDN — запасной вариант',
     'open.short': 'Открыть',
     'tg.title': 'Только Telegram (без VPN-приложения)',
-    'tg.desc': 'Подключает Telegram напрямую без включения VPN. Нужен Telegram для iOS 13.0+, Android 13.0+ или Desktop 7.1+. Для звонков всё равно нужен VPN.',
+    'tg.desc': 'Подключите Telegram напрямую без VPN-приложения',
+    'tg.note': 'Нужен Telegram для iOS 13.0+, Android 13.0+ или Desktop 7.1+. Для голосовых и видеозвонков всё равно нужен VPN.',
     'tg.open': 'Открыть в Telegram',
     'tg.fallback': 'Ссылка для браузера',
   },
@@ -271,7 +273,8 @@ var T = {
     'proto.wss': 'از طریق CDN — آخرین راه',
     'open.short': 'باز کردن',
     'tg.title': 'فقط تلگرام (بدون برنامهٔ VPN)',
-    'tg.desc': 'تلگرام را بدون روشن کردن VPN متصل می‌کند. به تلگرام iOS 13.0+، اندروید 13.0+ یا دسکتاپ 7.1+ نیاز دارد. تماس صوتی و تصویری همچنان به VPN نیاز دارد.',
+    'tg.desc': 'اتصال مستقیم تلگرام بدون روشن کردن برنامهٔ VPN',
+    'tg.note': 'به تلگرام iOS 13.0+، اندروید 13.0+ یا دسکتاپ 7.1+ نیاز دارد. تماس صوتی و تصویری همچنان به VPN نیاز دارد.',
     'tg.open': 'باز کردن در تلگرام',
     'tg.fallback': 'پیوند مرورگر',
   },
@@ -373,7 +376,8 @@ var T = {
     'proto.wss': '经由 CDN — 最后的选择',
     'open.short': '打开',
     'tg.title': '仅连接 Telegram（无需 VPN 应用）',
-    'tg.desc': '无需开启 VPN 应用即可直接连接 Telegram。需要 Telegram iOS 13.0+、Android 13.0+ 或桌面版 7.1+。语音和视频通话仍需使用 VPN。',
+    'tg.desc': '无需开启 VPN 应用即可连接 Telegram',
+    'tg.note': '需要 Telegram iOS 13.0+、Android 13.0+ 或桌面版 7.1+。语音和视频通话仍需使用 VPN。',
     'tg.open': '在 Telegram 中打开',
     'tg.fallback': '浏览器链接',
   },
@@ -711,7 +715,14 @@ var iosButtonIndex = 0;
 function svg(body, size) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
 }
-var ICON_SHIELD = svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>', 26);
+var ICON_BRAND = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="6 6 52 52" fill="none" aria-hidden="true">' +
+  '<g stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">' +
+  '<path d="M32 9 55 32 32 55 9 32Z"/>' +
+  '<path d="M32 9v14M32 41v14M9 32h14M41 32h14M20.5 20.5l6 6M43.5 20.5l-6 6M20.5 43.5l6-6M43.5 43.5l-6-6"/>' +
+  '</g>' +
+  '<circle cx="32" cy="30" r="4.6" fill="currentColor"/>' +
+  '<path d="M29.6 31.5h4.8L35.6 41h-7.2Z" fill="currentColor"/>' +
+  '</svg>';
 var ICON_COPY = svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', 15);
 var ICON_QR = svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M17 20h4v-3"/>', 15);
 var ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>', 16);
@@ -806,7 +817,7 @@ function renderHero(config) {
   } else if (icon) {
     html += '<span class="hero-emoji">' + escapeHtml(icon) + '</span>';
   } else {
-    html += ICON_SHIELD;
+    html += ICON_BRAND;
   }
   html += '</div><div class="hero-text">';
   if (config.server_name) {
@@ -1097,8 +1108,8 @@ function renderTelegramProxies(config) {
     var item = list[i];
     var tgUrl = escapeHtml(item.tg_url);
     var webUrl = escapeHtml(item.web_url);
-    var hasQr = !!item.qr_b64;
-    rows += '<div class="conn"><div class="conn-row"><div class="conn-meta"><span class="conn-label">' +
+    var hasQr = isValidBase64(item.qr_b64);
+    rows += '<div class="conn"><div class="conn-main"><div class="conn-text"><span class="conn-name">' +
       escapeHtml(item.label) + '</span></div><div class="conn-actions">' +
       '<a data-import href="' + tgUrl + '" class="btn btn-primary btn-sm" data-t="tg.open">Open in Telegram</a>' +
       '<a data-import href="' + webUrl + '" class="btn btn-soft btn-sm" target="_blank" rel="noopener noreferrer" data-t="tg.fallback">Browser link</a>' +
@@ -1113,9 +1124,11 @@ function renderTelegramProxies(config) {
   var html = '<details id="telegram-proxy-panel" class="panel" open><summary>';
   html += '<span class="panel-icon">' + ICON_SEND + '</span>';
   html += '<span class="panel-text"><strong data-t="tg.title">Telegram only (no VPN app)</strong>';
-  html += '<span data-t="tg.desc">Connects Telegram directly without turning on a VPN app. Requires Telegram iOS 13.0+, Android 13.0+, or Desktop 7.1+. Voice and video calls still need the VPN.</span></span>';
+  html += '<span data-t="tg.desc">Connect Telegram without turning on a VPN app</span></span>';
   html += '<span class="count">' + formatCount(list.length) + '</span><span class="panel-chevron">' + ICON_CHEVRON + '</span>';
-  html += '</summary><div class="panel-body conn-list">' + rows + '</div></details>';
+  html += '</summary><div class="panel-body conn-list">' + rows;
+  html += '<p class="card-hint" data-t="tg.note">Requires Telegram iOS 13.0+, Android 13.0+, or Desktop 7.1+. Voice and video calls still need the VPN.</p>';
+  html += '</div></details>';
   return html;
 }
 

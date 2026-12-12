@@ -35,3 +35,8 @@ cd website && pnpm install && pnpm run build   # Astro + Starlight + Pagefind
 - **Demo dates shift by whole months and keep the `2099-12-31` sentinel** — pages test the sentinel literally, and periods keep their day of the month.
 - **Screenshots pin UTC and `en-US`** — the browser's own zone once leaked into a screenshot.
 - **Keep `sharp` an explicit dependency** for Astro image optimization.
+
+## Coupled changes
+- **Docs pages or `#anchor`s** — update `src/lib/docs-sidebar.mjs`, all 4 locales `src/content/docs/{en,ru,fa,zh}/`, `src/meridian/core/docs_links.py` (`DocsSlug`), `scripts/ai-docs.mjs` (`AI_REFERENCE_PAGES` if operational), `tests/test_docs_links.py`, and run `pnpm run build`.
+- **Mermaid diagrams** — keep Mermaid body identical (English labels) across locales with localized `%% caption:`, run `node scripts/diagrams.mjs render`, commit `src/assets/diagrams/mmd-*.svg` (bump `RENDER_VERSION` in `src/lib/diagrams.mjs` if renderer output changes).
+- **App versions** — update `src/data/apps.json` together with `tests/validate_apps_sync.py`.

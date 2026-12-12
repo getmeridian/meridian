@@ -349,7 +349,7 @@ def node_telegram_proxy_cmd(
         str,
         typer.Argument(
             metavar="DOMAIN",
-            help="Dedicated DNS-only domain for Telegram WEB proxy (omit with --remove)",
+            help="Dedicated DNS-only domain for Telegram WEB proxy (omit with --auto or --remove)",
         ),
     ] = "",
     carrier: Annotated[
@@ -359,6 +359,11 @@ def node_telegram_proxy_cmd(
             help="Telegram WEB proxy carrier: https (default), https-lanes, websocket, or websocket-lanes",
         ),
     ] = "https",
+    auto: bool = typer.Option(
+        False,
+        "--auto",
+        help="Use an automatic sslip.io quick-test address without a domain (shared cert limits; tied to this IP)",
+    ),
     remove: bool = typer.Option(False, "--remove", help="Disable and retire Telegram WEB proxy on this exit"),
     yes: Yes = False,
 ) -> None:
@@ -366,16 +371,18 @@ def node_telegram_proxy_cmd(
 
     Mounts telemt WEB mode on a dedicated hostname and secret base_path,
     keeping `/` as stock nginx 404 and syncing per-person secrets live through
-    the control service. Point a DNS-only A record at the exit first.
+    the control service. Point a DNS-only A record at the exit first, or pass
+    --auto for a zero-setup sslip.io quick-test address.
 
     [dim]Examples:[/dim]
       [cyan]meridian node telegram-proxy main tg.example.com[/cyan]
+      [cyan]meridian node telegram-proxy main --auto[/cyan]   Quick test without a domain
       [cyan]meridian node telegram-proxy finland tg.example.com --carrier websocket[/cyan]
       [cyan]meridian node telegram-proxy main --remove --yes[/cyan]
     """
     from meridian.commands.telegram_proxy import run_exit_telegram_proxy
 
-    run_exit_telegram_proxy(exit, domain, carrier=carrier, remove=remove, yes=yes)
+    run_exit_telegram_proxy(exit, domain, carrier=carrier, auto=auto, remove=remove, yes=yes)
 
 
 @node_app.command("remove")

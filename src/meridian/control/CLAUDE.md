@@ -42,3 +42,7 @@ Owner console assets: `ui/CLAUDE.md`. Formats: `formats/CLAUDE.md`.
 - Period directions sum to use; carried history is a subset of download, and first use means accepted traffic rather than subscription reads.
 - Keep unresolved revocation identities through later rotations; queue cut-offs against current revision and clear only matching restored keys.
 - Re-check profile defaults, memberships and person overrides before preview, commit and undo; omit only the profile predicate from contextual facet counts. Redaction preserves supplied fields, and lower grants blank private names-independent metadata and credentials on every result. Missing HWID never blocks subscriptions; browser reads never register a device, and zero device cap remains unlimited. Background errors log fixed codes only; shared PWA helpers must be registered, hyphenated basenames must route, and page language is resolved under the settings lock.
+
+## Coupled changes
+- **Admin OpenAPI routes** — re-run `scripts/export_contracts.py`, update `website/src/content/docs/{en,ru,fa,zh}/client-management.md`, and verify `scripts/validate_api_docs.py` and `tests/systemlab/test_v4_acceptance_contract.py`.
+- **Console UI screens** — update all 4 `src/meridian/control/ui/locales/` catalogs, `src/meridian/reconciler/render_contract.py`, `tests/test_showcase_routes.py` (`fleet.js`/`tokens.js`/`people-bulk.js`/`i18n.js` SHA-256 pins when edited), `tests/test_console_settings.py`, and `tests/test_docs_links.py`.

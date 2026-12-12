@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import re
 import secrets
 import string
@@ -13,25 +14,106 @@ from urllib.parse import quote
 
 from pydantic import AfterValidator, Field, field_validator
 
+from meridian.core.docs_links import docs_url
 from meridian.core.inputs import (
     HostnameValue,
     OptionalCountryCodeValue,
     PortValue,
     TopologyIdValue,
     is_ip,
+    validate_hostname_value,
 )
 from meridian.core.models import CoreModel
 
 TelegramWebProxyCarrier = Literal["https", "https-lanes", "websocket", "websocket-lanes"]
 TelegramWebProxyPaddingMode = Literal["plain", "dd"]
+TelegramWebProxyHostKind = Literal["own", "reflector", "free_ddns"]
 
 DEFAULT_WEB_PROXY_CARRIER: TelegramWebProxyCarrier = "https"
 DEFAULT_WEB_PROXY_PADDING_MODE: TelegramWebProxyPaddingMode = "dd"
+AUTO_TELEGRAM_PROXY_TOKEN = "auto"
+AUTO_REFLECTOR_SUFFIX = "sslip.io"
+
+_REFLECTOR_SUFFIXES = ("sslip.io", "nip.io", "traefik.me")
+_FREE_DDNS_SUFFIXES = (
+    "duckdns.org",
+    "dynv6.net",
+    "ipv64.net",
+    "dpdns.org",
+    "dedyn.io",
+    "ddns.net",
+    "hopto.org",
+    "zapto.org",
+    "sytes.net",
+    "no-ip.org",
+    "no-ip.net",
+    "no-ip.biz",
+    "no-ip.info",
+    "ddnss.de",
+    "dynu.net",
+)
 
 _BASE_PATH_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 _BASE_PATH_ALPHABET = string.ascii_lowercase + string.digits
 _SECRET_HEX_RE = re.compile(r"^[0-9a-f]{32}$")
 _SECRET_CONTEXT = "meridian-telegram-web-proxy-v1"
+
+
+def telegram_proxy_docs_url(lang: str = "en", *, anchor: str = "") -> str:
+    """Return the localized website guide URL for Telegram WEB proxy."""
+    return docs_url("telegram-proxy", lang=lang, anchor=anchor)
+
+
+def is_auto_telegram_proxy_token(value: str) -> bool:
+    """Return whether *value* asks Meridian to build a quick-test IP-reflector hostname."""
+    return value.strip().lower() == AUTO_TELEGRAM_PROXY_TOKEN
+
+
+def auto_reflector_hostname(address: str, *, suffix: str = AUTO_REFLECTOR_SUFFIX) -> str:
+    """Build an IP-reflector hostname (for example ``198-51-100-10.sslip.io``) for *address*.
+
+    Telegram WEB proxy rejects raw IP literals, so quick-test mode maps the exit's IP
+    onto a hyphenated ``sslip.io`` hostname with zero DNS setup.
+    """
+    try:
+        parsed = ipaddress.ip_address(address.strip())
+    except ValueError as exc:
+        raise ValueError("An automatic quick-test address requires a server IP address.") from exc
+    if parsed.version == 4:
+        label = str(parsed).replace(".", "-")
+    else:
+        label = parsed.compressed.replace(":", "-")
+    return f"{label}.{suffix.strip().lower().strip('.')}"
+
+
+def _matches_suffix(hostname: str, suffixes: tuple[str, ...]) -> bool:
+    return any(hostname == suffix or hostname.endswith(f".{suffix}") for suffix in suffixes)
+
+
+def classify_telegram_proxy_hostname(hostname: str) -> TelegramWebProxyHostKind:
+    """Classify a Telegram WEB proxy hostname for honest operator guidance."""
+    canonical = hostname.strip().lower().rstrip(".")
+    if _matches_suffix(canonical, _REFLECTOR_SUFFIXES):
+        return "reflector"
+    if _matches_suffix(canonical, _FREE_DDNS_SUFFIXES):
+        return "free_ddns"
+    return "own"
+
+
+def validate_optional_telegram_proxy_domain_value(value: str) -> str:
+    """Validate an optional CLI/request Telegram WEB proxy domain (FQDN or literal ``auto``)."""
+    cleaned = value.strip()
+    if not cleaned:
+        return ""
+    if is_auto_telegram_proxy_token(cleaned):
+        return AUTO_TELEGRAM_PROXY_TOKEN
+    normalized = validate_hostname_value(cleaned)
+    if is_ip(normalized):
+        raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
+    return normalized
+
+
+OptionalTelegramProxyDomainValue = Annotated[str, AfterValidator(validate_optional_telegram_proxy_domain_value)]
 
 
 def validate_web_proxy_base_path(value: str) -> str:

@@ -95,7 +95,8 @@
     M.mount(section, [
       h("h2", { class: "section-title", text: M.t("privacy.title") }),
       h("p", { class: "muted small", text: M.t("privacy.caption") }),
-      M.learnMore(h("p", { text: M.t("privacy.intro") })),
+      M.learnMore([h("p", { text: M.t("privacy.intro") }),
+        h("p", {}, M.docsLink("privacy", "docs.privacy"))]),
       h("p", { class: "muted small", text: M.t("privacy.no_addresses") }), form,
       deleted.devices || deleted.traffic_daily || deleted.node_traffic_daily
         ? h("p", { class: "notice", role: "status", text: M.t("privacy.deleted", {

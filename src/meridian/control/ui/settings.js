@@ -75,9 +75,20 @@
       var facts = routingFacts(settings);
       routing.textContent = facts.policy; explanation.textContent = facts.explanation;
       var proxies = settings.telegram_web_proxies || [];
-      telegramProxies.textContent = proxies.length
-        ? proxies.map(function (item) { return item.hostname + " (" + item.carrier + ")"; }).join(", ")
-        : M.t("settings.telegram_proxy_none");
+      if (proxies.length) {
+        M.mount(telegramProxies, proxies.map(function (item, idx) {
+          var parts = [
+            idx ? ", " : "",
+            h("span", { text: item.hostname + " (" + item.carrier + ")" }),
+            M.isReflectorHost(item.hostname)
+              ? [" ", M.pill("warn", M.t("settings.telegram_proxy_quick_badge"))]
+              : null,
+          ];
+          return h("span", {}, parts);
+        }));
+      } else {
+        telegramProxies.textContent = M.t("settings.telegram_proxy_none");
+      }
       M.mount(command, M.command(facts.command));
     }, function (e) { error.textContent = M.errorText(e); });
     return h("section", { class: "card" },
@@ -90,7 +101,16 @@
         fact(M.t("settings.client_routing"), routing, M.t("settings.routing_hint"), command, M.t("tip.client_routing")),
         fact(M.t("settings.telegram_proxy"), telegramProxies, M.t("settings.telegram_proxy_hint"),
           M.command("meridian node telegram-proxy EXIT DOMAIN"), M.t("tip.telegram_proxy"))),
-      M.learnMore([h("p", { text: M.t("settings.public_url_hint") }), explanation]));
+      M.learnMore([
+        h("p", {}, M.t("settings.public_url_hint"), " ", M.docsLink("domain-mode", "docs.domain_mode")),
+        h("p", {}, explanation, " ", M.docsLink("split-routing", "docs.split_routing")),
+        h("div", { class: "stack-sm" },
+          h("p", { text: M.t("settings.telegram_proxy_options") }),
+          h("div", { class: "settings-command" },
+            h("span", { text: M.t("settings.telegram_proxy_auto_hint") }),
+            M.command("meridian node telegram-proxy EXIT --auto")),
+          h("p", {}, M.docsLink("telegram-proxy", "docs.telegram_proxy"))),
+      ]));
   }
 
   function advancedFacts(read) {

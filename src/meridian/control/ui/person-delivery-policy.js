@@ -13,7 +13,7 @@
     var form = h("form", { class: "stack", novalidate: true },
       M.field(M.t("delivery.choice"), select, M.t("delivery.private")), effective, error, save);
     var card = h("section", { class: "card" }, M.titled("h2", M.t("delivery.title"), M.t("tip.person_routing")),
-      h("p", { class: "muted small", text: M.t("delivery.refresh") }), form);
+      h("p", { class: "muted small" }, M.t("delivery.refresh"), " ", M.docsLink("split-routing", "docs.split_routing")), form);
 
     function draw() {
       if (!state) return;

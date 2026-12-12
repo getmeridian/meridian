@@ -41,3 +41,7 @@
 - Reach Click only through `meridian.cli_types`; newly public commands need help layout and output-catalog entries.
 - Re-running node or relay add resumes the declared server, while conflicting SNI, domain, target or port is refused.
 - Omitted options preserve saved choices; role names resolve through the same server vocabulary fleet status prints.
+
+## Coupled changes
+- **CLI commands or flags** — update `src/meridian/cli*.py`, `src/meridian/core/command_catalog.py`, `scripts/export_contracts.py`, `website/src/content/docs/{en,ru,fa,zh}/cli-reference.md` (and `deploy.md`/feature guide), and `tests/validate_cli_docs.py`.
+- **Wizard prompts or docs links** — update all 4 `src/meridian/i18n/locales/` catalogs, `src/meridian/core/docs_links.py` (`DocsSlug`), `src/meridian/reconciler/render_contract.py`, and `tests/test_docs_links.py`.

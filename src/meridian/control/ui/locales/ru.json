@@ -1148,5 +1148,18 @@
   "settings.telegram_proxy_none": "Не включён",
   "settings.telegram_proxy_hint": "Включить, изменить или отключить для выходного сервера в CLI:",
   "tip.telegram_proxy": "Необязательный встроенный Telegram WEB-прокси (telemt WEB mode) на отдельном домене и секретном base_path. Активные пользователи получают обновляемые ссылки на своих страницах подключения.",
-  "profiles.telegram_proxy_entry": "Telegram WEB-прокси ({hostname}, {carrier})"
+  "profiles.telegram_proxy_entry": "Telegram WEB-прокси ({hostname}, {carrier})",
+  "settings.telegram_proxy_quick_badge": "Быстрый тест",
+  "settings.telegram_proxy_options": "Для Telegram WEB-прокси нужен домен (Telegram не принимает голый IP). Лучший вариант — свой отдельный поддомен с DNS-only записью (без проксирования Cloudflare). Без своего домена подойдёт бесплатный поддомен (dynv6.net, dpdns.org, duckdns.org) или быстрый тест без настройки DNS через --auto (общий лимит Let's Encrypt, IP виден в адресе, при смене IP ссылки придётся обновить).",
+  "settings.telegram_proxy_auto_hint": "Быстрый тест без домена:",
+  "servers.telegram_proxy_quick_note": "Тестовый адрес sslip.io: перед широкой раздачей лучше переключиться на свой поддомен.",
+  "docs.read_guide": "Открыть руководство",
+  "docs.telegram_proxy": "Руководство: Telegram WEB-прокси и выбор домена",
+  "docs.domain_mode": "Руководство: режим домена",
+  "docs.split_routing": "Руководство: маршрутизация",
+  "docs.how_blocking_works": "Как работают блокировки и Meridian",
+  "docs.privacy": "Руководство: приватность",
+  "docs.security": "Руководство: безопасность",
+  "docs.recovery": "Руководство: восстановление",
+  "docs.access_profiles": "Руководство: профили доступа"
 }

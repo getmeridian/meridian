@@ -9,29 +9,32 @@ description: معماری سیستم، جریان ترافیک و توپولوژ
 - **XHTTP** (Xray-core) — یک مسیر TLS روی دامنه شما، یا وقتی دامنه ندارید، روی IP سرور با گواهینامه IP از Let's Encrypt.
 - **WSS** (Xray-core) — یک مسیر TLS روی دامنه خودتان که در حالت domain اضافه می‌شود. وقتی Cloudflare دامنه را proxy می‌کند، این مسیر و XHTTP از CDN عبور می‌کنند و از IP block جان سالم به‌در می‌برند.
 - **Hysteria2** (Xray-core) — آخرین راه‌حل روی UDP/443 برای شبکه‌های lossy که در obfuscation salamander پیچیده شده تا شبیه QUIC نباشد. به‌طور پیش‌فرض روشن است (`--no-hysteria2` آن را خاموش می‌کند).
+- **پروکسی WEB تلگرام (`netweb`)** — [`telemt`](https://github.com/telemt/telemt) 3.5.17 اختیاری در حالت WEB روی دامنهٔ جداگانه و `base_path` تصادفی محرمانه (ببینید [پروکسی WEB تلگرام](/fa/telegram-proxy/)). درخواست‌های بدون احراز هویت و `/` به طعمهٔ loopback 404 پیش‌فرض nginx می‌روند؛ `netagent` رمزهای HMAC هر فرد را زنده از `ctld` همگام‌سازی می‌کند.
 - **سرویس کنترل و پنل وب** — سرویس خود Meridian (`meridian serve`، در حال اجرا به‌عنوان `ctld`) روی سرور کنترل. کاربران، ترافیک، revisionها، تنظیمات حریم خصوصی و پشتیبان‌ها را در یک فایل SQLite نگه می‌دارد، اشتراک را در همهٔ قالب‌ها و صفحه‌های اتصال ارائه می‌کند و پنل وب توکار (کنسول مالک) را میزبانی می‌کند. به‌صورت یک واحد systemd اجرا می‌شود، بدون Docker و بدون سرور پایگاه داده.
-- **agent گره** — یک برنامهٔ کوچک و ایستای Rust روی هر exit و هر routing gateway. خودش از طریق HTTPS روی پورت 443 به سرویس کنترل وصل می‌شود، امضای سندی را که دریافت می‌کند بررسی می‌کند و Xray را به‌صورت سرویسی جداگانه اجرا می‌کند. گره‌ها هیچ پورت مدیریتی باز نمی‌کنند.
-- **nginx** — TCP/443 عمومی را در اختیار دارد. ماژول stream بدون خاتمه TLS اتصالات را بر اساس SNI مسیریابی می‌کند؛ ماژول http برای سرویس کنترل، صفحات اتصال، اشتراک و مسیرهای domain TLS را خاتمه می‌دهد. گواهینامه‌ها از Let's Encrypt از طریق [acme.sh](https://github.com/acmesh-official/acme.sh) می‌آیند.
+- **agent گره** — یک برنامهٔ کوچک و ایستای Rust روی هر exit و هر routing gateway. خودش از طریق HTTPS روی پورت 443 به سرویس کنترل وصل می‌شود، امضای سندی را که دریافت می‌کند بررسی می‌کند و Xray (و در صورت فعال بودن، `netweb`) را به‌صورت سرویس‌های جداگانه اجرا می‌کند. گره‌ها هیچ پورت مدیریتی باز نمی‌کنند.
+- **nginx** — TCP/443 عمومی را در اختیار دارد. ماژول stream بدون خاتمه TLS اتصالات را بر اساس SNI مسیریابی می‌کند؛ ماژول http برای سرویس کنترل، صفحات اتصال، اشتراک، مسیرهای domain و vhost اختیاری پروکسی WEB تلگرام TLS را خاتمه می‌دهد. گواهینامه‌ها از Let's Encrypt از طریق [acme.sh](https://github.com/acmesh-official/acme.sh) می‌آیند.
 - **Realm** — TCP forwarder روی سرورهای relay.
 - **uTLS** — اتصالات کلاینت Client Hello TLS یک مرورگر را کپی می‌کنند (Chrome، با نسخه‌های Firefox به‌عنوان ورودی‌های پشتیبان)، بنابراین مثل ترافیک معمولی مرورگر به نظر می‌رسند.
 
-در نخستین اعمال تنظیمات بررسی‌شده، نام اشتراک، فاصلهٔ به‌روزرسانی، تماس عمومی مالک و اطلاعات پرداخت سرورها در سرویس کنترل ثبت می‌شوند. سپس پنل و خط فرمان این مقادیر را مستقیماً در همان سرویس ویرایش می‌کنند، حتی اگر سرور خروجی خاموش باشد. هر ذخیره نسخهٔ بررسی‌شده را کنترل می‌کند؛ اعمال دوبارهٔ توپولوژی این ویرایش‌ها را برنمی‌گرداند. تنظیم شبکه و قوانین دسترسی همچنان در اختیار رایانهٔ مدیر است. هنگام ارتقا، مقادیری که سرویس کنترل قبلاً ذخیره کرده حفظ می‌شوند. اگر مالک پیش از نخستین اعمال تنظیمات یک فیلد را تغییر دهد، آن ویرایش حفظ می‌شود و سایر فیلدها همچنان مقدار اولیه می‌گیرند.
-
-نسخهٔ فعلی را با `GET /api/settings/presentation` و مجوز `fleet.read` بخوانید. سپس فقط فیلدهای تغییرکرده و `expected_version` را با `PATCH /api/settings/presentation` و مجوز `settings.presentation` بفرستید. برای نسخهٔ قدیمی، سرویس HTTP 409 برمی‌گرداند. در رویداد تنها نام فیلدها ثبت می‌شود.
+در نخستین اعمال تنظیمات بررسی‌شده، عنوان اشتراک، فاصلهٔ به‌روزرسانی، تماس عمومی مالک و صورت‌حساب سرورها از پیکربندی ناوگان مقداردهی می‌شوند؛ پس از آن پنل و خط فرمان آن‌ها را مستقیماً در سرویس کنترل ویرایش می‌کنند (حتی اگر خروجی آفلاین باشد) و اعمال‌های بعدی توپولوژی این ویرایش‌ها را حفظ می‌کنند.
 
 ## توپولوژی سرویس
 
 ### سرور تنها (`meridian deploy IP`)
 
 ```mermaid
+%% caption: مسیریابی ترافیک تک‌سرور روی TCP 443 و TCP 80.
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
-    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(run by the agent)"]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
+    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(netcore via netagent)"]
     Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http<br>:8443"]
-    NginxHTTP -->|/page-path/| Page[Connection pages]
-    NginxHTTP -->|/page-path/sub/| Sub[Subscriptions]
-    NginxHTTP -->|/secret-path/| Service["Control service<br>console, API, agents"]
+    NginxHTTP -->|/page-path/| Page["Connection pages"]
+    NginxHTTP -->|/page-path/sub/| Sub["Subscriptions"]
+    NginxHTTP -->|/secret-path/| Service["Control service (ctld)<br>console, API, agents"]
     Internet -->|TCP 80| NginxACME["nginx<br>ACME challenges"]
+    class Nginx,Service accent
+    class XrayReal ok
+    class NginxACME muted
 ```
 
 بخش‌های عمومی این نمودار مسیرهای URL را نشان می‌دهند که `ctld` ارائه می‌کند: ریشهٔ مسیر صفحه پیوندهای قدیمی UUID را هدایت می‌کند و `/sub/` صفحهٔ مرورگر، پیکربندی برنامه و فایل‌های مشترک را تحویل می‌دهد.
@@ -45,27 +48,37 @@ nginx stream TLS را خاتمه **نمی‌دهد**. SNI را از Client Hello
 ### حالت Domain
 
 ```mermaid
+%% caption: حالت دامنه همراه با Cloudflare CDN، پروتکل UDP Hysteria2 و پروکسی WEB تلگرام اختیاری (netweb).
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
     CDN["Cloudflare CDN"] -->|TCP 443| Nginx
     Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality"]
-    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain certificate)"]
-    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>control service, pages, subscriptions"]
+    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain cert)"]
+    Nginx -->|"SNI = tg proxy domain"| NginxTG["nginx http<br>(tg proxy cert)"]
+    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>ctld, pages, subs"]
     NginxHTTP -->|"/xhttp-path (no domain)"| XrayXHTTP
     NginxDomain -->|/xhttp-path| XrayXHTTP["Xray XHTTP"]
     NginxDomain -->|/ws-path| XrayWSS["Xray WSS"]
+    NginxTG -->|"/base-path/"| NetWeb["netweb<br>(telemt WEB)"]
+    NginxTG -->|"/"| Decoy["Stock 404 decoy<br>(loopback)"]
     Internet -.->|"UDP 443 (salamander)"| XrayHy2["Xray Hysteria2"]
+    class Nginx,NginxDomain,NginxTG accent
+    class XrayReal,XrayXHTTP,XrayWSS,XrayHy2,NetWeb ok
+    class Decoy muted
 ```
 
-دامنه فقط مسیرهای VPN را حمل می‌کند؛ سرویس کنترل، پنل وب و صفحات روی گواهینامه IP می‌مانند.
+دامنهٔ VPN فقط مسیرهای XHTTP/WSS را حمل می‌کند و پروکسی WEB تلگرام اختیاری نام میزبان فقط-DNS اختصاصی خود را دارد (`/` طعمهٔ 404 پیش‌فرض nginx را برمی‌گرداند)؛ سرویس کنترل، پنل وب و صفحات روی گواهینامه IP می‌مانند.
 
 ### Relays
 
 ```mermaid
+%% caption: هدایت TCP رمزنگاری‌شدهٔ سرتاسری از طریق سرور واسطهٔ Realm.
 flowchart LR
-    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm)"]
-    Relay -->|TCP| Exit["Exit server<br>(abroad)"]
+    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm / netfwd)"]
+    Relay -->|raw TCP| Exit["Exit server<br>(abroad)"]
     Exit --> Internet((Internet))
+    class Relay accent
+    class Exit ok
 ```
 
 relay ترافیک TCP خام را از IP داخلی به شنوندهٔ Reality روی سرور خروجی منتقل می‌کند. رمزنگاری سرتاسری بین کلاینت و خروجی برقرار است و relay هرگز متن آشکار را نمی‌بیند. سرورهای relay فقط Reality را حمل می‌کنند. `meridian setup` همچنین می‌تواند زنجیره‌های relay چندگامی و دروازه‌های مسیریابی بسازد که سرور خروجی (یا مجموعه‌ای از خروجی‌ها با بررسی سلامت) را بر اساس قانون انتخاب می‌کنند یا ترافیک منطبق را مستقیم از خود دروازه بیرون می‌فرستند.
@@ -73,12 +86,16 @@ relay ترافیک TCP خام را از IP داخلی به شنوندهٔ Realit
 ### سرویس کنترل و agentها
 
 ```mermaid
+%% caption: صفحهٔ کنترل: هر agent خودش از طریق HTTPS روی پورت 443 به ctld وصل می‌شود.
 flowchart LR
-    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service<br>(control server)"]
+    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service (ctld)<br>(control server)"]
     Owner(["Owner's browser"]) -->|"HTTPS, password"| Service
-    Agent1["Agent<br>(exit)"] -->|"HTTPS long poll"| Service
-    Agent2["Agent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
+    Agent1["netagent<br>(exit: netcore + netweb)"] -->|"HTTPS long poll"| Service
+    Agent2["netagent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
     Apps(["Client apps"]) -->|"subscription"| Service
+    class Service accent
+    class Agent1,Agent2 ok
+    class CLI,Owner,Apps muted
 ```
 
 همهٔ اتصال‌ها به سمت سرویس کنترل است؛ هیچ چیزی به یک گره وصل نمی‌شود. هر agent خودش از طریق HTTPS روی 443 وصل می‌شود، منتظر سند جدید می‌ماند و گزارش می‌دهد چه چیزی را اعمال کرده و چه مقدار ترافیک شمرده است. سرویس کنترل هر سند گره را با کلید خود ناوگان امضا می‌کند و agent سندی را که امضایش تأیید نشود رد می‌کند، پس سند جعلی یا تکراری هیچ چیزی را تغییر نمی‌دهد. گرهٔ جدید با یک توکن ثبت یک‌بارمصرف که Meridian از طریق SSH به آن می‌دهد عضو می‌شود و سپس گواهینامه‌ای از مرجع صدور گواهی خود ناوگان دریافت می‌کند.
@@ -93,6 +110,8 @@ flowchart LR
 4. **prober** بدون کلید از طریق به سایت واقعی عبور می‌کند و گواهینامه معتبر آن را می‌بیند.
 5. کلاینت با احراز هویت معتبر تونل VLESS را دریافت می‌کند.
 6. **uTLS** Client Hello را مطابق Chrome می‌سازد، TLS fingerprinting را شکست می‌دهد.
+
+برای نحوهٔ تعامل DPI، آزمون فعال و بررسی SNI/ASN با این لایه‌ها، [مسدودسازی چگونه کار می‌کند](/fa/how-blocking-works/) را ببینید.
 
 ## مدل State
 
@@ -121,10 +140,13 @@ Meridian توپولوژی را به قواعد دیوار آتش، مسیرها�
 | 8444 | nginx http, PROXY-protocol listener | Internal |
 | 3000 | Control service (web panel, API, agents, subscriptions, pages) | localhost |
 | 10000+ | Xray Reality (per-exit) | host network, firewalled |
+| 18000+ | nginx http TLS vhosts (domain, self-steal, Telegram WEB proxy) | localhost |
+| 19000+ | `netweb` (`telemt` 3.5.17 WEB mode, optional per-exit) | localhost |
+| 19500+ | nginx stock-404 decoy upstream for `netweb` (optional) | localhost |
 | 20000+ | Xray WSS (domain mode, per-exit) | host network, firewalled |
 | 30000+ | Xray XHTTP (per-exit) | host network, firewalled |
 
-Backend Xray ports از طریق nginx قابل دسترسی است؛ UFW آن‌ها را از اینترنت block می‌کند. agentها فقط خودشان وصل می‌شوند، پس هیچ گره‌ای پورت مدیریتی باز نمی‌کند. سرورهای Relay فقط SSH و پورت شنوندگی خود را باز می‌کنند.
+Backend Xray و `netweb` ports از طریق nginx قابل دسترسی است؛ UFW آن‌ها را از اینترنت block می‌کند. agentها فقط خودشان وصل می‌شوند، پس هیچ گره‌ای پورت مدیریتی باز نمی‌کند. سرورهای Relay فقط SSH و پورت شنوندگی خود را باز می‌کنند.
 
 ## سرویس‌ها
 
@@ -136,6 +158,7 @@ Backend Xray ports از طریق nginx قابل دسترسی است؛ UFW آن�
 **روی هر exit و routing gateway** (و سرور کنترل، وقتی خودش هم exit است):
 - `netagent` — agent گره
 - `netcore` — Xray که agent آن را اجرا و پیکربندی می‌کند
+- `netweb` — پروکسی WEB تلگرام اختیاری (`telemt` 3.5.17 در حالت WEB، فقط روی خروجی‌ها) با پیکربندی و راه‌اندازی مجدد توسط agent
 
 **روی هر relay:**
 - `netfwd-*` — یک سرویس Realm برای هر گام relay
@@ -158,8 +181,10 @@ agent یک برنامهٔ ایستا برای سرورهای x86-64 و ARM64 ا�
 
 ### روی هر exit و routing gateway
 - `/usr/local/bin/netagent` — agent
-- `/etc/netagent/` — اطلاعات ثبت آن و پیکربندی Xray که می‌نویسد
+- `/usr/local/bin/netweb` — باینری ایستای اختیاری `telemt` 3.5.17 (در صورت فعال بودن پروکسی WEB تلگرام)
+- `/etc/netagent/` — اطلاعات ثبت، پیکربندی Xray و در صورت نیاز `netweb.toml` (`0600`)
 - `/var/lib/netagent/` — کلیدها، گواهینامه و وضعیت آن
+- `/var/lib/netweb/` — دایرکتوری وضعیت اختیاری `netweb`
 - `/usr/local/lib/netagent/` — Xray
 
 ### روی هر relay

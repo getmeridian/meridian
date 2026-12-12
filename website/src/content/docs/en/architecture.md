@@ -9,29 +9,32 @@ description: System architecture, traffic flow, and service topology.
 - **XHTTP** (Xray-core) — a TLS path on your domain, or on the server's IP with a Let's Encrypt IP certificate when there is no domain.
 - **WSS** (Xray-core) — a TLS path on your own domain, added in domain mode. With Cloudflare proxying the domain, it and XHTTP travel through the CDN and survive an IP block.
 - **Hysteria2** (Xray-core) — the UDP/443 last resort for lossy networks, wrapped in salamander obfuscation so it doesn't look like QUIC. On by default (`--no-hysteria2` turns it off).
+- **Telegram WEB proxy (`netweb`)** — optional [`telemt`](https://github.com/telemt/telemt) 3.5.17 in WEB mode on a dedicated hostname and random secret `base_path` (see [Telegram WEB proxy](/en/telegram-proxy/)). Unauthenticated requests and `/` hit a loopback stock-404 nginx decoy; `netagent` syncs per-person HMAC-derived secrets live from `ctld`.
 - **Control service and web panel** — Meridian's own service (`meridian serve`, running as `ctld`) on the control server. It keeps users, traffic, revisions, privacy settings, and backups in one SQLite file, serves every subscription format and connection page, and hosts the built-in web panel (owner console). It runs as a systemd unit, with no Docker and no database server.
-- **Node agent** — a small static Rust binary on every exit and routing gateway. It dials the control service over HTTPS on 443, verifies the signed document it receives, and runs Xray as a separate service. Nodes open no management port.
-- **nginx** — owns public TCP/443. Its stream module routes connections by SNI without terminating TLS; its http module terminates TLS for the control service, connection pages, subscriptions, and domain paths. Certificates come from Let's Encrypt via [acme.sh](https://github.com/acmesh-official/acme.sh).
+- **Node agent** — a small static Rust binary on every exit and routing gateway. It dials the control service over HTTPS on 443, verifies the signed document it receives, and runs Xray (and optional `netweb`) as separate services. Nodes open no management port.
+- **nginx** — owns public TCP/443. Its stream module routes connections by SNI without terminating TLS; its http module terminates TLS for the control service, connection pages, subscriptions, domain paths, and optional Telegram WEB proxy vhosts. Certificates come from Let's Encrypt via [acme.sh](https://github.com/acmesh-official/acme.sh).
 - **Realm** — the TCP forwarder on relay servers.
 - **uTLS** — client connections copy a browser's TLS Client Hello (Chrome, with Firefox copies as backup entries), so they look like ordinary browser traffic.
 
-The first reviewed deployment seeds the subscription title, refresh interval, public owner contact and server billing from the fleet configuration. After that the panel and CLI edit these values in the control service. Each save checks the version it was reviewed against. Saving these settings works even if an exit is offline. A later topology apply preserves the edits; the deployer still owns network configuration and access rules. An upgrade preserves values already saved in the control service. An owner edit before the first reviewed apply protects that field without discarding the remaining initial values.
-
-Read the current version with `GET /api/settings/presentation` (`fleet.read`). Send only the edited fields with `PATCH /api/settings/presentation` (`settings.presentation`) and `expected_version`. A stale review returns HTTP 409. The change event records the field names without their values.
+The first reviewed deployment seeds subscription title, refresh interval, public owner contact, and server billing from fleet configuration; afterwards the panel and CLI edit them directly in the control service (even if an exit is offline), and later topology applies preserve those edits.
 
 ## Service topology
 
 ### Single server (`meridian deploy IP`)
 
 ```mermaid
+%% caption: Single-server routing on TCP 443 and TCP 80.
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
-    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(run by the agent)"]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
+    Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality<br>(netcore via netagent)"]
     Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http<br>:8443"]
-    NginxHTTP -->|/page-path/| Page[Connection pages]
-    NginxHTTP -->|/page-path/sub/| Sub[Subscriptions]
-    NginxHTTP -->|/secret-path/| Service["Control service<br>console, API, agents"]
+    NginxHTTP -->|/page-path/| Page["Connection pages"]
+    NginxHTTP -->|/page-path/sub/| Sub["Subscriptions"]
+    NginxHTTP -->|/secret-path/| Service["Control service (ctld)<br>console, API, agents"]
     Internet -->|TCP 80| NginxACME["nginx<br>ACME challenges"]
+    class Nginx,Service accent
+    class XrayReal ok
+    class NginxACME muted
 ```
 
 The public boxes in this diagram describe URL routes handled by `ctld`: the page-path root redirects legacy UUID links, while `/sub/` serves browser pages, app configs, and shared assets.
@@ -45,27 +48,37 @@ The service renders each page, its `config.json`, and its manifest from current 
 ### Domain mode
 
 ```mermaid
+%% caption: Domain mode with Cloudflare CDN, UDP Hysteria2, and optional Telegram WEB proxy (netweb).
 flowchart TD
-    Internet((Internet)) -->|TCP 443| Nginx[nginx stream<br>SNI router]
+    Internet((Internet)) -->|TCP 443| Nginx["nginx stream<br>SNI router"]
     CDN["Cloudflare CDN"] -->|TCP 443| Nginx
     Nginx -->|"SNI = camouflage target"| XrayReal["Xray Reality"]
-    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain certificate)"]
-    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>control service, pages, subscriptions"]
+    Nginx -->|"SNI = your domain"| NginxDomain["nginx http<br>(domain cert)"]
+    Nginx -->|"SNI = tg proxy domain"| NginxTG["nginx http<br>(tg proxy cert)"]
+    Nginx -->|"no SNI / server IP"| NginxHTTP["nginx http :8443<br>ctld, pages, subs"]
     NginxHTTP -->|"/xhttp-path (no domain)"| XrayXHTTP
     NginxDomain -->|/xhttp-path| XrayXHTTP["Xray XHTTP"]
     NginxDomain -->|/ws-path| XrayWSS["Xray WSS"]
+    NginxTG -->|"/base-path/"| NetWeb["netweb<br>(telemt WEB)"]
+    NginxTG -->|"/"| Decoy["Stock 404 decoy<br>(loopback)"]
     Internet -.->|"UDP 443 (salamander)"| XrayHy2["Xray Hysteria2"]
+    class Nginx,NginxDomain,NginxTG accent
+    class XrayReal,XrayXHTTP,XrayWSS,XrayHy2,NetWeb ok
+    class Decoy muted
 ```
 
-The domain carries only the VPN paths; the control service, web panel, and pages stay on the IP certificate.
+The VPN domain carries only the XHTTP/WSS paths, and an optional Telegram WEB proxy uses its own dedicated DNS-only hostname (`/` returns nginx's stock 404 decoy); the control service, web panel, and connection pages stay on the IP certificate.
 
 ### Relays
 
 ```mermaid
+%% caption: End-to-end encrypted TCP forwarding through a domestic Realm relay.
 flowchart LR
-    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm)"]
-    Relay -->|TCP| Exit["Exit server<br>(abroad)"]
+    Client([Client]) -->|TCP 443| Relay["Relay<br>(Realm / netfwd)"]
+    Relay -->|raw TCP| Exit["Exit server<br>(abroad)"]
     Exit --> Internet((Internet))
+    class Relay accent
+    class Exit ok
 ```
 
 A relay forwards raw TCP from a domestic IP to the exit's Reality listener. Encryption is end to end between client and exit; the relay never sees plaintext. Relays carry Reality only. `meridian setup` can also build multi-hop relay chains and routing gateways that pick an exit (or a health-checked pool of exits) by rule, or send matching traffic directly from the gateway.
@@ -73,12 +86,16 @@ A relay forwards raw TCP from a domestic IP to the exit's Reality listener. Encr
 ### Control service and agents
 
 ```mermaid
+%% caption: Control plane: every agent dials out to ctld over HTTPS on port 443.
 flowchart LR
-    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service<br>(control server)"]
+    CLI["meridian CLI<br>(your machine)"] -->|"HTTPS, API token"| Service["Control service (ctld)<br>(control server)"]
     Owner(["Owner's browser"]) -->|"HTTPS, password"| Service
-    Agent1["Agent<br>(exit)"] -->|"HTTPS long poll"| Service
-    Agent2["Agent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
+    Agent1["netagent<br>(exit: netcore + netweb)"] -->|"HTTPS long poll"| Service
+    Agent2["netagent<br>(routing gateway)"] -->|"HTTPS long poll"| Service
     Apps(["Client apps"]) -->|"subscription"| Service
+    class Service accent
+    class Agent1,Agent2 ok
+    class CLI,Owner,Apps muted
 ```
 
 Every connection points at the control service; nothing connects to a node. Each agent dials out over HTTPS on 443, waits for a new document, and reports what it applied and the traffic it counted. The control service signs every node document with the fleet's own key, and the agent refuses one that doesn't verify, so a forged or replayed document changes nothing. A new node joins with a single-use enrollment token that Meridian hands it over SSH, then holds a certificate from the fleet's own authority.
@@ -93,6 +110,8 @@ Traffic is counted once per report, even when a report is resent. By default the
 4. A **prober** without the key is passed through to the real site and sees its valid certificate.
 5. A client with valid authentication gets the VLESS tunnel.
 6. **uTLS** makes the Client Hello match Chrome's, defeating TLS fingerprinting.
+
+See [How blocking works](/en/how-blocking-works/) for how DPI, active probing, and SNI/ASN checks interact with these layers.
 
 ## State model
 
@@ -121,10 +140,13 @@ Clients' status, limits, and expiry belong to you, from the CLI or the web panel
 | 8444 | nginx http, PROXY-protocol listener | Internal |
 | 3000 | Control service (web panel, API, agents, subscriptions, pages) | localhost |
 | 10000+ | Xray Reality (per-exit) | host network, firewalled |
+| 18000+ | nginx http TLS vhosts (domain, self-steal, Telegram WEB proxy) | localhost |
+| 19000+ | `netweb` (`telemt` 3.5.17 WEB mode, optional per-exit) | localhost |
+| 19500+ | nginx stock-404 decoy upstream for `netweb` (optional) | localhost |
 | 20000+ | Xray WSS (domain mode, per-exit) | host network, firewalled |
 | 30000+ | Xray XHTTP (per-exit) | host network, firewalled |
 
-Backend Xray ports are reached through nginx; UFW blocks them from the internet. Agents only dial out, so no node opens a management port. Relay servers open only SSH and their listen port.
+Backend Xray and `netweb` ports are reached through nginx; UFW blocks them from the internet. Agents only dial out, so no node opens a management port. Relay servers open only SSH and their listen port.
 
 ## Services
 
@@ -136,6 +158,7 @@ Unit and directory names are neutral, so a host reading `systemctl` or `/opt` se
 **On every exit and routing gateway** (the control server too, when it is also an exit):
 - `netagent` — the node agent
 - `netcore` — Xray, started and configured by the agent
+- `netweb` — optional Telegram WEB proxy (`telemt` 3.5.17 WEB mode, exits only), configured and restarted by the agent
 
 **On every relay:**
 - `netfwd-*` — one Realm service per relay hop
@@ -158,8 +181,10 @@ On the last controller, `meridian teardown IP` checks a confirmed off-server bac
 
 ### On each exit and routing gateway
 - `/usr/local/bin/netagent` — the agent
-- `/etc/netagent/` — its enrollment and the Xray configuration it writes
+- `/usr/local/bin/netweb` — optional `telemt` 3.5.17 static binary (when Telegram WEB proxy is enabled)
+- `/etc/netagent/` — its enrollment, rendered Xray config, and optional `netweb.toml` (`0600`)
 - `/var/lib/netagent/` — its keys, certificate, and state
+- `/var/lib/netweb/` — optional `netweb` state directory
 - `/usr/local/lib/netagent/` — Xray
 
 ### On each relay

@@ -262,7 +262,10 @@ def _execute(
         check_own_hostname(resolved.conn, request.reality_sni, server_ip=resolved.ip, label=resolved.ip)
     if request.telegram_proxy_domain:
         from meridian.commands.sni import check_own_hostname
+        from meridian.core.telegram_web_proxy import auto_reflector_hostname, is_auto_telegram_proxy_token
 
+        if is_auto_telegram_proxy_token(request.telegram_proxy_domain):
+            request = request.model_copy(update={"telegram_proxy_domain": auto_reflector_hostname(resolved.ip)})
         check_own_hostname(resolved.conn, request.telegram_proxy_domain, server_ip=resolved.ip, label=resolved.ip)
     if request.reality_sni or not first_deploy:
         sni_candidates = [request.reality_sni]
@@ -601,12 +604,13 @@ def _print_success(server_ip: str, request: DeployRequest, links: HandoffLinks) 
         else:
             err_console.print("    [dim]Afterwards: Proxied (orange), SSL/TLS Full (Strict), WebSockets on.[/dim]")
     if request.telegram_proxy_domain:
+        from meridian.commands.telegram_proxy import telegram_proxy_guidance_lines
+        from meridian.i18n import current_locale
+
         err_console.print()
         err_console.print("  [bold]Telegram WEB proxy[/bold]")
-        err_console.print(
-            f"    [dim]A record {request.telegram_proxy_domain} -> {server_ip}; keep it DNS only (grey cloud): "
-            "Telegram WEB proxy fails behind CDN JS challenges.[/dim]"
-        )
+        for note in telegram_proxy_guidance_lines(request.telegram_proxy_domain, exit_id="main", lang=current_locale()):
+            err_console.print(f"    [dim]{escape(note)}[/dim]")
     err_console.print()
     line()
     err_console.print(f"\n  [dim]Redeploy with the same settings:  {_redeploy_command(server_ip, request)}[/dim]")

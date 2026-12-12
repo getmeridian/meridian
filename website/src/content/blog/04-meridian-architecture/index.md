@@ -2,52 +2,55 @@
 date: 2026-03-17
 author: Meridian Team
 category: Engineering
-title: "How Meridian fits together: SNI routing, Remnawave, and a reviewed topology"
-description: "How nginx, Xray, Remnawave, Realm, and the plan/apply engine divide the work in a Meridian fleet."
+title: "How Meridian fits together: SNI routing, the control service, and a reviewed topology"
+description: "How nginx, Xray, Meridian's control service, Realm, and the plan/apply engine divide the work in a Meridian fleet."
 tags:
   - architecture
   - nginx
   - xray
-  - remnawave
+  - control-service
   - sni-routing
 readingTime: 6
 ---
 
 ![The layers of a Meridian server](./hero.webp)
 
-A Meridian fleet has three layers. nginx owns public TCP 443 and decides where each connection goes. Xray, managed by Remnawave, carries the traffic. A topology file on your machine describes the whole fleet, and `meridian plan` and `meridian apply` make the servers match it.
+A Meridian fleet has three layers. nginx owns public TCP 443 and decides where each connection goes. Xray, managed by Meridian's control service and lightweight node agent, carries the traffic. A topology file on your machine describes the whole fleet, and `meridian plan` and `meridian apply` make the servers match it.
 
 ## Roles
 
 Every server has one or more roles:
 
-- **Control server.** Runs the Remnawave panel: the backend (API and admin UI) with PostgreSQL and Valkey, plus the subscription page. Client accounts, keys, and traffic live in its database. It is usually an exit too.
-- **Exit.** Where traffic leaves for the internet. Each exit runs one `remnawave/node` container, which runs Xray. It registers with the panel through a per-node secret, and the panel pushes configuration to it over the node API.
+- **Control server.** Runs Meridian's built-in control service (`ctld` with SQLite): API, owner web panel, subscription service, and personal connection pages. No Docker required. It is usually an exit too.
+- **Exit.** Where traffic leaves for the internet. Each exit runs Meridian's Rust node agent (`netagent`) alongside Xray (`netcore`), plus optional `netweb` (`telemt`) for Telegram WEB proxy. The agent dials out to the control service, so exits open no extra management ports.
 - **Relay.** A TCP forwarder (Realm) on an address users can still reach. No Docker, no panel, no Xray.
 - **Gateway.** Routes traffic between exits by rule, to one exit or to a health-checked pool.
 
 `meridian deploy IP` builds the smallest fleet: one server that is both control server and exit. `meridian node add` adds exits. `meridian relay add` adds relays. The `meridian setup` wizard builds any shape, including multi-hop relay chains and gateways.
 
 ```mermaid
+%% caption: Control service, node agents, exits, and an optional domestic Realm relay.
 flowchart LR
-    You["Your machine<br>cluster.yml"] -->|"REST over HTTPS"| Panel
+    You["Your machine<br>cluster.yml"] -->|"HTTPS API"| ControlSvc
     You -->|SSH| Exit2
     subgraph Control["Control server"]
-        Panel["Remnawave panel<br>PostgreSQL, Valkey"]
-        Node1["remnawave-node<br>Xray"]
+        ControlSvc["Control service<br>ctld + SQLite"]
+        Node1["netagent<br>Xray (netcore)"]
     end
     subgraph Exit2["Exit 2"]
-        Node2["remnawave-node<br>Xray"]
+        Node2["netagent<br>Xray (netcore)"]
     end
-    Panel -->|node API| Node1
-    Panel -->|node API| Node2
+    Node1 -->|outbound sync| ControlSvc
+    Node2 -->|outbound sync| ControlSvc
     App([Client app]) -->|direct| Node1
     App -->|direct| Node2
     App --> Relay["Relay<br>Realm"]
     Relay -->|raw TCP| Node2
+    class ControlSvc accent
+    class Node1,Node2 ok
 ```
 
-The CLI talks to the panel's REST API directly over HTTPS. nginx reverse-proxies the panel on a secret path on port 443, so no SSH tunnel is needed. Connection pages and subscriptions use a separate path, so a shared link never reveals the panel's.
+The CLI talks to the control service's REST API directly over HTTPS. nginx reverse-proxies the panel on a secret path on port 443, so no SSH tunnel is needed. Connection pages and subscriptions use a separate path, so a shared link never reveals the panel's.
 
 ## One port, routed by SNI
 
@@ -55,23 +58,27 @@ Each exit runs nginx's stream module on TCP 443. It reads the server name (SNI) 
 
 - **The camouflage target** goes to Xray's Reality listener.
 - **Your domain**, in domain mode, goes to an internal nginx TLS server that holds the domain certificate.
-- **No SNI**, sent by a client that dialed the bare IP, goes to an internal TLS server with a Let's Encrypt IP certificate. On the control server, this server also hosts the panel, connection pages, and subscriptions.
+- **No SNI** (or the server's bare IP), sent by a client that dialed the IP directly, goes to an internal TLS server with a Let's Encrypt IP certificate. On the control server, this server also hosts the panel, connection pages, and subscriptions.
 - **Any other name** is forwarded to the real camouflage site on its port 443.
 
 A scanner that sends a random SNI therefore gets a real website instead of a proxy error.
 
 ```mermaid
+%% caption: Port 443 SNI routing splits Reality, domain transports, control panel, and fallback probes without decrypting Reality.
 flowchart TD
     App([Client app]) -->|TCP 443| Stream["nginx stream<br>reads SNI"]
     Stream -->|camouflage target| Reality["Xray Reality"]
     Stream -->|your domain| DomainTLS["nginx http<br>domain certificate"]
-    Stream -->|no SNI| IPTLS["nginx http<br>IP certificate"]
+    Stream -->|bare IP or no SNI| IPTLS["nginx http<br>IP certificate"]
     Stream -->|any other name| Site[("Real camouflage site")]
     DomainTLS -->|"/xhttp-path, /ws-path"| XrayTLS["Xray XHTTP / WSS"]
     IPTLS -->|"/xhttp-path (no domain)"| XrayTLS
     IPTLS -->|"/page-path/ (control server)"| Pages["Connection pages<br>and subscriptions"]
-    IPTLS -->|"/secret-path/ (control server)"| Panel["Remnawave admin UI"]
+    IPTLS -->|"/secret-path/ (control server)"| Panel["Owner web panel"]
     App -.->|"UDP 443, salamander"| Hy2["Xray Hysteria2"]
+    class Stream accent
+    class Reality,XrayTLS,Hy2 ok
+    class Site muted
 ```
 
 Xray's backend listeners use ports allocated per exit and protocol from a hash, so they stay stable across re-applies. UFW blocks them from the internet. Publicly, a server opens its SSH port, TCP 443, UDP 443 when Hysteria2 is on, and TCP 80 for ACME challenges where it issues certificates.

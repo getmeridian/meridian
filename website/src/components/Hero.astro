@@ -8,7 +8,7 @@ const { locale } = Astro.props;
 const t = landingT(locale);
 const specs = [
   { icon: 'server', label: t('spec.server'), value: t('spec.serverValue') },
-  { icon: 'protocol', label: t('spec.protocols'), value: 'Reality / XHTTP / Hysteria2' },
+  { icon: 'protocol', label: t('spec.protocols'), value: 'Reality, XHTTP, Hysteria2, Telegram WEB' },
   { icon: 'source', label: t('spec.license'), value: t('spec.licenseValue') },
 ] as const;
 ---
@@ -106,16 +106,24 @@ const specs = [
     position: absolute; inset-inline-end: 5%; bottom: 3%; display: grid; place-items: center;
     width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--b2);
     background: var(--bg); color: var(--t2); cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
   }
   .hero__motion::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
-  .hero__motion:hover { color: var(--ac-text); border-color: var(--ac-text); }
+  .hero__motion:hover {
+    color: var(--ac-text); border-color: var(--ac-text); background: var(--s1);
+    box-shadow: var(--shadow-sm); transform: translateY(-1px);
+  }
+  .hero__motion:active { transform: translateY(0) scale(0.96); }
   .hero__motion:focus-visible { border-radius: 50%; outline: 2px solid var(--ac-text); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__motion:hover, .hero__motion:active { transform: none; }
+  }
   .hero__motion[hidden], .hero__grab[hidden], .hero__play { display: none; }
   .hero__motion[data-paused] .hero__play { display: block; }
   .hero__motion[data-paused] .hero__pause { display: none; }
   .hero__plate img { display: block; width: 100%; height: auto; }
   .hero__specs { background: var(--band); border-block: 1px solid var(--b1); }
-  .container.hero__spec-list { display: grid; grid-template-columns: 1fr 1.2fr .9fr; padding-block: 21px; }
+  .container.hero__spec-list { display: grid; grid-template-columns: .9fr 1.55fr .85fr; padding-block: 21px; }
   .hero__spec { position: relative; min-width: 0; padding-inline-start: 44px; }
   .hero__spec + .hero__spec { border-inline-start: 1px solid var(--b2); padding-inline-start: clamp(58px, 6vw, 94px); }
   .hero__spec dt { line-height: 1; margin-bottom: 5px; }
@@ -137,7 +145,7 @@ const specs = [
     .hero__actions.btn-row { column-gap: 18px; }
     .hero__actions .btn { padding-inline: 16px; gap: 8px; }
     .hero__plate { max-width: 395px; }
-    .container.hero__spec-list { grid-template-columns: 1fr 1.4fr .85fr; padding-block: 14px; gap: 10px; }
+    .container.hero__spec-list { grid-template-columns: .9fr 1.6fr .8fr; padding-block: 14px; gap: 10px; }
     .hero__spec, .hero__spec + .hero__spec { padding-inline-start: 0; border: none; }
     .hero__spec dd { font-size: .87rem; }
     .hero__spec-icon { display: none; }
@@ -145,7 +153,7 @@ const specs = [
   @media (max-width: 370px) {
     .hero__actions.btn-row { column-gap: 16px; }
     .hero__actions .btn { padding-inline: 16px; }
-    .container.hero__spec-list { grid-template-columns: 1fr 1.2fr .85fr; }
+    .container.hero__spec-list { grid-template-columns: .9fr 1.45fr .8fr; }
     .hero__spec dd { font-size: .8rem; }
   }
 </style>

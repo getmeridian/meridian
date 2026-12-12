@@ -1,8 +1,8 @@
 // The engraving is the first paint. Load geography only when seen, or on deliberate input under reduced motion.
 type Painter = ReturnType<typeof import('./atlas-drawing').atlasPainter>;
 type State = 'still' | 'spinning' | 'tracing' | 'paused' | 'settled' | 'dragging' | 'coasting';
-const rad = Math.PI / 180, home = 26 * rad, turn = 2.25 * rad / 1000, period = 1000 / 24;
-const friction = 190, passage = 8500, tapPassage = 3200;
+const rad = Math.PI / 180, home = 26 * rad, turn = 2.25 * rad / 1000;
+const friction = 260, pitchSettle = 4500, passage = 8500, tapPassage = 3200;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
 const latitude = (v: number) => clamp(v, -65 * rad, 65 * rad);
@@ -25,7 +25,7 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
   let painter: Painter | undefined, loading = false, failed = false, visible = false, away = false, manual = false;
   let yaw = 0, pitch = home, phase = 0, route: number | undefined, signal: number | null = 0;
   let paused = false, tracing = false, coasting = false, ramp = 0, vx = 0, vy = 0, dirty = true;
-  let frame = 0, timer = 0, bookmarkTimer = 0, last = 0, deadline = 0, suppressClick = false;
+  let frame = 0, bookmarkTimer = 0, last = 0, suppressClick = false;
   let pointer: { id: number; x: number; y: number; lastX: number; lastY: number; at: number; radius: number; moved: boolean } | undefined;
   const awake = () => visible && !document.hidden && !away;
   const allowed = () => !reduced || manual;
@@ -49,18 +49,14 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
     dirty = false;
   }
   function stop() {
-    if (timer) window.clearTimeout(timer);
     if (frame) cancelAnimationFrame(frame);
-    frame = timer = last = deadline = 0;
+    frame = last = 0;
   }
-  function schedule(immediate = false) {
+  function schedule() {
     if (!painter || !awake() || !allowed() || (!dirty && !moving() && !coasting)) return;
-    if (immediate && timer) { window.clearTimeout(timer); timer = 0; }
-    if (frame || timer) return;
-    const now = performance.now(); if (!last) last = now;
-    const delay = immediate || pointer || coasting ? 0 : Math.max(0, deadline - now - 8);
-    if (delay < 2) frame = requestAnimationFrame(tick);
-    else timer = window.setTimeout(() => { timer = 0; frame = requestAnimationFrame(tick); }, delay);
+    if (frame) return;
+    if (!last) last = performance.now();
+    frame = requestAnimationFrame(tick);
   }
   function tick(now: number) {
     frame = 0;
@@ -72,38 +68,43 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
       yaw = wrap(yaw + baseline * dt + (vx - baseline) * distance);
       const next = pitch + vy * distance; pitch = latitude(next); if (pitch !== next) vy = 0;
       vx = baseline + (vx - baseline) * damping; vy *= damping;
-      if (Math.hypot(vx - baseline, vy) < .00010) { coasting = false; ramp = 1; chooseRoute(false); describe(); }
+      if (Math.hypot(vx - baseline, vy) < .00006) { coasting = false; ramp = 1; chooseRoute(false); describe(); }
       dirty = true;
     } else if (moving()) {
       ramp = Math.min(1, ramp + dt / 750);
-      if (!paused) yaw = wrap(yaw + turn * ramp * dt);
+      if (!paused) {
+        yaw = wrap(yaw + turn * ramp * dt);
+        const diff = home - pitch;
+        pitch = Math.abs(diff) < 1e-4 ? home : pitch + diff * (1 - Math.exp(-dt / pitchSettle));
+      }
       const interval = Math.floor(phase);
       phase += dt / (tracing ? tapPassage : passage);
       if (Math.floor(phase) !== interval) {
-        tracing = false; route = undefined;
-        if (paused) signal = null;
+        tracing = false;
+        if (paused) { route = undefined; signal = null; }
+        else route = painter!.nextRoute(yaw, pitch, route, true);
         describe();
+      } else if (!paused && route === undefined) {
+        route = painter!.nextRoute(yaw, pitch);
       }
       if (!paused || tracing) signal = phase;
       dirty = true;
     }
     if (dirty) paint();
-    if (moving() && !coasting) {
-      deadline = Math.max(now - period, Math.min(deadline || now, now + period)) + period;
-    } else { deadline = 0; if (!coasting) last = 0; }
+    if (!moving() && !coasting) last = 0;
     schedule();
   }
-  function chooseRoute(next: boolean) {
+  function chooseRoute(next: boolean, randomize = false) {
     if (!painter) return;
     phase = Math.floor(phase) + 1;
-    route = painter.nextRoute(yaw, pitch, next ? route : undefined);
+    route = painter.nextRoute(yaw, pitch, next ? route : undefined, randomize);
     signal = reduced ? phase + .50 : phase;
     dirty = true;
   }
   function restAfterInput() {
     ramp = 0; coasting = tracing = false;
     if (!paused && !reduced) chooseRoute(false);
-    describe(); schedule(true);
+    describe(); schedule();
   }
   async function prepare() {
     loading = true;
@@ -114,6 +115,7 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
       if (!awake() || !allowed()) return;
       painter = atlasPainter(canvas);
       if (manual && signal !== null) chooseRoute(false);
+      else if (route === undefined) route = painter.nextRoute(yaw, pitch);
     } catch {
       failed = true; grab.hidden = motion.hidden = true;
       figure.removeAttribute('data-painted'); state('still');
@@ -174,14 +176,14 @@ export function mountAtlas(figure: HTMLElement, loadPainter = () => import('./at
     const dt = clamp(e.timeStamp - p.at, 4, 100), blend = 1 - Math.exp(-dt / 30);
     vx += (clamp(dx / dt, -.008, .008) - vx) * blend; vy += (clamp(dy / dt, -.005, .005) - vy) * blend;
     yaw = wrap(yaw + dx); pitch = latitude(pitch + dy); dirty = true;
-    p.lastX = e.clientX; p.lastY = e.clientY; p.at = e.timeStamp; schedule(true);
+    p.lastX = e.clientX; p.lastY = e.clientY; p.at = e.timeStamp; schedule();
   });
   grab.addEventListener('pointerup', e => {
     const p = pointer;
     if (!p || p.id !== e.pointerId) return;
     const flick = p.moved && !paused && !reduced && e.timeStamp - p.at < 90 && Math.hypot(vx, vy) > .00035;
     releasePointer();
-    if (flick) { coasting = true; describe(); schedule(true); }
+    if (flick) { coasting = true; describe(); schedule(); }
     else if (p.moved) restAfterInput();
     else { describe(); schedule(); }
   });

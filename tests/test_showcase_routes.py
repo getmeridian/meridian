@@ -20,7 +20,7 @@ pytestmark = needs_console_dom
 # changing a binding or adding another call cannot silently inherit an opaque-ID exception.
 REVIEWED = {
     "fleet.js": {
-        "sha256": "7daa7b2f49f1290215b98209687ac9059fae223e95fdf3fcc47b552fbb2c3f6b",
+        "sha256": "e16e289e99cb0a7cbeedf650478789963dda1ea062088be9f3b6b755f8e0a45e",
         "paths": {
             'GET "api/revisions/" + number': ["api/revisions/{id}"],
             'GET "api/revisions/" + chosen': ["api/revisions/{id}"],

@@ -673,3 +673,44 @@ class TestCliIntentHelpersAndActiveProbing:
         assert access.telegram_proxies[0].hostname == "tg.example.com"
         assert access.telegram_proxies[0].granted_by == ["default"]
         assert access.telegram_proxies[0].available is True
+
+    def test_auto_reflector_and_hostname_classification_and_cli_requests(self) -> None:
+        from meridian.commands.telegram_proxy import telegram_proxy_guidance_lines
+        from meridian.core.command_inputs import NodeAddRequest, TelegramProxyChangeRequest
+        from meridian.core.deploy import DeployRequest
+        from meridian.core.telegram_web_proxy import (
+            auto_reflector_hostname,
+            classify_telegram_proxy_hostname,
+            telegram_proxy_docs_url,
+        )
+
+        assert auto_reflector_hostname("198.51.100.10") == "198-51-100-10.sslip.io"
+        assert auto_reflector_hostname("2001:db8::1") == "2001-db8--1.sslip.io"
+        with pytest.raises(ValueError, match="server IP"):
+            auto_reflector_hostname("exit.example.com")
+
+        assert classify_telegram_proxy_hostname("198-51-100-10.sslip.io") == "reflector"
+        assert classify_telegram_proxy_hostname("198.51.100.10.nip.io") == "reflector"
+        assert classify_telegram_proxy_hostname("myvpn.dynv6.net") == "free_ddns"
+        assert classify_telegram_proxy_hostname("myvpn.duckdns.org") == "free_ddns"
+        assert classify_telegram_proxy_hostname("myvpn.dpdns.org") == "free_ddns"
+        assert classify_telegram_proxy_hostname("tg.example.com") == "own"
+
+        assert telegram_proxy_docs_url("ru") == "https://getmeridian.org/ru/telegram-proxy/"
+        assert telegram_proxy_docs_url("unknown") == "https://getmeridian.org/en/telegram-proxy/"
+
+        assert TelegramProxyChangeRequest(target="main", auto=True).auto is True
+        assert TelegramProxyChangeRequest(target="main", domain="auto").domain == "auto"
+        assert DeployRequest(ip="198.51.100.10", telegram_proxy_domain="auto").telegram_proxy_domain == "auto"
+        assert NodeAddRequest(ip="198.51.100.10", telegram_proxy_domain="auto").telegram_proxy_domain == "auto"
+
+        with pytest.raises(ValueError, match="not both"):
+            TelegramProxyChangeRequest(target="main", domain="tg.example.com", auto=True)
+        with pytest.raises(ValueError, match="not a combination"):
+            TelegramProxyChangeRequest(target="main", auto=True, remove=True)
+
+        reflector_lines = telegram_proxy_guidance_lines("198-51-100-10.sslip.io", exit_id="main", lang="en")
+        assert any("sslip.io" in line and "Let's Encrypt" in line for line in reflector_lines)
+        assert any("https://getmeridian.org/en/telegram-proxy/" in line for line in reflector_lines)
+        ddns_lines = telegram_proxy_guidance_lines("myvpn.dynv6.net", exit_id="main", lang="ru")
+        assert any("https://getmeridian.org/ru/telegram-proxy/" in line for line in ddns_lines)

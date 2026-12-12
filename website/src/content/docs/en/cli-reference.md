@@ -29,7 +29,7 @@ meridian deploy [SERVER] [flags]
 | `--harden / --no-harden` | on | SSH key-only login, fail2ban, and UFW firewall. `--no-harden` is for servers shared with other services |
 | `--warp / --no-warp` | off | Send outgoing traffic through Cloudflare WARP |
 | `--geo-block` / `--no-geo-block` | on | Refuse Russian domains and IPs (`geosite:category-ru` + `geoip:ru`) at the exit. Xray JSON and Mihomo subscriptions already send them directly from the device |
-| `--telegram-proxy-domain DOMAIN` | (none) | Dedicated domain pointed at this server (DNS-only A record) for an optional Telegram WEB proxy (`telemt` WEB mode) with a random `base_path` and stock 404 at `/` |
+| `--telegram-proxy-domain DOMAIN` | (none) | Dedicated DNS-only domain pointed at this server for an optional [Telegram WEB proxy](/en/telegram-proxy/) (`telemt` WEB mode) with a random `base_path` and stock 404 at `/`, or `auto` for a quick-test `sslip.io` address without a domain |
 | `--telegram-proxy-carrier MODE` | https | Transport carrier for the Telegram WEB proxy: `https`, `https-lanes`, `websocket`, or `websocket-lanes` |
 | `--no-telegram-proxy` | off | Disable and retire an existing Telegram WEB proxy on this exit |
 | `--country CC` | address registry | Two-letter country shown in connection names and on the web panel's server list. Without it, a first deploy asks the server address's Regional Internet Registry (via IANA's RDAP bootstrap, no geo-IP service); a redeploy keeps the saved country |
@@ -245,15 +245,10 @@ Use `meridian client remove sample-a sample-b --dry-run --json` to preview, then
 
 
 ```bash
-meridian client routing person
-meridian client routing person work --dry-run --json
-meridian client routing person work --yes --json
-meridian client routing person --inherit --yes
+meridian client routing NAME [POLICY] [--inherit] [--dry-run] [--yes] [--json]
 ```
 
-`meridian client routing person` reads the effective policy. Use `meridian client routing person work --dry-run --json`, then `meridian client routing person work --yes --json` to review and save a private override; `meridian client routing person --inherit --yes` clears it. The console's person card uses the same service review and keeps drafts in memory. Person overrides win over profile defaults, which win over the fleet default. Applies and credential reissue preserve overrides; encrypted snapshots carry them, and deletion removes them. This choice changes subscription delivery at app refresh, with no account or node-access edit.
-
-Policy reads need `people.read` and `people.private`; assignment additionally needs `people.delivery`. `delivery.read` reads the reviewed catalog. Existing issued tokens keep their frozen grants; issue a token with the new grant to assign policies. Overrides are blank without private permission and never appear in subscriptions, events, or reviewed intent. A preview writes nothing. Confirmation requires its `review_hash`; a changed override, membership, or catalog needs another preview.
+**`client routing`** — reads or overrides one person's client-routing policy (`--inherit` clears the private override); review with `--dry-run` and save with `--yes`. See [Split routing](/en/split-routing/) for precedence, format support, and permissions.
 
 
 
@@ -348,7 +343,7 @@ meridian node restart NAME [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
 meridian node sni EXIT NEW_SNI [--self-steal] [--yes]
-meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
+meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] [--yes]
 ```
 
 | Flag | Default | Description |
@@ -359,8 +354,11 @@ meridian node telegram-proxy EXIT [DOMAIN] [--carrier MODE] [--remove] [--yes]
 | `--sni HOST` | (auto) | Reality camouflage target for this node (without it, prefers a site in the node's own subnet, else `www.google.com`) |
 | `--domain DOMAIN` | (none) | Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN; Hysteria2 uses its certificate |
 | `--self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni`: `NEW_SNI` is your own domain |
-| `--telegram-proxy-domain DOMAIN` | (none) | `node add`: dedicated domain pointed at this exit (DNS-only A record) for an optional Telegram WEB proxy (`telemt` WEB mode) |
+| `--telegram-proxy-domain DOMAIN` | (none) | `node add`: dedicated DNS-only domain pointed at this exit for an optional [Telegram WEB proxy](/en/telegram-proxy/) (`telemt` WEB mode), or `auto` for a quick-test `sslip.io` address without a domain |
 | `--telegram-proxy-carrier MODE` | https | `node add`: transport carrier for the Telegram WEB proxy (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
+| `--auto` | off | `node telegram-proxy`: use an automatic `sslip.io` quick-test address without a domain (shared Let's Encrypt limits; tied to this server IP) |
+| `--carrier MODE` | https | `node telegram-proxy`: transport carrier (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
+| `--remove` | off | `node telegram-proxy`: disable and retire the Telegram WEB proxy on this exit |
 | `--country CC` | address registry | Country shown in connection names; set it when the registry is wrong (anycast or leased ranges) |
 | `--harden / --no-harden` | on | OS, SSH, and firewall hardening. Fleet servers always keep it; `--no-harden` is refused |
 | `--yes` | | Skip confirmation prompts |
@@ -381,6 +379,8 @@ Core restarts, inbound resets, and their fallback restarts require the held docu
 **`node replace`** — moves one exit to another server. `EXIT` is the exit ID or its server's saved name or IP; the new server uses the same target syntax as `node add` (a saved name or `local` works too) and is saved like `server add`. The exit keeps its ID, Reality keys, protocol paths, SNI, WARP and geo settings, and every relay that points at it, so relay users keep working and direct users get the new address on their next subscription refresh. The review lists what will be deployed on the new server and every resource cleaned up on the old one (the agent and Xray, nginx files, firewall rules, and certificates); the saved server stays. It refuses for the control server (moving it would change every subscription URL; use `meridian restore` when it is lost) and for a new server that already has a role.
 
 **`node sni`** — gives an exit's Reality path a new camouflage SNI. `EXIT` is the exit ID or its server's saved name or IP. It refuses `apple.com` and `icloud.com` names and `www.microsoft.com`, checks over SSH that the exit reaches the new site with TLS 1.3 and HTTP/2, shows the review (relays that follow the exit's SNI, relays that keep their own, routing gateways built on the path, and what gets cleaned up), confirms, and applies it. The old name is replaced, not kept alongside: apps switch at their next subscription refresh (every 6 hours) or a manual refresh, and until then they cannot connect over Reality. XHTTP, WSS, and Hysteria2 don't change. Use it when `meridian test --probe` reports the camouflage SNI blocked. With `--self-steal`, `NEW_SNI` is a domain you own: instead of the reachability check, it checks that the name resolves to the exit (stopping when it doesn't resolve, warning when it points elsewhere), and the exit gets a Let's Encrypt certificate for it and answers probes itself.
+
+**`node telegram-proxy`** — enables, updates, or removes an optional Telegram WEB proxy (`telemt` WEB mode, installed as `netweb`) on an existing exit. Pass a dedicated DNS-only `DOMAIN` pointed at the exit, or pass `--auto` (or literal `auto`) for a zero-setup `sslip.io` quick-test address (shared Let's Encrypt limits; tied to the server IP; switch to your own subdomain anytime). Use `--carrier` to select `https`, `https-lanes`, `websocket`, or `websocket-lanes`, and `--remove` to retire it. See [Telegram WEB proxy](/en/telegram-proxy/).
 
 
 ### meridian relay
@@ -518,29 +518,7 @@ The service notice is operator-owned. `fleet notice set` shows a rendered previe
 The default `auto` follows each person's browser on connection and support pages and keeps app status remarks in English. An explicit `en`, `ru`, `fa`, or `zh` sets the starting page language and app remarks. `fleet language` reads it; `fleet language CODE --yes --json` saves it. `client set NAME --language CODE` sets a person override; `--language default` follows the fleet. Saved page choices take priority, and people can still switch on the page. Status codes stay English. These service settings survive reviewed applies and encrypted backups.
 
 
-#### Preview and explain delivery
-
-`meridian client preview person --suffix singbox --json` and the console's subscription preview show the effective policy, its source, every format's ordered rules and DNS, and omitted features with reasons. The optional Destination field explains the selected format. Xray omissions distinguish individual and fingerprint profiles that cannot reach a requested exit. Policy rule numbers count LAN first, then custom rules, then the preset tail; they are shared across formats even when a client needs several serialized rules.
-
-```bash
-meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
-meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
-```
-
-`fleet routing explain` reads the currently applied service settings and optional private person assignment. It returns the first matched rule and action, for example “this destination goes via exit west because rule 2 matched.” Omit `--person` to explain the fleet default. `--format` selects Xray JSON, Mihomo/Clash, Stash, sing-box, or Base64. TCP and ordinary traffic are assumed unless supplied; `--protocol bittorrent` supplies synthetic detected-protocol evidence. No DNS, reachability, or network lookup occurs. A missing port or cached pinned geodata is reported as unknown when an earlier rule needs it. Xray checks names with `IPIfNonMatch`; its final TCP/UDP rule sends unmatched names through the tunnel without a local DNS routing pass. IP rules match connections addressed by IP. Actual app selection and reachability can change which connection an automatic group uses.
-
-| Format / apps | Destination rules | DNS | fake-IP | Via exit | BitTorrent |
-| --- | --- | --- | --- | --- | --- |
-| Xray JSON apps | All eight typed matchers | DoH, plain | Omitted | Yes, within the delivered profile | Best-effort detection |
-| Mihomo / Clash Meta | All eight | DoH, DoT, plain | Yes | Primary connections only | Omitted |
-| Stash | All eight | DoH, DoT, plain | Native mode; custom fake-IP omitted | Primary connections only | Omitted |
-| sing-box / Hiddify | Inline domains, CIDR, ports, TCP/UDP, private IPs | DoH, DoT, plain | Yes | Supported connections only | Omitted |
-| Base64 link apps | No rules | No settings | No | No rule-based choice | No |
-
-The service reads geodata only from already-cached Xray archives whose hash matches Meridian's pin. Explanations never start a download. Clients never receive remote rule sets. Xray sends configured public DNS through its automatic group and retains direct LAN resolvers; other clients use their represented DNS settings. Choosing an unsupported transport never converts it to plain DNS. Existing preset bytes and default fleet corpus answers stay unchanged.
-
-`POST /api/delivery-policies/explain` accepts `destination`, optional `person`, `format`, `port`, `network`, and `protocol`; it needs `delivery.explain`, plus `people.read` and `people.private` with a person. Subscription previews require private permission for policy details or a destination explanation; lower grants receive the existing metadata only. Connection-page `/info` may include `user.deliveryCapabilities`: format names, support flags, and omission codes, without policy names, assignments, memberships, destinations, or endpoint details. The page keeps this fresh data in memory.
+**`fleet routing set` / `fleet routing explain`** — `meridian fleet routing set POLICY [--dry-run] [--yes] [--json]` switches the fleet's default client-routing policy; `meridian fleet routing explain DESTINATION [--person NAME] [--format FORMAT] [--port N] [--network tcp|udp] [--protocol other|bittorrent] [--json]` runs an offline first-match explanation against applied service settings without DNS or network requests. See [Split routing](/en/split-routing/) for policy rules, format capabilities, and `POST /api/delivery-policies/explain`.
 
 
 **`fleet response-rules test`** reads applied app rules with `--user-agent UA`, optional `--accept TYPE`, `--person NAME`, `--suffix SUFFIX`, and `--json`. It explains the first custom or built-in rule, format or refusal, policy source, and redacted header changes. Inputs are transient and bounded to 512/256 characters; no subscription, DNS lookup, device registration, or write occurs. `--person` accepts an account or display name of 1–64 characters; an empty or longer value fails with a user error (exit 2). Rules are edited in `delivery.response_rules` through `fleet export` and reviewed `fleet import`. App rules require Meridian's control service; on Remnawave, run `meridian migrate` before adding any. [Response rules](/en/split-routing/#response-rules-by-app) describes fields, precedence, and refusal behavior.

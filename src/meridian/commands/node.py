@@ -133,7 +133,10 @@ def run_add(
         check_own_hostname(resolved.conn, request.reality_sni, server_ip=resolved.ip, label=request.name or resolved.ip)
     if request.telegram_proxy_domain:
         from meridian.commands.sni import check_own_hostname
+        from meridian.core.telegram_web_proxy import auto_reflector_hostname, is_auto_telegram_proxy_token
 
+        if is_auto_telegram_proxy_token(request.telegram_proxy_domain):
+            request = request.model_copy(update={"telegram_proxy_domain": auto_reflector_hostname(resolved.ip)})
         check_own_hostname(
             resolved.conn,
             request.telegram_proxy_domain,

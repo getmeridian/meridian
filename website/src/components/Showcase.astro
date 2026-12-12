@@ -42,8 +42,14 @@ const views = [
   .showcase__card {
     min-width: 0; display: flex; flex-direction: column;
     border: 1px solid var(--b1); border-radius: var(--r2); overflow: hidden; background: var(--s1);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   }
-  .showcase__card:is(:hover, :focus-visible) { border-color: var(--ac-text); }
+  .showcase__card:is(:hover, :focus-visible) {
+    border-color: var(--ac-text);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
   .showcase__card:focus-visible { border-radius: var(--r2); }
   .showcase__mount {
     position: relative; display: flex; justify-content: center; align-items: start;
@@ -73,8 +79,15 @@ const views = [
   .showcase__phone img { border-radius: 13px; }
   .showcase__body { padding: clamp(18px, 2vw, 28px); }
   .showcase__body h3 { font-size: clamp(1.6rem, 2.3vw, 2.1rem); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 5px; letter-spacing: -.035em; }
-  .showcase__body .atlas-forward { align-self: center; flex: none; color: var(--ac-text); }
+  .showcase__body .atlas-forward { align-self: center; flex: none; color: var(--ac-text); transition: transform 0.2s ease; }
+  .showcase__card:is(:hover, :focus-visible) .atlas-forward { transform: translateX(3px); }
   :global([dir='rtl']) .showcase__body .atlas-forward { transform: scaleX(-1); }
+  :global([dir='rtl']) .showcase__card:is(:hover, :focus-visible) .atlas-forward { transform: translateX(-3px) scaleX(-1); }
+  @media (prefers-reduced-motion: reduce) {
+    .showcase__card:is(:hover, :focus-visible) { transform: none; }
+    .showcase__card:is(:hover, :focus-visible) .atlas-forward { transform: none; }
+    :global([dir='rtl']) .showcase__card:is(:hover, :focus-visible) .atlas-forward { transform: scaleX(-1); }
+  }
   .showcase__desc { color: var(--t2); max-width: 55ch; line-height: 1.55; }
   .showcase__mount .showcase__screen--dark { display: none; }
   :global(:root[data-theme='dark']) .showcase__screen--light { display: none; }

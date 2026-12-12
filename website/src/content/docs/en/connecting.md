@@ -5,9 +5,6 @@ description: You received a Meridian link. Install an app, add the connection, a
 
 Someone who runs a Meridian server sent you a link. This page is for you: you need no command line and no server knowledge.
 
-
-An account may be valid for a number of days from first use. Opening this page or refreshing the subscription does not start that time: it starts when the server’s agent first reports your traffic. Before then the account remains ready to connect; afterwards the account panel shows the actual expiry, in your browser’s time zone with UTC. If automatic renewal is configured, the panel also shows the next renewal, next traffic reset, and renewals left.
-
 ## Open the link
 
 Open the link on the device you want to connect. It leads to your **connection page**, which recognizes your device and walks you through three steps:
@@ -20,9 +17,23 @@ To set up a phone from a computer, open the link on the computer and scan the QR
 
 Keep the link to yourself. It is your personal access, and anyone who has it can connect as you.
 
-If the owner enables device limits, Your account shows used / allowed device slots. When full, new devices get a limit notice on subscription refresh. Apps that do not report a device are not counted. Only counts appear; they are not saved in your browser.
-
 With JavaScript turned off, copy the personal link on the page and paste it into your VPN app as a subscription. If you reopen a previously visited page while offline, reconnect and reload it. Meridian does not save your account details or link for offline use.
+
+## Your account
+
+Your connection page shows your current status, traffic usage, and expiry date.
+
+- **First-use expiry:** if your account is valid for a set number of days from first use, opening the page or refreshing the subscription does not start the clock. Time starts when the server first sees your traffic; after that, the page shows the real expiry in your local time zone (and UTC), along with the next renewal and traffic reset if automatic renewal is on.
+- **Device slots:** if the owner turned on device limits, the page shows used / allowed device slots. When all slots are full, new devices see a limit notice on subscription refresh. Apps that do not report a device ID are not counted, and counts are never saved in your browser.
+
+## Telegram only (no VPN app)
+
+If the owner enabled Meridian's optional Telegram proxy, your connection page also includes a **Telegram only (no VPN app)** card.
+
+- Tap **Open in Telegram** (a `tg://webproxy` link), use **Browser link**, or expand the QR code to scan it from your phone.
+- Messages, media, channels, and push notifications work directly in Telegram without turning on a VPN app.
+- Requires Telegram iOS 13.0+, Android 13.0+, or Desktop 7.1+.
+- Mobile voice and video calls do not use the proxy — turn on your VPN app for calls.
 
 ## Language
 
@@ -80,29 +91,4 @@ Apps receive the format they support, so their lists can differ. If a method is 
 
 ## Granted connections
 
-Your page and every app subscription list only the connections your operator grants. Several profiles can combine access, but their names and membership remain private operator data. When access changes, refresh the subscription; the page uses the current granted list. Losing a connection also removes its authentication access after the node applies the change. Existing transfers may continue until they finish or the operator performs a shared-node cut-off. Your subscription URL and connection keys stay the same.
-
-
-## Preview and explain delivery
-
-`meridian client preview person --suffix singbox --json` and the console's subscription preview show the effective policy, its source, every format's ordered rules and DNS, and omitted features with reasons. The optional Destination field explains the selected format. Xray omissions distinguish individual and fingerprint profiles that cannot reach a requested exit. Policy rule numbers count LAN first, then custom rules, then the preset tail; they are shared across formats even when a client needs several serialized rules.
-
-```bash
-meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
-meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
-```
-
-`fleet routing explain` reads the currently applied service settings and optional private person assignment. It returns the first matched rule and action, for example “this destination goes via exit west because rule 2 matched.” Omit `--person` to explain the fleet default. `--format` selects Xray JSON, Mihomo/Clash, Stash, sing-box, or Base64. TCP and ordinary traffic are assumed unless supplied; `--protocol bittorrent` supplies synthetic detected-protocol evidence. No DNS, reachability, or network lookup occurs. A missing port or cached pinned geodata is reported as unknown when an earlier rule needs it. Xray checks names with `IPIfNonMatch`; its final TCP/UDP rule sends unmatched names through the tunnel without a local DNS routing pass. IP rules match connections addressed by IP. Actual app selection and reachability can change which connection an automatic group uses.
-
-| Format / apps | Destination rules | DNS | fake-IP | Via exit | BitTorrent |
-| --- | --- | --- | --- | --- | --- |
-| Xray JSON apps | All eight typed matchers | DoH, plain | Omitted | Yes, within the delivered profile | Best-effort detection |
-| Mihomo / Clash Meta | All eight | DoH, DoT, plain | Yes | Primary connections only | Omitted |
-| Stash | All eight | DoH, DoT, plain | Native mode; custom fake-IP omitted | Primary connections only | Omitted |
-| sing-box / Hiddify | Inline domains, CIDR, ports, TCP/UDP, private IPs | DoH, DoT, plain | Yes | Supported connections only | Omitted |
-| Base64 link apps | No rules | No settings | No | No rule-based choice | No |
-
-The service reads geodata only from already-cached Xray archives whose hash matches Meridian's pin. Explanations never start a download. Clients never receive remote rule sets. Xray sends configured public DNS through its automatic group and retains direct LAN resolvers; other clients use their represented DNS settings. Choosing an unsupported transport never converts it to plain DNS. Existing preset bytes and default fleet corpus answers stay unchanged.
-
-`POST /api/delivery-policies/explain` accepts `destination`, optional `person`, `format`, `port`, `network`, and `protocol`; it needs `delivery.explain`, plus `people.read` and `people.private` with a person. Subscription previews require private permission for policy details or a destination explanation; lower grants receive the existing metadata only. Connection-page `/info` may include `user.deliveryCapabilities`: format names, support flags, and omission codes, without policy names, assignments, memberships, destinations, or endpoint details. The page keeps this fresh data in memory.
+Your page and every app subscription list only the connections the owner granted you. When your access changes, refresh the subscription to pick up the updated list. Your subscription URL and connection keys stay the same.

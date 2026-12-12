@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** Bump when figures/render_diagrams.py changes its output, so every SVG renders again. */
-export const RENDER_VERSION = 1;
+export const RENDER_VERSION = 2;
 
 // Paths are relative to the website folder, where Astro and the scripts run.
 export const CONTENT_DIR = 'src/content';
@@ -22,8 +22,13 @@ export const DIAGRAM_DIR = 'src/assets/diagrams';
 
 const FENCE = /^```mermaid[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
 
+const CAPTION = /^\s*%%\s*caption:\s*(.+)$/m;
+
 function normalize(source) {
-  return source.replace(/\r\n/g, '\n').trim();
+  return source
+    .replace(/\r\n/g, '\n')
+    .replace(/^\s*%%\s*caption:.*$/gm, '')
+    .trim();
 }
 
 /** The SVG's file stem: a hash of the diagram source and the renderer version. */
@@ -70,9 +75,14 @@ export function diagramDrift(root = '.') {
   };
 }
 
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 /**
  * Remark plugin: swaps each Mermaid block for its rendered SVG. The figure is always
  * left-to-right — the labels are code-like names, and an RTL page would reorder their punctuation.
+ * An optional `%% caption: ...` comment line renders as a figcaption below the diagram.
  */
 export function remarkDiagrams() {
   const visit = (node, file) => {
@@ -85,9 +95,13 @@ export function remarkDiagrams() {
               'run `node scripts/diagrams.mjs render` in website/',
           );
         }
+        const captionMatch = child.value.match(CAPTION);
+        const figcaption = captionMatch
+          ? `<figcaption class="diagram-caption">${escapeHtml(captionMatch[1].trim())}</figcaption>`
+          : '';
         node.children[index] = {
           type: 'html',
-          value: `<figure class="diagram" dir="ltr">${fs.readFileSync(svgPath, 'utf8').trim()}</figure>`,
+          value: `<figure class="diagram"><div class="diagram-stage" dir="ltr">${fs.readFileSync(svgPath, 'utf8').trim()}</div>${figcaption}</figure>`,
         };
       } else {
         visit(child, file);

@@ -13,8 +13,8 @@ test('the remark plugin inlines the SVG as a left-to-right figure with no hard-c
   remarkDiagrams()(tree, { path: diagram.file });
   const [node] = tree.children;
   assert.equal(node.type, 'html');
-  assert.match(node.value, /^<figure class="diagram" dir="ltr"><svg /);
-  assert.match(node.value, /var\(--sl-color-white, var\(--t1,/);
+  assert.match(node.value, /^<figure class="diagram"><div class="diagram-stage" dir="ltr"><svg /);
+  assert.match(node.value, /var\(--dia-text, var\(--sl-color-white, var\(--t1,/);
   assert.doesNotMatch(node.value, /<script/i);
 });
 

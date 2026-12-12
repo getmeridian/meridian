@@ -76,6 +76,29 @@
       h("div", { class: "stack-sm muted small" }, content));
   };
 
+  M.docsUrl = function (slug, anchor) {
+    var code = (M.i18n && M.i18n.lang) || "en";
+    var lang = ["en", "ru", "fa", "zh"].indexOf(code) >= 0 ? code : "en";
+    var hash = anchor ? "#" + String(anchor).replace(/^#/, "") : "";
+    return "https://getmeridian.org/" + lang + "/" + slug + "/" + hash;
+  };
+
+  M.docsLink = function (slug, labelKey, anchor) {
+    return h("a", {
+      class: "docs-link",
+      href: M.docsUrl(slug, anchor),
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "data-docs-link": slug,
+      text: M.t(labelKey || "docs.read_guide"),
+    });
+  };
+
+  M.isReflectorHost = function (hostname) {
+    var host = String(hostname || "").toLowerCase().replace(/\.$/, "");
+    return /(?:^|\.)(?:sslip\.io|nip\.io|traefik\.me)$/.test(host);
+  };
+
   M.rowMenu = function (name, actions) {
     var summary = h("summary", { class: "btn btn-ghost btn-sm", "aria-label": M.t("records.actions_for", { name: name }) },
       M.t("action.more"));

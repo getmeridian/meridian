@@ -9,7 +9,8 @@
   M.cliHint = function () {
     return h("p", { class: "cli-hint muted small" }, M.icon("terminal"),
       h("span", { text: M.t("cli.title") }),
-      M.command("meridian"));
+      M.command("meridian"),
+      M.docsLink("how-blocking-works", "docs.how_blocking_works"));
   };
 
   function country(code) {
@@ -200,8 +201,16 @@
         term(M.t("servers.traffic"), M.t("tip.server_traffic")), h("dd", { text: M.bytes(server.traffic_bytes) }),
         server.web_proxy ? [
           h("dt", { text: M.t("servers.telegram_proxy") }),
-          h("dd", { class: "mono", dir: "ltr", "data-server-web-proxy": "",
-            text: server.web_proxy.hostname + " (" + server.web_proxy.carrier + ")" }),
+          h("dd", { class: "stack-sm", "data-server-web-proxy": "" },
+            h("span", { class: "mono", dir: "ltr" },
+              server.web_proxy.hostname + " (" + server.web_proxy.carrier + ")",
+              M.isReflectorHost(server.web_proxy.hostname)
+                ? [" ", M.pill("warn", M.t("settings.telegram_proxy_quick_badge"))]
+                : null),
+            M.isReflectorHost(server.web_proxy.hostname)
+              ? h("span", { class: "muted small" }, M.t("servers.telegram_proxy_quick_note"), " ",
+                M.docsLink("telegram-proxy", "docs.telegram_proxy"))
+              : null),
         ] : null),
       M.detailedSection(M.t("capacity.title"), M.serverCapacity(server.capacity), "capacity"),
       usage ? M.detailedSection(M.t("server_allowance.title"), allowanceDetails(usage, attention, billingChanged), "allowance")

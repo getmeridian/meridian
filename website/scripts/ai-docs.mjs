@@ -19,7 +19,16 @@ import { DOCS_SLUGS } from '../src/lib/docs-sidebar.mjs';
 export const SITE = 'https://getmeridian.org';
 
 /** Pages in the AI reference, most useful for troubleshooting first. */
-export const AI_REFERENCE_PAGES = ['cli-reference', 'architecture', 'troubleshooting', 'deploy', 'relay', 'recovery'];
+export const AI_REFERENCE_PAGES = [
+  'cli-reference',
+  'architecture',
+  'troubleshooting',
+  'how-blocking-works',
+  'deploy',
+  'telegram-proxy',
+  'relay',
+  'recovery',
+];
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
 

@@ -21,6 +21,7 @@ const t = shellT(locale);
     <div class="footer__brand">
       <Image src={logo} alt="" width={40} height={40} />
       <p class="footer__tagline" data-t="footer.tagline">{t('footer.tagline')}</p>
+      <a class="footer__version" href="https://github.com/getmeridian/meridian/blob/main/CHANGELOG.md"><bdi dir="ltr">v{version}</bdi></a>
     </div>
     <nav class="footer__links" aria-label="Footer">
       <a href={`/${locale}/getting-started/`} data-docs-link data-t="nav.docs">{t('nav.docs')}</a>
@@ -30,7 +31,6 @@ const t = shellT(locale);
       <a href="https://github.com/getmeridian/meridian/issues" data-t="footer.issues">{t('footer.issues')}</a>
       <a href="/blog/rss.xml" data-t="footer.rss">{t('footer.rss')}</a>
     </nav>
-    <p class="footer__version"><a href="https://github.com/getmeridian/meridian/blob/main/CHANGELOG.md">v{version}</a></p>
   </div>
 </footer>
 
@@ -50,13 +50,15 @@ const t = shellT(locale);
   }
   .footer__brand {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
   }
   .footer__brand img {
     width: 20px;
     height: 20px;
     border-radius: 4px;
+    flex: none;
   }
   .footer__tagline {
     font-size: 0.9rem;
@@ -75,15 +77,23 @@ const t = shellT(locale);
     color: var(--t1);
   }
   .footer__version {
-    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--b1);
+    background: var(--s2);
     font-family: var(--mono);
-    font-size: 0.74rem;
-  }
-  .footer__version a {
+    font-size: 0.72rem;
+    line-height: 1.4;
     color: var(--t3);
+    text-decoration: none;
+    transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
   }
-  .footer__version a:hover {
+  .footer__version:hover {
     color: var(--t1);
+    border-color: var(--b2);
+    background: var(--s1);
   }
   @media (max-width: 720px) {
     .footer__inner {

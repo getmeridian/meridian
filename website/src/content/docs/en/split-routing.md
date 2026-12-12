@@ -1,45 +1,52 @@
 ---
 title: Client Routing
-description: Choose ru-split or full for client traffic, keep private networks direct, and review every change.
+description: Choose ru-split or full routing, define named delivery policies and DNS, and set per-app response rules.
 ---
 
 ## The problem
 
-Meridian turns on **server-side geo-blocking** by default: the exit drops traffic to Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`). This keeps your VPS IP out of Russian services' logs, where it could be spotted and blocked.
+Meridian enables **server-side geo-blocking** by default: exits drop traffic to Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`). This keeps your VPS IP out of domestic service logs where it can be flagged and blocked (see [How Blocking Works](/en/how-blocking-works/)).
 
-The catch: Russian websites don't open while the VPN is on. Users have to disconnect to reach Yandex, VK, Gosuslugi, and other domestic services.
+Without client-side split routing, Russian sites such as banks, Yandex, VK, and Gosuslugi fail to open while the VPN is connected.
 
 ## The solution: split routing on the device
 
-For web browsing with the default split policy, the app opens matched Russian sites **directly** through your usual provider. Other public sites use the VPN:
+Under the default split policy, the app sends local networks and matched Russian sites **directly** through the user's ISP, while all other public sites use the VPN:
 
-```
-Matched Russian sites → Device → Direct → Internet (local ISP)
-Other public sites → Device → VPN → VPS → Internet
+```mermaid
+%% caption: Under ru-split, matched Russian sites and LAN go direct from the device while other traffic uses the VPN; the exit geo-block stays on as a safety net.
+flowchart LR
+    App(["Device app<br>ru-split policy"]) -->|"LAN + matched<br>Russian sites/IPs"| Direct["Local ISP<br>(direct)"]
+    App -->|"other public sites<br>(VPN tunnel)"| Exit["Exit server<br>(geo-block safety net)"]
+    Exit -->|"allowed"| Internet((Internet))
+    Exit -.->|"unmatched RU"| Drop["Dropped at exit"]
+    class App accent
+    class Direct ok
+    class Exit ok
+    class Drop danger
+    class Internet muted
 ```
 
-You get both:
-- **VPS protection** — the server-side block stays on as a safety net
-- **Working Russian sites** — the device sends them directly, never through the VPN
+You keep both the server-side geo-block safety net and working domestic sites without unnecessary VPN load.
 
 ## How it works in Meridian
 
 The default client policy is **`ru-split`**. Xray JSON, Mihomo, and Stash subscriptions send these destinations directly:
 
-- local network addresses (`geosite:private`, `geoip:private`)
+- Local and private ranges (`geosite:private`, `geoip:private`)
 - `.ru`, `.su`, and `.рф` domains, plus `geosite:category-ru`
 - Russian IP ranges (`geoip:ru`)
 
-sing-box uses the same policy with inline rules for private IPs and the three Russian domain suffixes. It does not download geosite or geoip lists, so other Russian domains and IP ranges may still use the tunnel.
+`sing-box` applies the same preset using inline rules for private IPs and the three Russian suffixes; it does not download geosite or geoip databases, so other Russian domains and IP ranges may still traverse the tunnel.
 
-Both presets block QUIC (UDP 443) after direct destination rules, so apps can fall back to TCP. With `ru-split`, Xray JSON also sends recognized BitTorrent connections directly: peers can see the device’s public IP. Encrypted peers and UDP DHT/uTP may still use the VPN. With `full`, public peers use the VPN. Mihomo, Stash and sing-box have no BitTorrent matcher.
+Both presets block QUIC (UDP 443) after direct rules so apps fall back to TCP. Under `ru-split`, Xray JSON sends recognized BitTorrent connections directly (peers see the device's public IP; encrypted peers and UDP DHT/uTP may still use the VPN). Under `full`, public peers use the VPN. Mihomo, Stash, and sing-box have no BitTorrent matcher.
 
 ### Choose a policy
 
 | Policy | Routing on the device |
 |--------|-----------------------|
-| `ru-split` (default) | Private/LAN ranges and matched Russian destinations go directly; other traffic uses the tunnel |
-| `full` | Internet traffic, including Russian destinations, uses the tunnel; private/LAN ranges stay direct |
+| `ru-split` (default) | Private/LAN ranges and matched Russian destinations go directly; all other traffic uses the tunnel |
+| `full` | All internet traffic, including Russian destinations, uses the tunnel; private/LAN ranges stay direct |
 
 ```bash
 meridian fleet routing
@@ -48,50 +55,54 @@ meridian fleet routing full --yes
 meridian fleet routing ru-split --yes
 ```
 
-The bare command shows the current choice and explains both policies. A change edits the topology, shows the review, and applies exactly that review after confirmation. Without a terminal or with `--json`, pass `--yes`; `--dry-run --json` returns the review without applying it. Apps receive the policy at their next subscription refresh (six hours by default, set by `delivery.update_interval_hours`) or after a manual refresh. The setup wizard keeps `ru-split` without an extra question.
+Running `meridian fleet routing` without arguments shows the active policy. Changing it edits topology, displays the review, and applies that exact review after confirmation. Pass `--yes` without a TTY or with `--json`; `--dry-run --json` returns the review without applying. Apps pick up the change at their next subscription refresh (6 hours by default via `delivery.update_interval_hours`) or a manual refresh. The setup wizard defaults to `ru-split`.
 
-`fleet export` and `fleet import` preserve `delivery.client_routing: full`. The `ru-split` default is omitted; removing the field from an exported file restores it. The web panel shows the policy read-only in **Settings → General** with the CLI command that changes it.
+`fleet export` and `fleet import` store `delivery.client_routing: full` and omit the `ru-split` default (removing the field restores `ru-split`). The web panel shows the policy read-only under **Settings / General** along with the CLI command.
 
-Apps that import a plain Base64 link list receive no routing rules. Configure split or full routing in those apps yourself, or use a structured subscription. Hiddify receives the sing-box document and follows its inline rules.
+Plain Base64 link lists carry no routing rules; configure routing in those apps manually or import a structured subscription. Hiddify imports the sing-box document and follows its inline rules.
 
 ### Where the rules come from
 
-The control service builds every structured subscription from one client routing list and the topology's chosen policy. Client routing changes through [`meridian fleet routing`](/en/cli-reference/#meridian-fleet). [`meridian route`](/en/cli-reference/#meridian-route) controls egress on exits; a [routing gateway](#through-a-routing-gateway) has its own server rules.
+The control service builds every structured subscription from one shared client representation. Client routing changes via [`meridian fleet routing`](/en/cli-reference/#meridian-fleet), exit egress overrides via [`meridian route`](/en/cli-reference/#meridian-route), and gateway rules via [Through a routing gateway](#through-a-routing-gateway).
 
 ## How the layers work together
 
 | Layer | What it does | Protects against |
-|-------|-------------|-----------------|
-| **Server-side geo-block** | Drops Russia-bound traffic at the exit | VPS IP showing up in Russian service logs |
-| **Split routing on the device** | Sends Russian traffic directly | Broken Russian sites, needless VPN load |
+|-------|-------------|------------------|
+| **Server-side geo-block** | Drops Russia-bound traffic at the exit | VPS IP appearing in Russian service logs |
+| **Device split routing** | Sends matched Russian traffic directly | Broken domestic sites and needless VPN load |
 
-With `ru-split`, destinations matched by the client's Russian bypass rules do not reach the exit. If a device has no routing rules (a Base64 import or an older app), the exit still blocks Russian destinations while its geo-block is on.
-
-`full` changes client routing only. To reach Russian sites through an exit, that exit must also allow them: deploy it with `--no-geo-block`. Changing the client policy does not change server-side geo-blocking.
+`full` changes client routing only. To open Russian sites through an exit, deploy that exit with `--no-geo-block`.
 
 ## Through a routing gateway
 
-A routing gateway (set up with `meridian setup`) is Xray on a server in front of your exits that picks, rule by rule, where traffic leaves. A rule sends matching traffic to an exit, to a pool of exits, **directly from the gateway**, or nowhere. On a gateway inside Russia, a direct rule opens Russian sites from the gateway's own Russian address, even in apps that get no routing rules:
+A routing gateway (configured via `meridian setup`) runs Xray in front of your exits and routes each request to an exit, an exit pool, **directly from the gateway**, or block. On a gateway inside Russia, direct rules open Russian sites from the gateway's Russian IP even for Base64 apps. Use `full` client routing so Russian traffic reaches the gateway instead of leaving directly from the device:
 
-Choose `full` if this traffic should reach the gateway's rules. With `ru-split`, matched Russian destinations already leave directly from the device.
-
+```mermaid
+%% caption: With full client routing, a domestic routing gateway opens Russian sites directly from its own IP and forwards everything else to foreign exits.
+flowchart LR
+    Device(["Device app<br>full policy"]) -->|"all traffic"| GW["Routing gateway<br>(Xray in Russia)"]
+    GW -->|"Russian zones,<br>category-ru, RU IPs"| Direct["Direct from gateway<br>(gateway RU IP)"]
+    GW -->|"everything else"| Exit["Foreign exit<br>(or exit pool)"]
+    Exit --> Internet((Internet))
+    class Device accent
+    class GW warn
+    class Direct ok
+    class Exit ok
+    class Internet muted
 ```
-Russian sites   → Device → Gateway (in Russia) → Internet
-Everything else → Device → Gateway → Exit (abroad) → Internet
-```
 
-In the wizard's routing step, add rules that match the zones `ru, su, рф` (every site under them), the site list `category-ru` (Russian services under other zones), and the country `RU` (Russian IP ranges, for apps that connect by address), and answer **directly from the gateway** each time it asks where the traffic should go. Zone and list rules match the site name as is; a country rule makes the gateway look the name up first. In a topology file a direct rule has `"action": "direct"` and no `target_ref`; zones go in a `"match": "domain"` rule and lists in a `"match": "geosite"` rule. Rules apply in order and the first match wins; the review lists each rule with where it goes.
+In the wizard's routing step, match zones `ru, su, рф`, site list `category-ru`, and country `RU`, choosing **directly from the gateway** for each. Zone (`"match": "domain"`) and list (`"match": "geosite"`) rules match hostnames directly; a country rule makes the gateway resolve DNS first. In topology files, a direct rule uses `"action": "direct"` with no `target_ref`. First match wins.
 
-That traffic never reaches the exit, so the exit's geo-block stays as it is. Unlike a relay, the gateway is where this traffic leaves: Russian services see its address, and complaints about that traffic go to its host (see [Choosing hosting](/en/hosting/)).
+Because this traffic leaves from the gateway, the exit's geo-block stays intact. Unlike a relay, the gateway is the egress host: Russian services see its IP and abuse reports go to its provider (see [Choosing Hosting](/en/hosting/)).
 
 ## DNS considerations
 
-In Xray JSON subscriptions, names that match no rule are resolved through the VPN tunnel, so foreign lookups don't leak to the local ISP. With `ru-split`, Mihomo matches Russian IP ranges only for connections made by IP and never resolves other names locally. If your app has a separate DNS setting, enable its DNS leak protection for tunneled traffic.
-
+Xray JSON resolves unmatched hostnames through the VPN tunnel so foreign lookups do not leak to the local ISP. Under `ru-split`, Mihomo checks Russian IP ranges only for IP-addressed connections and avoids local DNS lookups for other domains. Enable DNS leak protection in your app if it exposes a separate toggle.
 
 ## Named policies and DNS
 
-Edit `delivery.delivery_policies` in an exported fleet file and review it with `meridian fleet import`. Each policy has an `id`, a built-in `preset` (`full` or `ru-split`), ordered `rules`, and optional `dns`. Set `delivery.default_policy` to its name, or select it with `meridian fleet routing work --dry-run` and `meridian fleet routing work --yes`. The built-in names cannot be replaced. Existing fleets keep exactly the same preset subscriptions.
+Define custom policies under `delivery.delivery_policies` in an exported fleet file and apply them with `meridian fleet import`. Set `delivery.default_policy` or run `meridian fleet routing work --dry-run` and `meridian fleet routing work --yes`. Built-in preset names (`ru-split`, `full`) cannot be replaced.
 
 ```json
 {
@@ -111,69 +122,74 @@ Edit `delivery.delivery_policies` in an exported fleet file and review it with `
 }
 ```
 
-This is the `delivery` section, with documentation addresses: replace the resolver with your own. `profile_policies` maps access-profile names, including `default`, to policy names. Profiles without a mapping follow the fleet; multiple mapped profiles must select the same policy. A preset selection through `fleet routing` clears a named fleet default. Removing the optional fields restores the existing preset behavior.
+Replace the RFC 5737 documentation IP with your own resolver.
 
-Single and bulk profile previews, `--dry-run`, and undo dry runs resolve each person's delivery choice before returning a review. Conflicting mapped profiles are refused unless a saved person override selects the policy. Initial memberships in `access.creation_settings` are also checked for conflicting mapped defaults during intent validation and compilation, before a plan or apply.
-
-Rules match domain suffixes, full domains, ASCII keywords, pinned `geosite`/`geoip` lists, CIDRs, destination ports, or TCP/UDP. Use `match.kind` values `domain_suffix`, `domain_full`, `domain_keyword`, `geosite`, `geoip`, `cidr`, `port`, and `network`. Port values are objects such as `{"start": 8443, "end": 8445}`; omitting `end` selects one port. Values within a match are alternatives. Optional rule `network` and `ports` conditions narrow the whole match. LAN bypasses come first, custom rules follow in their written order, and the preset's remaining rules follow them. The first match wins.
-
-Stash receives private-range matches as `LAN`, including inside rules with network and port conditions. These IP matches retain `no-resolve`.
-
-Geosite attributes select literal keys in the pinned data. For example, `@!cn` matches entries carrying `!cn`; entries without that attribute do not match.
-
-Actions are `{"kind":"proxy"}`, `{"kind":"direct"}`, `{"kind":"block"}`, or `{"kind":"exit","exit":"west"}` for a declared exit. Exit groups use eligible connections. A delivered profile without that exit blocks the matching destination; it never chooses another exit. Xray's individual and fingerprint profiles retain their isolation. BitTorrent detection remains best-effort and Xray-only.
-
-DNS resolvers use `transport: doh | dot | plain`, a unicast IP `address`, and an optional `port` (443, 853, or 53 by default). DoH accepts a bounded `path`; plain DNS accepts `protocol: udp | tcp`. Encrypted resolvers must have a certificate valid for their IP. Hostname bootstrap, credentials, raw templates, and regex rules are refused. Xray supports DoH/plain but omits DoT and fake-IP; Mihomo and sing-box support all three transports and fake-IP; Stash keeps its native DNS mode and omits fake-IP. Base64 carries neither routing nor DNS settings. An omitted DNS choice is never converted to a weaker transport.
-
-Each policy has at most 128 rules, 64 values per domain/IP match, and four resolvers; the catalog has at most 64 policies. A policy must fit within 64 KB (65,536 bytes) and the catalog within 256 KB (262,144 bytes). Geodata names must exist in the pinned files clients already have. No policy adds remote rule-set fetching; sing-box omits geosite and non-private geoip matches. Refresh the subscription after applying a change.
-
+- **Access-profile defaults (`profile_policies`)**: maps profile names (including `default`) to policies; unmapped profiles inherit the fleet default. Multiple mapped profiles on one person must agree on the same policy. Single/bulk previews, `--dry-run`, undo dry runs, and `access.creation_settings` validation refuse conflicting profile defaults unless a saved person override resolves them. Picking a built-in preset via `fleet routing` clears a named fleet default; removing optional fields restores preset behavior.
+- **Matchers (`match.kind`)**: `domain_suffix`, `domain_full`, `domain_keyword` (ASCII), pinned `geosite`, pinned `geoip`, `cidr`, `port` (`{"start": 8443, "end": 8445}`; omit `end` for one port), and `network` (`tcp` or `udp`). Values inside a match are alternatives; optional `network` and `ports` narrow the rule. Evaluation order is LAN bypasses, custom rules in written order, then the preset tail (first match wins). Stash encodes private ranges as `LAN` with `no-resolve`. Geosite attributes select literal keys in pinned data (for example `@!cn`).
+- **Actions**: `{"kind":"proxy"}`, `{"kind":"direct"}`, `{"kind":"block"}`, or `{"kind":"exit","exit":"west"}`. Exit groups include eligible connections only; if a delivered profile lacks that exit, matching traffic is blocked and never falls back to another exit. Xray individual and fingerprint profiles retain their isolation.
+- **DNS**: `transport: doh | dot | plain`, unicast IP `address`, and optional `port` (defaults 443, 853, 53). DoH takes a bounded `path`; plain DNS takes `protocol: udp | tcp`. Encrypted resolvers need a certificate valid for their IP. Hostname bootstrap, credentials, raw templates, and regexes are refused. Unsupported transports are omitted rather than downgraded to plain DNS.
+- **Limits and geodata**: up to 128 rules per policy, 64 values per domain/IP match, 4 resolvers per policy, 64 policies per catalog; 64 KB (65,536 bytes) per policy and 256 KB (262,144 bytes) total catalog. Geodata names must exist in clients' pinned files; Meridian never adds remote rule-set fetching. Refresh subscriptions after applying changes.
 
 ### Private person routing
 
-`meridian client routing person` reads the effective policy. Use `meridian client routing person work --dry-run --json`, then `meridian client routing person work --yes --json` to review and save a private override; `meridian client routing person --inherit --yes` clears it. The console's person card uses the same service review and keeps drafts in memory. Person overrides win over matched app response rules, followed by profile defaults and the fleet default. Applies and credential reissue preserve overrides; encrypted snapshots carry them, and deletion removes them. This choice changes subscription delivery at app refresh, with no account or node-access edit.
+Inspect or override one person's effective delivery policy without editing their account or node access:
 
-Policy reads need `people.read` and `people.private`; assignment additionally needs `people.delivery`. `delivery.read` reads the reviewed catalog. Existing issued tokens keep their frozen grants; issue a token with the new grant to assign policies. Overrides are blank without private permission and never appear in subscriptions, events, or reviewed intent. A preview writes nothing. Confirmation requires its `review_hash`; a changed override, membership, or catalog needs another preview.
+```bash
+meridian client routing person
+meridian client routing person work --dry-run --json
+meridian client routing person work --yes --json
+meridian client routing person --inherit --yes
+```
+
+The console's person card uses the same reviewed flow and keeps drafts in memory. Effective policy precedence (highest to lowest):
+
+1. Private person override
+2. Matched app response rule
+3. Agreeing access-profile defaults
+4. Named fleet default
+5. Fleet preset
+
+Overrides survive applies, credential reissues, and encrypted snapshots; deleting the person removes them. Changes take effect on the app's next subscription refresh.
+
+**Permissions and privacy:** reading requires `people.read` and `people.private`; assigning adds `people.delivery`; reading the catalog requires `delivery.read`. Existing API tokens keep their frozen grants, so issue a new token when adding a scope. Overrides are hidden without private permission and never appear in subscriptions, events, or reviewed intent. Previews write nothing; confirmation requires `review_hash` and must be re-run if the override, membership, or catalog changes.
 
 | Operation | Meaning |
 | --- | --- |
-| `GET /api/delivery-policies` | Reviewed catalog and profile defaults; `delivery.read` |
-| `GET /api/users/{username}/delivery-policy` | Private override and effective policy; `people.read` and `people.private` |
-| `PUT /api/users/{username}/delivery-policy` | `{ "policy": "work", "confirm": false }` previews; confirm with its `review_hash`; `people.delivery`, `people.read`, `people.private`. Explicit `policy: null` inherits. |
-
+| `GET /api/delivery-policies` | Reviewed catalog and profile defaults (`delivery.read`) |
+| `GET /api/users/{username}/delivery-policy` | Private override and effective policy (`people.read`, `people.private`) |
+| `PUT /api/users/{username}/delivery-policy` | `{"policy": "work", "confirm": false}` previews; confirm with `review_hash`; `policy: null` inherits (`people.delivery`, `people.read`, `people.private`) |
 
 ## Preview and explain delivery
 
-`meridian client preview person --suffix singbox --json` and the console's subscription preview show the effective policy, its source, every format's ordered rules and DNS, and omitted features with reasons. The optional Destination field explains the selected format. Xray omissions distinguish individual and fingerprint profiles that cannot reach a requested exit. Policy rule numbers count LAN first, then custom rules, then the preset tail; they are shared across formats even when a client needs several serialized rules.
+Preview compiled output per format or explain a specific destination offline:
 
 ```bash
+meridian client preview person --suffix singbox --json
 meridian fleet routing set work --dry-run --json
 meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
 meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
 ```
 
-`fleet routing explain` reads the currently applied service settings and optional private person assignment. It returns the first matched rule and action, for example “this destination goes via exit west because rule 2 matched.” Omit `--person` to explain the fleet default. `--format` selects Xray JSON, Mihomo/Clash, Stash, sing-box, or Base64. TCP and ordinary traffic are assumed unless supplied; `--protocol bittorrent` supplies synthetic detected-protocol evidence. No DNS, reachability, or network lookup occurs. A missing port or cached pinned geodata is reported as unknown when an earlier rule needs it. Xray checks names with `IPIfNonMatch`; its final TCP/UDP rule sends unmatched names through the tunnel without a local DNS routing pass. IP rules match connections addressed by IP. Actual app selection and reachability can change which connection an automatic group uses.
+`client preview` and the console's subscription preview show the effective policy, its source, ordered rules and DNS for every format, omitted features with reasons, and an optional Destination check. Xray previews distinguish individual and fingerprint profiles missing a requested exit. Shared rule numbers run across LAN bypasses, custom rules, and preset tail even when one policy rule serializes into multiple client entries.
+
+`fleet routing explain` evaluates currently applied service settings and any optional private person override, returning the first matched rule and action (omit `--person` for the fleet default). It defaults to TCP and ordinary traffic (`--protocol bittorrent` provides synthetic evidence) and makes no DNS, reachability, or network calls. Geodata is read only from already-cached Xray archives matching Meridian's pinned hash; if an earlier rule needs a missing port or uncached geodata, the result is reported as unknown. Xray checks domains with `IPIfNonMatch` and sends unmatched names via the tunnel without local DNS routing; IP rules match IP-addressed connections. Live app reachability can still change which connection an automatic group selects.
 
 | Format / apps | Destination rules | DNS | fake-IP | Via exit | BitTorrent |
 | --- | --- | --- | --- | --- | --- |
-| Xray JSON apps | All eight typed matchers | DoH, plain | Omitted | Yes, within the delivered profile | Best-effort detection |
+| Xray JSON apps | All eight matchers | DoH, plain (public via auto group; LAN direct) | Omitted | Within delivered profile | Best-effort detection |
 | Mihomo / Clash Meta | All eight | DoH, DoT, plain | Yes | Primary connections only | Omitted |
-| Stash | All eight | DoH, DoT, plain | Native mode; custom fake-IP omitted | Primary connections only | Omitted |
+| Stash | All eight | DoH, DoT, plain | Native mode; custom omitted | Primary connections only | Omitted |
 | sing-box / Hiddify | Inline domains, CIDR, ports, TCP/UDP, private IPs | DoH, DoT, plain | Yes | Supported connections only | Omitted |
-| Base64 link apps | No rules | No settings | No | No rule-based choice | No |
+| Base64 link apps | None | None | No | No | No |
 
-The service reads geodata only from already-cached Xray archives whose hash matches Meridian's pin. Explanations never start a download. Clients never receive remote rule sets. Xray sends configured public DNS through its automatic group and retains direct LAN resolvers; other clients use their represented DNS settings. Choosing an unsupported transport never converts it to plain DNS. Existing preset bytes and default fleet corpus answers stay unchanged.
-
-`POST /api/delivery-policies/explain` accepts `destination`, optional `person`, `format`, `port`, `network`, and `protocol`; it needs `delivery.explain`, plus `people.read` and `people.private` with a person. Subscription previews require private permission for policy details or a destination explanation; lower grants receive the existing metadata only. Connection-page `/info` may include `user.deliveryCapabilities`: format names, support flags, and omission codes, without policy names, assignments, memberships, destinations, or endpoint details. The page keeps this fresh data in memory.
+`POST /api/delivery-policies/explain` takes `destination` plus optional `person`, `format`, `port`, `network`, and `protocol` (`delivery.explain`, plus `people.read` and `people.private` when `person` is set). Policy details and destination explanations in subscription previews also require private permission. Connection-page `/info` may expose `user.deliveryCapabilities` (format names, support flags, and omission codes only, kept in memory) without policy names, assignments, memberships, destinations, or endpoints.
 
 ## Response rules by app
 
-App rules require Meridian's control service. With `control.backend: remnawave`, every nonempty rule list is refused before a plan is built, including built-in policy choices. Run `meridian migrate` first.
 
-Edit `delivery.response_rules` in a fleet export and review it with `meridian fleet import`. Rules run in their written order; the first match supplies one action. An empty list keeps every existing subscription byte unchanged. Rules travel with the other reviewed delivery settings and survive encrypted snapshots. **Settings → Advanced** in the console lists them read-only.
+Edit `delivery.response_rules` in a fleet export and apply via `meridian fleet import`. Rules run in written order and the first match supplies one action (actions do not accumulate). An empty list leaves existing subscription bytes unchanged. Rules travel in encrypted snapshots and appear read-only under **Settings / Advanced** in the console.
 
-Every `match` requires a `user_agent` condition and may add one `accept` condition; both must match. Each condition has `operator: equals | prefix | contains` and a nonempty literal `value`, compared without case sensitivity. Accept is the only additional request header: the captured clients use it to distinguish browser HTML from app documents. Forwarded addresses, device headers, authorization, regexes, and version comparisons are unavailable.
-
-For example, these are fields inside the exported fleet's `delivery` section:
+Each `match` requires `user_agent` and allows one optional `accept` condition (both must match). Conditions use `operator: equals | prefix | contains` with a nonempty case-insensitive literal `value` (1 to 256 characters). Forwarded IPs, device headers, authorization, regexes, and version comparisons are not supported. `User-Agent` and `Accept` are evaluated transiently and never stored or logged at any privacy level.
 
 ```yaml
 delivery_policies:
@@ -193,20 +209,21 @@ response_rules:
       format: singbox
       policy: mobile
       headers:
-        profile_title: "Meridian · mobile"
+        profile_title: "Meridian mobile"
         update_interval_hours: 12
         support_url: "https://support.example.test/help"
 ```
 
-`format` accepts `browser`, `base64`, `xray-json`, `mihomo`, `stash`, or `singbox`; it overrides suffix, Accept, and built-in app selection. `browser` means HTML at the base URL and account JSON with a nonempty suffix. A `format` action may also set `policy` and `headers`. A `policy` action needs a known policy name and may set `headers`. A `headers` action changes only typed headers. Policy and header actions retain the built-in format choice. Actions do not accumulate across rules.
+**Supported actions:**
 
-A `block` action has no other fields. It returns exactly the unknown-token 404, including body and headers, for app documents and personal page files; it registers no device. This is a delivery choice, not a replacement for account or access-profile enforcement.
+- `format`: `browser`, `base64`, `xray-json`, `mihomo`, `stash`, or `singbox` (overrides suffix, `Accept`, and built-in detection; `browser` serves HTML at the base URL and account JSON with a nonempty suffix). May also include `policy` and `headers`.
+- `policy`: selects a named policy and may include `headers` while keeping the built-in format.
+- `headers`: overrides typed headers only while keeping the built-in format. Accepted fields: `profile_title` (1 to 100 chars), `update_interval_hours` (whole hours, 1 to 168), `support_url` (up to 2048 chars, absolute `https:`, `tg:`, or `mailto:` without credentials), and `announce` (up to 500 chars). Values must be single plain lines; title and announce are UTF-8 Base64-encoded. An empty `support_url` or `announce` clears the inherited header; omitted or `null` inherits. Other header names and control characters are refused.
+- `block`: takes no other fields. Returns the exact unknown-token 404 (body and headers) for app documents and personal page files and registers no device. This is a delivery rule, not a substitute for account or access-profile enforcement.
 
-Policy precedence is: **private person override → matched app rule → agreeing profile defaults → named fleet default → fleet preset**. All formats use the same resolver and delivery-policy representation. Membership reviews still refuse conflicting profile defaults unless a saved person override resolves them; they cannot assume every app will match a rule.
+App rules sit second in the [policy precedence](#private-person-routing) order, below private person overrides and above agreeing profile defaults. Membership reviews still refuse conflicting profile defaults unless a saved person override resolves them.
 
-Typed `headers` accept `profile_title` (1–100 characters), `update_interval_hours` (whole hours, 1–168), `support_url` (up to 2048 characters, absolute https:, tg:, or mailto:, without credentials), and `announce` (up to 500 characters). Text must be one plain line; titles and announcements are encoded as UTF-8 Base64. An empty support URL or announcement removes that inherited header; omitted or null fields inherit. Other header names and control characters are refused.
-
-There are at most 64 rules and 64 KB (65,536 bytes) of rule data. Names use up to 48 lowercase letters, digits, hyphens, or underscores; literals use 1–256 characters. Duplicate names, equivalent conditions, and rules wholly covered by an earlier rule are refused. Put narrow exceptions before broader prefixes. User-Agent and Accept are evaluated transiently, never stored or logged, at every privacy level.
+**Limits:** up to 64 rules and 64 KB (65,536 bytes) total; rule names up to 48 lowercase ASCII letters, digits, hyphens, or underscores. Duplicate names, equivalent conditions, and rules wholly shadowed by an earlier rule are refused (place narrow exceptions before broader prefixes).
 
 ### Test a request
 
@@ -215,6 +232,6 @@ meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --jso
 meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --person person --suffix json --json
 ```
 
-The command reads currently applied service settings. It returns the rule name and number or built-in rule, matched condition operators, format or refusal, effective policy and source, changed headers, and why. Header text and URLs are redacted; an empty header value means removal. It fetches no subscription, makes no DNS or remote-template request, and writes nothing. `--person` includes private person/profile choices; without it, profile and person overrides are absent. Inputs are one line, up to 512 User-Agent characters and 256 Accept characters.
+This command evaluates applied service settings without fetching subscriptions, querying DNS, or writing state. It reports the matched custom or built-in rule, matched operators, format or refusal, effective policy and source, redacted header changes (empty string means removal), and reason. Pass `--person` to include private person and profile choices. Single-line input limits are 512 characters for `User-Agent` and 256 for `Accept`.
 
-`POST /api/response-rules/test` accepts `user_agent`, `accept`, `suffix`, and optional `person`. It needs the narrow `delivery.test` grant; with a person it also needs `people.read` and `people.private`. Existing tokens keep frozen permissions. The subscription preview in **Settings → Advanced** uses the same decision: leave Person blank for this tester, or enter a person to see included entries, omissions, and routing details. A destination preview requires a person. Draft inputs and results stay in memory.
+`POST /api/response-rules/test` accepts `user_agent`, `accept`, `suffix`, and optional `person` (`delivery.test`, plus `people.read` and `people.private` with `person`). The subscription preview under **Settings / Advanced** uses the same engine: leave Person blank to test fleet defaults, or enter a person to inspect entries, omissions, routing, and destination checks (drafts stay in memory).

@@ -21,7 +21,12 @@ from meridian.core.inputs import (
     is_ip,
 )
 from meridian.core.models import CoreModel
-from meridian.core.telegram_web_proxy import DEFAULT_WEB_PROXY_CARRIER, TelegramWebProxyCarrier
+from meridian.core.telegram_web_proxy import (
+    DEFAULT_WEB_PROXY_CARRIER,
+    OptionalTelegramProxyDomainValue,
+    TelegramWebProxyCarrier,
+    is_auto_telegram_proxy_token,
+)
 
 
 class ClientNameRequest(CoreModel):
@@ -59,7 +64,7 @@ class NodeAddRequest(CoreModel):
     yes: bool = False
     # Camouflage with the operator's own hostname (sni, else domain) instead of a borrowed site.
     self_steal: bool = False
-    telegram_proxy_domain: OptionalHostnameValue = ""
+    telegram_proxy_domain: OptionalTelegramProxyDomainValue = ""
     telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
 
     @field_validator("telegram_proxy_carrier", mode="before")
@@ -124,8 +129,9 @@ class TelegramProxyChangeRequest(CoreModel):
     """Request to enable, update, or remove Telegram WEB proxy on an existing exit."""
 
     target: SelectorValue
-    domain: OptionalHostnameValue = ""
+    domain: OptionalTelegramProxyDomainValue = ""
     carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
+    auto: bool = False
     remove: bool = False
     yes: bool = False
 
@@ -136,10 +142,17 @@ class TelegramProxyChangeRequest(CoreModel):
 
     @model_validator(mode="after")
     def validate_action(self) -> Self:
-        if self.remove and self.domain:
-            raise ValueError("Pass either a domain or --remove, not both.")
-        if not self.remove and not self.domain:
-            raise ValueError("Pass a dedicated domain name, or pass --remove to disable Telegram WEB proxy.")
-        if self.domain and is_ip(self.domain):
+        auto_mode = self.auto or is_auto_telegram_proxy_token(self.domain)
+        explicit_domain = "" if is_auto_telegram_proxy_token(self.domain) else self.domain
+        if self.remove and (explicit_domain or auto_mode):
+            raise ValueError("Pass a domain, --auto, or --remove, not a combination.")
+        if self.auto and explicit_domain:
+            raise ValueError("Pass either a domain or --auto, not both.")
+        if not self.remove and not explicit_domain and not auto_mode:
+            raise ValueError(
+                "Pass a dedicated domain name, --auto for a quick-test sslip.io address, "
+                "or --remove to disable Telegram WEB proxy."
+            )
+        if explicit_domain and is_ip(explicit_domain):
             raise ValueError("Telegram WEB proxy requires a dedicated domain name, not an IP address.")
         return self

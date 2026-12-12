@@ -10,7 +10,7 @@ interface Props {
 const { label } = Astro.props;
 ---
 
-<svg class="arch" viewBox="0 0 800 470" role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+<svg class="arch" viewBox="0 0 906 468" role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
   <title>{label}</title>
   <defs>
     <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -18,49 +18,66 @@ const { label } = Astro.props;
     </marker>
   </defs>
 
-  <circle cx="400" cy="45" r="36" class="arch__node" />
-  <text x="400" y="50" text-anchor="middle" class="arch__label">Internet</text>
+  <circle cx="430" cy="42" r="32" class="arch__node" />
+  <text x="430" y="47" text-anchor="middle" class="arch__label">Internet</text>
 
-  <rect x="275" y="120" width="250" height="40" rx="8" class="arch__node arch__node--accent" />
-  <text x="400" y="145" text-anchor="middle" class="arch__label">nginx stream — SNI router</text>
-  <line x1="400" y1="81" x2="400" y2="120" class="arch__edge" />
-  <text x="410" y="105" class="arch__edge-label">TCP 443</text>
+  <rect x="295" y="114" width="270" height="40" rx="10" class="arch__node arch__node--accent" />
+  <text x="430" y="139" text-anchor="middle" class="arch__label">nginx stream — SNI router</text>
+  <line x1="430" y1="74" x2="430" y2="114" class="arch__edge" />
+  <text x="440" y="99" class="arch__edge-label">TCP 443</text>
 
-  <rect x="565" y="120" width="190" height="40" rx="8" class="arch__node" />
-  <text x="660" y="145" text-anchor="middle" class="arch__label">Xray Hysteria2</text>
-  <path d="M 432 60 L 590 120" class="arch__edge arch__edge--dashed" />
-  <text x="520" y="78" class="arch__edge-label">UDP 443 (salamander)</text>
+  <rect x="635" y="114" width="185" height="40" rx="10" class="arch__node" />
+  <text x="727.5" y="139" text-anchor="middle" class="arch__label">Xray Hysteria2</text>
+  <path d="M 461 52 Q 595 62 685 114" class="arch__edge arch__edge--dashed" />
+  <text x="568" y="64" class="arch__edge-label">UDP 443 (salamander)</text>
 
-  <rect x="80" y="230" width="200" height="40" rx="8" class="arch__node" />
-  <text x="180" y="255" text-anchor="middle" class="arch__label">Xray Reality</text>
+  <rect x="86" y="224" width="174" height="40" rx="10" class="arch__node" />
+  <text x="173" y="249" text-anchor="middle" class="arch__label">Xray Reality</text>
 
-  <rect x="520" y="230" width="200" height="40" rx="8" class="arch__node arch__node--accent" />
-  <text x="620" y="255" text-anchor="middle" class="arch__label">nginx http :8443</text>
+  <rect x="315" y="224" width="210" height="40" rx="10" class="arch__node arch__node--optional" />
+  <text x="420" y="249" text-anchor="middle" class="arch__label">nginx http (tg host)</text>
 
-  <path d="M 330 160 L 180 230" class="arch__edge" />
-  <text x="212" y="190" class="arch__edge-label">SNI = camouflage</text>
-  <path d="M 470 160 L 620 230" class="arch__edge" />
-  <text x="568" y="190" class="arch__edge-label">no SNI / server IP</text>
+  <rect x="595" y="224" width="200" height="40" rx="10" class="arch__node arch__node--accent" />
+  <text x="695" y="249" text-anchor="middle" class="arch__label">nginx http :8443</text>
 
-  <rect x="420" y="330" width="170" height="36" rx="8" class="arch__node" />
-  <text x="505" y="353" text-anchor="middle" class="arch__label">Connection pages</text>
-  <rect x="610" y="330" width="140" height="36" rx="8" class="arch__node" />
-  <text x="680" y="353" text-anchor="middle" class="arch__label">Control service</text>
-  <rect x="420" y="400" width="170" height="36" rx="8" class="arch__node" />
-  <text x="505" y="423" text-anchor="middle" class="arch__label">Xray XHTTP</text>
-  <rect x="610" y="400" width="140" height="36" rx="8" class="arch__node" />
-  <text x="680" y="423" text-anchor="middle" class="arch__label">Xray WSS</text>
+  <path d="M 335 154 L 185 224" class="arch__edge" />
+  <text x="248" y="185" text-anchor="end" class="arch__edge-label">SNI = camouflage</text>
+  <line x1="420" y1="154" x2="420" y2="224" class="arch__edge arch__edge--dashed" />
+  <text x="429" y="193" class="arch__edge-label">SNI = tg proxy host</text>
+  <path d="M 525 154 L 685 224" class="arch__edge" />
+  <text x="624" y="185" class="arch__edge-label">no SNI / IP / domain</text>
 
-  <line x1="580" y1="270" x2="505" y2="330" class="arch__edge" />
-  <line x1="660" y1="270" x2="680" y2="330" class="arch__edge" />
-  <path d="M 530 270 L 400 300 L 400 418 L 420 418" class="arch__edge" />
-  <path d="M 715 270 L 775 300 L 775 418 L 750 418" class="arch__edge arch__edge--dashed" />
-  <text x="784" y="318" class="arch__edge-label" transform="rotate(90 784 318)">domain mode</text>
+  <rect x="86" y="328" width="174" height="38" rx="10" class="arch__node arch__node--muted" />
+  <text x="173" y="352" text-anchor="middle" class="arch__label">nginx ACME</text>
+  <path d="M 398 44 L 60 44 Q 48 44 48 56 L 48 335 Q 48 347 60 347 L 86 347" class="arch__edge" />
+  <text x="34" y="196" text-anchor="middle" class="arch__edge-label" transform="rotate(-90 34 196)">TCP 80</text>
 
-  <rect x="80" y="330" width="200" height="36" rx="8" class="arch__node" />
-  <text x="180" y="353" text-anchor="middle" class="arch__label">nginx ACME</text>
-  <path d="M 368 65 Q 60 65 60 340 L 80 348" class="arch__edge" />
-  <text x="42" y="200" class="arch__edge-label" transform="rotate(-90 42 200)">TCP 80</text>
+  <rect x="315" y="328" width="200" height="38" rx="10" class="arch__node arch__node--ok" />
+  <text x="415" y="352" text-anchor="middle" class="arch__label">netweb (Telegram WEB)</text>
+  <line x1="395" y1="264" x2="395" y2="328" class="arch__edge arch__edge--dashed" />
+  <text x="386" y="300" text-anchor="end" class="arch__edge-label">/base-path/</text>
+
+  <rect x="315" y="408" width="200" height="38" rx="10" class="arch__node arch__node--muted" />
+  <text x="415" y="432" text-anchor="middle" class="arch__label">Stock 404 decoy</text>
+  <line x1="395" y1="366" x2="395" y2="408" class="arch__edge arch__edge--dashed" />
+  <text x="386" y="391" text-anchor="end" class="arch__edge-label">unauth</text>
+  <path d="M 490 264 L 490 288 Q 490 296 498 296 L 528 296 Q 536 296 536 304 L 536 419 Q 536 427 528 427 L 515 427" class="arch__edge arch__edge--dashed" />
+  <text x="508" y="287" class="arch__edge-label">/</text>
+
+  <rect x="568" y="328" width="142" height="38" rx="10" class="arch__node" />
+  <text x="639" y="352" text-anchor="middle" class="arch__label">Connection pages</text>
+  <rect x="736" y="328" width="126" height="38" rx="10" class="arch__node" />
+  <text x="799" y="352" text-anchor="middle" class="arch__label">Control service</text>
+  <rect x="568" y="408" width="142" height="38" rx="10" class="arch__node" />
+  <text x="639" y="432" text-anchor="middle" class="arch__label">Xray XHTTP</text>
+  <rect x="736" y="408" width="126" height="38" rx="10" class="arch__node" />
+  <text x="799" y="432" text-anchor="middle" class="arch__label">Xray WSS</text>
+
+  <line x1="639" y1="264" x2="639" y2="328" class="arch__edge" />
+  <line x1="776" y1="264" x2="776" y2="328" class="arch__edge" />
+  <path d="M 723 264 L 723 380 Q 723 388 715 388 L 647 388 Q 639 388 639 396 L 639 408" class="arch__edge" />
+  <path d="M 795 244 L 872 244 Q 880 244 880 252 L 880 419 Q 880 427 872 427 L 862 427" class="arch__edge arch__edge--dashed" />
+  <text x="891" y="336" text-anchor="middle" class="arch__edge-label" transform="rotate(90 891 336)">domain mode</text>
 </svg>
 
 <style>
@@ -80,9 +97,22 @@ const { label } = Astro.props;
     fill: var(--ac3);
     stroke: var(--ac);
   }
+  .arch__node--optional {
+    fill: var(--ac3);
+    stroke: var(--ac);
+    stroke-dasharray: 5 3;
+  }
+  .arch__node--ok {
+    fill: var(--ok2);
+    stroke: var(--ok);
+  }
+  .arch__node--muted {
+    fill: var(--s2);
+    stroke: var(--b2);
+  }
   .arch__label {
     fill: var(--t1);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
   }
   .arch__edge-label {
@@ -94,6 +124,8 @@ const { label } = Astro.props;
     fill: none;
     stroke: var(--t3);
     stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     marker-end: url(#arch-arrow);
   }
   .arch__edge--dashed {

@@ -35,17 +35,17 @@ CACHE = Path.home() / ".cache" / "meridian-figures"
 WEBSITE = Path(__file__).resolve().parent.parent
 FONT = WEBSITE / "public" / "fonts" / "source-sans-3-latin.woff2"
 
-# Sentinel color -> CSS. Docs pages define --sl-color-*, blog pages the tokens.css palette.
-PAGE_BG = "var(--sl-color-black, var(--bg, #fdfaf6))"
+# Sentinel color -> CSS tokens defined in Mermaid.astro (adapted for both Starlight and blog themes).
+PAGE_BG = "var(--dia-canvas, var(--sl-color-black, var(--bg, #fdfaf6)))"
 PALETTE = {
-    "#a00001": "var(--sl-color-gray-6, var(--s2, #f5f0e8))",  # node fill
-    "#a00002": "var(--sl-color-gray-6, var(--s2, #f5f0e8))",  # secondary fill
-    "#a00003": PAGE_BG,  # tertiary fill
-    "#a00004": "var(--sl-color-gray-5, var(--b2, #d5cfc3))",  # borders
-    "#a00005": "var(--sl-color-white, var(--t1, #1a1d2e))",  # text
-    "#a00006": "var(--sl-color-accent, var(--ac, #c8933a))",  # edges and arrowheads
-    "#a00007": PAGE_BG,  # edge label background
-    "#a00008": PAGE_BG,  # subgraph fill
+    "#a00001": "var(--dia-card, var(--sl-color-gray-6, var(--s1, #ffffff)))",  # node fill
+    "#a00002": "var(--dia-card-alt, var(--sl-color-gray-6, var(--s2, #f5f0e8)))",  # secondary fill
+    "#a00003": "var(--dia-cluster, var(--sl-color-black, var(--band, #f7f2ea)))",  # tertiary fill
+    "#a00004": "var(--dia-border, var(--sl-color-gray-5, var(--b2, #d5cfc3)))",  # borders
+    "#a00005": "var(--dia-text, var(--sl-color-white, var(--t1, #1a1d2e)))",  # text
+    "#a00006": "var(--dia-edge, var(--sl-color-accent, var(--ac, #b88228)))",  # edges and arrowheads
+    "#a00007": "var(--dia-edge-bg, var(--sl-color-black, var(--bg, #fdfaf6)))",  # edge label background
+    "#a00008": "var(--dia-cluster, var(--sl-color-gray-6, var(--band, #f3ede2)))",  # subgraph fill
 }
 THEME_VARIABLES = {
     "background": "#a00007",
@@ -69,15 +69,29 @@ THEME_VARIABLES = {
     "arrowheadColor": "#a00006",
     "edgeLabelBackground": "#a00007",
     "clusterBkg": "#a00008",
+    "fontSize": "14px",
 }
 FONT_STACK = "'Source Sans 3', system-ui, sans-serif"
 GEOMETRY_ATTRS = set("d points transform x y x1 x2 y1 y2 cx cy r rx ry width height viewBox style".split())
 
 RENDER = """async ([source, id, themeVariables, fontFamily]) => {
-  await document.fonts.load(`16px ${fontFamily}`);
+  await document.fonts.load(`14px ${fontFamily}`);
+  await document.fonts.load(`600 14px ${fontFamily}`);
   mermaid.initialize({
-    startOnLoad: false, theme: 'base', themeVariables, fontFamily, securityLevel: 'strict',
-    htmlLabels: false, flowchart: { curve: 'monotoneX', padding: 16, htmlLabels: false },
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables,
+    fontFamily,
+    securityLevel: 'strict',
+    htmlLabels: false,
+    flowchart: {
+      curve: 'basis',
+      padding: 18,
+      nodeSpacing: 44,
+      rankSpacing: 52,
+      diagramPadding: 14,
+      htmlLabels: false,
+    },
   });
   return (await mermaid.render(id, source)).svg;
 }"""
@@ -111,14 +125,34 @@ def round_numbers(value: str) -> str:
     return re.sub(r"-?\d+\.\d{3,}", lambda m: f"{float(m.group()):.2f}".rstrip("0").rstrip("."), value)
 
 
+def _round_rect_tag(tag: str, radius: int) -> str:
+    if ' rx="' in tag:
+        tag = re.sub(r'\brx="[^"]*"', f'rx="{radius}"', tag)
+        tag = re.sub(r'\bry="[^"]*"', f'ry="{radius}"', tag)
+        return tag
+    return tag.replace("<rect ", f'<rect rx="{radius}" ry="{radius}" ', 1)
+
+
 def themed(svg: str) -> str:
-    """Swap sentinel colors for CSS variables and trim coordinate precision."""
+    """Swap sentinel colors for CSS variables, round card corners, and trim coordinate precision."""
     svg = re.sub(r"rgba\(160, ?0, ?7, ?[\d.]+\)", PALETTE["#a00007"], svg)
     for sentinel, css in PALETTE.items():
         svg = re.sub(re.escape(sentinel), css, svg, flags=re.IGNORECASE)
     leftover = re.findall(r"#a0000\d|rgba?\(160, ?0, ?\d", svg, flags=re.IGNORECASE)
     if leftover:
         sys.exit(f"unmapped sentinel colors: {sorted(set(leftover))}")
+    # Round node cards, cluster frames, and edge label pills for an editorial look.
+    svg = re.sub(r'<rect\b[^>]*class="basic label-container"[^>]*>', lambda m: _round_rect_tag(m.group(0), 10), svg)
+    svg = re.sub(
+        r'(<g\b[^>]*class="cluster[^"]*"[^>]*>\s*)(<rect\b[^>]*>)',
+        lambda m: m.group(1) + _round_rect_tag(m.group(2), 14),
+        svg,
+    )
+    svg = re.sub(
+        r'(<g\b[^>]*class="edgeLabel[^"]*"[^>]*>[\s\S]*?)(<rect\b[^>]*>)',
+        lambda m: m.group(1) + _round_rect_tag(m.group(2), 6),
+        svg,
+    )
     svg = re.sub(
         r'\s([\w:-]+)="([^"]*)"',
         lambda m: f' {m.group(1)}="{round_numbers(m.group(2)) if m.group(1) in GEOMETRY_ATTRS else m.group(2)}"',
@@ -127,7 +161,7 @@ def themed(svg: str) -> str:
     # Narrow screens scroll a wide diagram instead of shrinking its text below legibility.
     return re.sub(
         r'style="max-width: ([\d.]+)px;"',
-        lambda m: f'style="max-width: {m.group(1)}px; min-width: min({m.group(1)}px, 36rem);"',
+        lambda m: f'style="max-width: {m.group(1)}px; min-width: min({m.group(1)}px, 34rem);"',
         svg,
         count=1,
     )

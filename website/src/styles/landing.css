@@ -52,13 +52,21 @@
   font-size: 1rem;
   border-radius: 7px;
   box-shadow: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 .landing-page .btn--primary {
   background: var(--landing-action);
   color: var(--landing-action-text);
+  box-shadow: var(--shadow-sm);
 }
 .landing-page .btn--primary:hover {
   background: var(--landing-action-hover);
+  color: var(--landing-action-text);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.landing-page .btn--primary:active {
+  transform: translateY(0);
 }
 .atlas-link {
   display: inline-flex;
@@ -70,15 +78,37 @@
   text-decoration: underline;
   text-decoration-color: var(--b2);
   text-underline-offset: .32em;
+  transition: color 0.16s ease, text-decoration-color 0.16s ease;
 }
 .atlas-link:hover {
   text-decoration-color: currentColor;
 }
 .atlas-link svg { color: var(--ac-text); }
+.atlas-forward {
+  display: inline-flex;
+  transition: transform 0.18s ease;
+}
+.landing-page :is(.btn, .atlas-link):is(:hover, :focus-visible) .atlas-forward {
+  transform: translateX(3px);
+}
 .landing-page[dir='rtl'] :is(.atlas-link, .btn) .atlas-forward {
   transform: scaleX(-1);
 }
-.atlas-forward { display: inline-flex; }
+.landing-page[dir='rtl'] :is(.atlas-link, .btn):is(:hover, :focus-visible) .atlas-forward {
+  transform: translateX(-3px) scaleX(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .btn--primary:hover,
+  .landing-page .btn--primary:active {
+    transform: none;
+  }
+  .landing-page :is(.btn, .atlas-link):is(:hover, :focus-visible) .atlas-forward {
+    transform: none;
+  }
+  .landing-page[dir='rtl'] :is(.atlas-link, .btn):is(:hover, :focus-visible) .atlas-forward {
+    transform: scaleX(-1);
+  }
+}
 .landing-page :is(:lang(fa), :lang(zh)):is(.eyebrow, .atlas-label) {
   letter-spacing: normal;
   text-transform: none;

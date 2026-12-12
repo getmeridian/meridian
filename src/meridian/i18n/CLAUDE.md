@@ -38,3 +38,7 @@
 - Persian users may type Persian digits or the Arabic comma `،`; parsing goes through `int()` and normalizes the comma.
 - Keep commands, protocol names, `local`, and device-cap `default` untranslated.
 - Wrap names in right-to-left text with `isolate()`, never literal U+2068/U+2069: it marks only Persian output, and plain terminals printed the marks around node names in every language.
+
+## Coupled changes
+- **Wizard or CLI copy** — update all 4 `locales/{en,ru,fa,zh}.json` catalogs together (console UI uses `src/meridian/control/ui/locales/`), plus `src/meridian/reconciler/render_contract.py` when render-contract output changes.
+- **Docs links in prompts/screens** — route through `src/meridian/core/docs_links.py` (`DocsSlug`) and verify `tests/test_docs_links.py`.

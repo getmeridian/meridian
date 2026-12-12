@@ -19,7 +19,11 @@ from meridian.core.inputs import (
     is_ip,
 )
 from meridian.core.models import CoreModel
-from meridian.core.telegram_web_proxy import DEFAULT_WEB_PROXY_CARRIER, TelegramWebProxyCarrier
+from meridian.core.telegram_web_proxy import (
+    DEFAULT_WEB_PROXY_CARRIER,
+    OptionalTelegramProxyDomainValue,
+    TelegramWebProxyCarrier,
+)
 from meridian.core.topology import TlsFingerprint
 from meridian.core.workflow import InputField, InputOption, InputSection, WorkflowPlan
 
@@ -49,8 +53,8 @@ class DeployRequest(CoreModel):
     fingerprint: TlsFingerprint | None = None
     # Camouflage with the operator's own hostname (sni, else domain) instead of a borrowed site.
     self_steal: bool = False
-    # Dedicated domain for an optional Telegram WEB proxy (`telemt` WEB mode) on this exit.
-    telegram_proxy_domain: OptionalHostnameValue = ""
+    # Dedicated domain (or literal "auto" for quick-test sslip.io) for Telegram WEB proxy.
+    telegram_proxy_domain: OptionalTelegramProxyDomainValue = ""
     telegram_proxy_carrier: TelegramWebProxyCarrier = DEFAULT_WEB_PROXY_CARRIER
     no_telegram_proxy: bool = False
 

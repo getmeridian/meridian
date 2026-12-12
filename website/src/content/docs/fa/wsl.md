@@ -3,197 +3,80 @@ title: راه‌اندازی Windows و WSL
 description: راه‌اندازی Meridian در Windows با استفاده از Windows Subsystem for Linux.
 ---
 
-Meridian از یک ترمینال شبیه Unix اجرا می‌شود. در Windows از Windows Subsystem for Linux (WSL) استفاده کنید و Meridian را داخل محیط Linux اجرا کنید.
+در Windows، به‌جای PowerShell بومی، Command Prompt یا Git Bash، ‏Meridian را داخل **Windows Subsystem for Linux (WSL 2)** اجرا کنید تا OpenSSH استاندارد و مجوزهای فایل لینوکس مطابق بقیهٔ مستندات داشته باشید.
 
-PowerShell، Command Prompt، Git Bash و Cygwin بومی مسیر پیشنهادی برای Meridian نیستند. WSL همان رفتار shell، SSH و filesystem را مثل Linux به شما می‌دهد و با بقیه مستندات هماهنگ است.
+## ۱. نصب WSL 2
 
-## نصب WSL
-
-PowerShell را به صورت Administrator باز کنید و WSL را نصب کنید:
+PowerShell را به‌صورت Administrator باز کنید:
 
 ```powershell
 wsl --install
 ```
 
-اگر درخواست شد سیستم را restart کنید، سپس توزیع Linux نصب‌شده را از Start menu باز کنید.
-
-Ubuntu امن‌ترین پیش‌فرض است، چون Meridian سرورهای Debian و Ubuntu را هدف می‌گیرد و بیشتر مثال‌ها از نام پکیج‌های `apt` استفاده می‌کنند. اگر Debian را از قبل در WSL نصب کرده‌اید، آن هم کار می‌کند.
-
-بررسی کنید که WSL از نسخه 2 استفاده می‌کند:
+در صورت نیاز سیستم را ری‌استارت کنید، سپس **Ubuntu** (یا Debian) را از Start menu باز کنید و مطمئن شوید نسخهٔ ۲ فعال است:
 
 ```powershell
 wsl --list --verbose
-```
-
-اگر توزیع شما نسخه 1 را نشان می‌دهد، آن را تبدیل کنید:
-
-```powershell
+# اگر VERSION برابر 1 بود:
 wsl --set-version Ubuntu 2
 ```
 
-## آماده‌سازی shell در WSL
+## ۲. نصب Meridian داخل WSL
 
-داخل ترمینال WSL، پکیج‌ها را به‌روز کنید و ابزارهای پایه را نصب کنید:
-
-```bash
-sudo apt update
-sudo apt install -y curl openssh-client ca-certificates
-```
-
-Meridian را نصب کنید:
+در ترمینال WSL اجرا کنید:
 
 ```bash
+sudo apt update && sudo apt install -y curl openssh-client ca-certificates
 curl -sSf https://getmeridian.org/install.sh | bash
-```
-
-اگر `meridian` بلافاصله پیدا نشد، ترمینال WSL را restart کنید یا profile شل را دوباره بارگذاری کنید:
-
-```bash
 exec "$SHELL" -l
-```
-
-نصب را بررسی کنید:
-
-```bash
 meridian --version
 ```
 
-## تنظیم کلیدهای SSH
+## ۳. تنظیم کلید SSH داخل WSL
 
-Meridian از WSL با SSH به VPS شما وصل می‌شود. کلید را داخل WSL بسازید:
+کلید را داخل پوشهٔ home لینوکس بسازید (نه زیر `/mnt/c/`):
 
 ```bash
 ssh-keygen -t ed25519 -C "meridian-wsl"
-```
-
-کلید عمومی را کپی کنید:
-
-```bash
 cat ~/.ssh/id_ed25519.pub
 ```
 
-این کلید عمومی را به پنل ارائه‌دهنده VPS یا به `~/.ssh/authorized_keys` کاربر سرور اضافه کنید.
-
-قبل از اجرای Meridian، SSH را تست کنید:
+کلید عمومی را به پنل VPS یا `~/.ssh/authorized_keys` سرور اضافه کنید و ورود را امتحان کنید:
 
 ```bash
 ssh root@198.51.100.10
 ```
 
-اگر VPS شما از کاربر غیر root استفاده می‌کند، همان کاربر را تست کنید و آن را به deploy بدهید:
+اگر کلید شما passphrase دارد، پیش از استقرار آن را در agent داخلی WSL بارگذاری کنید:
 
 ```bash
-meridian deploy 198.51.100.10 --user ubuntu
+eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519
 ```
 
-## استفاده از SSH agent
+*(اگر VPS فقط گذرواژهٔ `root` می‌پذیرد، نیازی به ساخت دستی کلید نیست — اجرای تعاملی `meridian deploy` کلید را خودش می‌سازد و نصب می‌کند.)*
 
-اگر کلید شما passphrase دارد، یک agent داخل WSL شروع کنید:
-
-```bash
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-```
-
-این دستورها را فقط وقتی به `~/.profile` یا `~/.bashrc` اضافه کنید که tradeoff امنیتی آن را می‌فهمید. برای بیشتر استقرارهای اول، شروع دستی agent کافی است.
-
-در شروع کار، SSH agentهای Windows و WSL را با هم مخلوط نکنید. تا وقتی deploy کار کند، کلید و agent را داخل WSL نگه دارید.
-
-## اجرای Meridian از WSL
-
-فرایند عادی deploy را از ترمینال WSL اجرا کنید:
-
-```bash
-meridian deploy
-```
-
-یا IP سرور را مستقیم بدهید:
+## ۴. استقرار از WSL
 
 ```bash
 meridian deploy 198.51.100.10
+# برای کاربر غیر root با sudo بدون گذرواژه:
+meridian deploy 198.51.100.10 --user ubuntu
 ```
 
-Meridian اطلاعات ورود را زیر `~/.config/meridian/` داخل WSL ذخیره می‌کند. دستورهای بعدی را از همان توزیع WSL اجرا کنید تا بتواند اطلاعات ذخیره‌شده سرور را پیدا کند:
-
-```bash
-meridian client add alice
-meridian client list
-meridian test 198.51.100.10
-```
-
-## VS Code Remote WSL
-
-اگر از VS Code استفاده می‌کنید، افزونه "WSL" را نصب کنید و workspace مربوط به Meridian را از WSL باز کنید:
-
-```bash
-code .
-```
-
-فایل‌هایی که با Remote WSL ویرایش می‌شوند در filesystem لینوکس قرار دارند و این کار از مشکل path و permission جلوگیری می‌کند. مسیری زیر home در WSL مثل `~/projects` را ترجیح دهید و state مربوط به Meridian یا کلیدهای SSH را از مسیر `/mnt/c/` ویرایش نکنید.
+Meridian فایل‌های ناوگان را در `~/.config/meridian/` داخل WSL نگه می‌دارد. فرمان‌های بعدی (`meridian client add`، `meridian test` و غیره) را از همین توزیع WSL اجرا کنید.
 
 ## مشکلات رایج
 
-### wizard انگار یک prompt را رد می‌کند
-
-برخی promptهای تعاملی ترمینال می‌توانند زیر WSL متفاوت رفتار کنند. اگر wizard مربوط به deploy ورودی را طبق انتظار قبول نمی‌کند، مقدارها را صریح بدهید:
-
-```bash
-meridian deploy 198.51.100.10 --sni www.cloudflare.com
-```
-
-همچنین می‌توانید اول سرور را بررسی کنید:
-
-```bash
-meridian check 198.51.100.10
-```
-
-### خطای Permission denied در SSH
-
-مطمئن شوید کلید داخل WSL وجود دارد، نه فقط در Windows:
-
-```bash
-ls -la ~/.ssh
-ssh -v root@198.51.100.10
-```
-
-کلید خصوصی باید فقط توسط کاربر WSL شما خواندنی باشد:
-
-```bash
-chmod 700 ~/.ssh
-chmod 600 ~/.ssh/id_ed25519
-```
-
-### Meridian نصب شده اما command پیدا نمی‌شود
-
-شل را دوباره بارگذاری کنید:
-
-```bash
-exec "$SHELL" -l
-```
-
-اگر هنوز پیدا نشد، مسیرهای رایج uv و binaryهای محلی را بررسی کنید:
-
-```bash
-ls ~/.local/bin
-```
-
-در صورت نیاز `~/.local/bin` را به profile شل اضافه کنید:
-
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-exec "$SHELL" -l
-```
-
-### مسیرهای Windows مشکل permission ایجاد می‌کنند
-
-کلیدهای SSH، اطلاعات Meridian و فایل‌های پروژه را در filesystem مربوط به WSL نگه دارید:
-
-```bash
-cd ~
-mkdir -p projects
-```
-
-از نگهداری `~/.ssh` یا `~/.config/meridian` زیر `/mnt/c/` خودداری کنید. مسیرهای mount شده از Windows می‌توانند permissionهای متفاوتی داشته باشند و SSH آن‌ها را رد کند.
+- **`meridian` پس از نصب پیدا نمی‌شود:** مسیر `~/.local/bin` را به پروفایل شل اضافه کنید و شل را دوباره باز کنید:
+  ```bash
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && exec "$SHELL" -l
+  ```
+- **خطای `Permission denied` در SSH:** کلیدها را داخل `~/.ssh` در WSL نگه دارید (نه زیر `/mnt/c/` که SSH مجوزهایش را رد می‌کند) و مجوزها را اصلاح کنید:
+  ```bash
+  chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519
+  ```
+- **اختلال در promptهای تعاملی:** مقادیر را مستقیم با پرچم بدهید (`meridian deploy 198.51.100.10 --sni www.cloudflare.com`) یا `MERIDIAN_PLAIN_PROMPTS=1` تنظیم کنید.
+- **مسیرهای Windows:** پوشه‌های `~/.ssh` و `~/.config/meridian` را در فایل‌سیستم WSL نگه دارید، نه در `/mnt/c/`.
 
 ## قدم‌های بعدی
 

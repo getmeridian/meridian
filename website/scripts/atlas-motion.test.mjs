@@ -43,7 +43,7 @@ test('the atlas remembers Pause and sleeps offscreen or under reduced motion', a
     assert.equal(loads, 0); assert.equal(poses.length, 0, 'a reduced-motion visit uses only the poster');
     motionPreference(false); await new Promise(resolve => setImmediate(resolve)); advance(12000);
     assert.equal(loads, 1); assert.equal(fig.dataset.state, 'spinning');
-    assert.ok(poses.length > 200 && poses.length < 320, 'sustain a modest paint rate over an entire route');
+    assert.ok(poses.length > 600 && poses.length < 850, 'sustain a smooth 60 FPS paint rate over an entire route');
     assert.ok(poses.at(-1)[0] > .4 && poses.at(-1)[0] < .5, 'slow turn continues past the first passage');
     assert.ok(poses.at(-1)[1] > 1, 'the next itinerary has begun');
     control.click(); assert.equal(fig.dataset.state, 'paused'); assert.equal(queue.size, 0);

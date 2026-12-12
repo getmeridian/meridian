@@ -1,205 +1,183 @@
 ---
 title: Troubleshooting
-description: Common issues, fixes, and diagnostic tools.
+description: Choose the right diagnostic command and resolve common deployment, network, and blocking issues.
 ---
 
 ## Which tool to use
 
-```
-BEFORE INSTALL           → meridian check IP
-  "Will this server work for Meridian?"
-  Tests: SNI reachability, port 443, DNS, OS, disk space.
-
-AFTER INSTALL, IS IT HEALTHY? → meridian check
-  "Are the control service, agents, relays, ports, and certificates OK?"
-  Tests every server in the fleet by role, over SSH.
-
-AFTER INSTALL, CAN'T CONNECT → meridian test IP
-  "Is the VPN reachable from where I am right now?"
-  Tests: configured listeners, TLS/SNI, the delivered subscription, and real VPN traffic.
-  No SSH needed — runs from the client device.
-
-AFTER INSTALL, CHECK EXPOSURE → meridian test IP --probe
-  "Does this deployment reveal a VPN or management surface?"
-  Tests: public ports, TLS/HTTP behavior, paths, SNI, DNS and topology policy.
-  No SSH needed — runs from the client device.
-
-AFTER INSTALL, SOMETHING BROKE → meridian doctor IP
-  "Collect everything for debugging."
-  Collects: server OS, Meridian's services, agent and nginx logs, ports, firewall, SNI, DNS.
+```mermaid
+%% caption: Choose the diagnostic command that matches your stage: SSH server checks, client-side tests, censor probes, or a full debug bundle.
+flowchart LR
+    Need(["What do you<br>need to check?"]) -->|"before install<br>(via SSH)"| Pre["meridian check IP<br>OS, disk, port 443, SNI, DNS"]
+    Need -->|"fleet health<br>(via SSH)"| Health["meridian check<br>services, agents, relays, certs"]
+    Need -->|"cannot connect<br>(no SSH)"| Test["meridian test IP<br>TCP, TLS, subscription, traffic"]
+    Need -->|"censor exposure<br>(no SSH)"| Probe["meridian test IP --probe<br>IP vs SNI block, ports, decoys"]
+    Need -->|"collect logs<br>(via SSH)"| Doc["meridian doctor IP<br>full bundle (+ --ai prompt)"]
+    class Need accent
+    class Pre muted
+    class Health ok
+    class Test ok
+    class Probe warn
+    class Doc danger
 ```
 
-Add `--ai` to check or doctor for an AI-ready diagnostic prompt.
+Add `--ai` to `meridian check` or `meridian doctor` to copy an AI-ready diagnostic prompt to your clipboard.
 
 ## Can't connect at all
 
 ### Port 443 not reachable
 
-**Causes:**
-1. Cloud provider firewall / security group blocks port 443 inbound
-2. ISP or network blocks the server IP entirely
-3. Server is down or VPN services are not running
-4. UFW on the server doesn't allow port 443
+**Causes:** cloud provider firewall blocks port 443 inbound, ISP blocks the server IP, server or VPN services are down, or UFW blocks 443.
 
 **Fixes:**
-1. Check cloud provider console — ensure port 443/TCP is allowed inbound
-2. Try from a different network (mobile data, another Wi-Fi)
-3. SSH in and check: `systemctl status ctld netagent netcore nginx` (are they active?), `ss -tlnp sport = :443`
-4. Check UFW: `ufw status` — should show 443/tcp ALLOW
+1. Open port `443/TCP` (and `443/UDP` for Hysteria2) inbound in your cloud provider's firewall or security group.
+2. Test from a second network (mobile data or another Wi-Fi) to rule out a local ISP block.
+3. SSH in and verify services and listener: `systemctl status ctld netagent netcore nginx` and `ss -tlnp sport = :443`.
+4. Verify UFW allows port 443: `ufw status` should list `443/tcp ALLOW`.
 
 ### TLS handshake fails
 
-**Causes:**
-1. Xray (`netcore`) is not running
-2. Port 443 is occupied by another service
-3. Reality SNI target is unreachable from the server
+**Causes:** Xray (`netcore`) is stopped, another service holds port 443, or the Reality camouflage SNI is unreachable from the server.
 
 **Fixes:**
-1. Check Xray: `meridian logs IP -c node -n 20`
-2. Check port: `ss -tlnp sport = :443` — should be nginx
-3. Test SNI: `meridian check IP --sni HOST`
+1. Check Xray and agent logs: `meridian logs IP -c node -n 20`.
+2. Confirm nginx owns port 443: `ss -tlnp sport = :443`.
+3. Test the camouflage site from the exit: `meridian check IP --sni HOST`.
 
 ### Domain not reachable
 
-**Causes:**
-1. DNS not pointing to server IP
-2. nginx not running or failed to get TLS certificate
-3. nginx not routing domain SNI correctly
+**Causes:** DNS A record does not point to the server IP, nginx failed to issue a TLS certificate, or nginx SNI routing is misconfigured.
 
 **Fixes:**
-1. Check DNS: `dig +short yourdomain.com @8.8.8.8`
-2. Check nginx: `systemctl status nginx`
-3. Check the nginx routing files: `ls /etc/nginx/stream.d/ /etc/nginx/sites-enabled/` (Meridian's files start with `meridian-v4-`) and `nginx -t`
+1. Verify DNS: `dig +short yourdomain.com @8.8.8.8`.
+2. Check nginx: `systemctl status nginx` and `nginx -t`.
+3. Inspect Meridian's config files (`meridian-v4-*`): `ls /etc/nginx/stream.d/ /etc/nginx/sites-enabled/`.
+4. If troubleshooting [Telegram WEB Proxy](/en/telegram-proxy/), confirm its dedicated subdomain is **DNS-only** (Cloudflare grey cloud, not proxied).
 
 ## Connection drops after seconds
 
-**Causes:**
-1. MTU issues on the network path
-2. ISP resetting long-lived TLS sessions
-
-**Fixes:**
-1. Try a different network
-2. Use the XHTTP or WSS path (domain mode)
+Usually caused by path MTU issues or an ISP resetting or throttling long-lived TLS connections (see [How Blocking Works](/en/how-blocking-works/)). Try another network, switch to XHTTP or WSS (domain mode), or connect through a domestic relay.
 
 ## Deploy fails
 
 ### "No traffic passes through it"
 
-The server deployed, but real traffic didn't flow through the camouflage target you chose with `--sni`. Pick another target — `meridian scan IP` finds ones on the server's own network — and run the deploy command again with the new `--sni`. Without `--sni`, Meridian already tries `www.google.com`, `dl.google.com`, and `www.cloudflare.com` in turn.
+The server deployed, but real traffic failed through the `--sni` camouflage site. Find a nearby site with `meridian scan IP` and re-run deploy with the new `--sni`. Without `--sni`, Meridian tries `www.google.com`, `dl.google.com`, and `www.cloudflare.com` in order.
 
 ### "The server cannot reach any Reality camouflage target"
 
-The server has no working outbound HTTPS to any default target. Check the provider's outbound firewall, or pass a reachable target with `--sni`.
+Outbound HTTPS from the server is blocked. Check the provider's outbound firewall or supply a reachable site with `--sni`.
 
 ### Interrupted or failed deploy
 
-Deploys and applies are checkpointed. Fix the reported cause and run the same command again; finished steps are skipped.
+Deploys and applies are checkpointed. Fix the reported cause and re-run the exact command; completed steps are skipped.
 
 ### Port 443 conflict
 
-Another service (Apache, nginx) is using port 443. Stop it or use a clean server. `meridian check IP` tells you what's using the port.
+Another service (such as Apache or an existing nginx setup) occupies port 443. Stop it or start from a clean VPS. `meridian check IP` names the conflicting process.
 
 ### Migration from Remnawave stops
 
-`meridian migrate` saves its progress after every step. Fix the reported cause and run it again; it continues where it stopped, and a finished migration does nothing. The panel's database is backed up before anything changes, in `~/.config/meridian/backups/` and in `/var/backups/meridian-migration/` on the control server. If the links check fails after the apply, Remnawave is left in place (stopped) and the command says so: that is a bug, so [open an issue](https://github.com/getmeridian/meridian/issues) with the output of `meridian doctor`.
+`meridian migrate` checkpoints every step: fix the cause and re-run to resume (a completed migration is a no-op). Database backups are saved before changes in `~/.config/meridian/backups/` and `/var/backups/meridian-migration/` on the control server. If the post-apply links check fails, Remnawave stays stopped in place and Meridian says so; [open an issue](https://github.com/getmeridian/meridian/issues) with `meridian doctor` output.
 
 ### SSH connection errors
 
-Test SSH manually: `ssh root@SERVER_IP`. Ensure you have key-based access. Use `--user` flag if not root. If the server accepts only a password, run `meridian deploy` in a terminal without `--yes` and let it install a key (see [Password-only servers](/en/deploy/#password-only-servers)), or run `ssh-copy-id root@SERVER_IP` once.
+Test manually with `ssh root@SERVER_IP` (pass `--user` if not `root`). For password-only servers, run `meridian deploy` interactively without `--yes` so it installs an SSH key (see [Password-only servers](/en/deploy/#password-only-servers)), or run `ssh-copy-id root@SERVER_IP` once.
 
 ### A node agent is offline or doesn't apply
 
-Check its logs: `meridian logs IP -c node -n 50` shows the agent (`netagent`) and Xray (`netcore`). Common causes are a port collision on the host (Xray binds the ports from your topology directly, so they must be free), or an exit that can't reach the control server on TCP 443 (the agent dials out to it; check the provider's outbound firewall).
+Check `meridian logs IP -c node -n 50` for `netagent` and Xray (`netcore`). Typical causes are a local port conflict (Xray binds topology ports directly) or blocked outbound TCP 443 from the exit to the control server.
 
-**Fix:** run `meridian check IP` and follow its remediation, then `meridian apply`: it re-enrolls an agent that lost its identity and upgrades one that runs an old build. `meridian fleet status` shows whether each agent is online and has applied the current configuration; the web panel's **Servers** screen shows the same.
+Run `meridian check IP`, fix reported items, then run `meridian apply` to re-enroll a lost agent identity or upgrade an older build. Check live state via `meridian fleet status` or **Servers** in the web panel.
 
 ### Disk space insufficient
 
-Less than 2GB free. Free up space: `journalctl --vacuum-time=1d`, `apt-get clean`, check `/var/log/`.
+Meridian requires at least 2 GB free. Reclaim space with `journalctl --vacuum-time=1d`, `apt-get clean`, and checking `/var/log/`.
 
 ### DNS resolution fails (domain mode)
 
-The certificate for your domain can only be issued once the domain's A record points at the server (grey cloud while deploying). Update the record, wait for it to propagate (usually 5–15 minutes), then run the same deploy command again. `meridian check IP --domain DOMAIN` checks this before you deploy.
+Certificate issuance requires the domain's A record to point directly at the server (grey cloud in Cloudflare during deploy). Update DNS, allow 5 to 15 minutes for propagation, verify with `meridian check IP --domain DOMAIN`, and re-run deploy.
 
 ## Was working, now stopped
 
-**Most common cause:** Server IP got blocked. Run `meridian test IP`; its findings distinguish network reachability from TLS, subscription, and tunnel failures. A TCP failure can also mean a cloud firewall or an offline server.
+Most commonly, the server IP or camouflage SNI was blocked. Run `meridian test IP` and `meridian test IP --probe` to separate network blocks from TLS, subscription, or tunnel failures (see [How Blocking Works](/en/how-blocking-works/) and [IP Blocked Recovery](/en/recovery/)).
 
-See the [IP Blocked Recovery guide](/en/recovery/) for recovery options (replacement exit, relay, CDN fallback).
+Other causes and fixes:
 
-Other causes:
-- Server rebooted and services didn't start → `meridian plan` shows what is off and `meridian apply` repairs it. By hand: `systemctl restart ctld netagent nginx`
-- The control service is stopped or broken, so `meridian apply` says it does not answer → `meridian check --repair` reinstalls the same version and restarts it, keeping its data ([`meridian check`](/en/cli-reference/#meridian-check))
-- Disk full → `df -h /`, `journalctl --vacuum-time=1d`
-- Control server gone for good → rebuild it from a snapshot with `meridian restore` ([Control server lost](/en/recovery/#control-server-lost))
-- Connected, but sites by name do not open (IP addresses still do) → the exit reaches none of its encrypted DNS resolvers. `meridian check` names them under **Encrypted DNS**; allow outbound TCP 443 to those addresses in the provider's firewall
+| Symptom | Fix |
+|---------|-----|
+| Server rebooted and services stayed off | Run `meridian plan` and `meridian apply` (or `systemctl restart ctld netagent nginx`) |
+| Control service stopped or broken (`meridian apply` gets no answer) | Run `meridian check --repair` to reinstall the same version and restart with data intact ([`meridian check`](/en/cli-reference/#meridian-check)) |
+| Disk full | Inspect with `df -h /` and clear logs via `journalctl --vacuum-time=1d` |
+| Control server permanently lost | Rebuild from snapshot with `meridian restore` ([Control server lost](/en/recovery/#control-server-lost)) |
+| Connected, IPs open, domain names fail | Exit cannot reach its encrypted DNS resolvers; check **Encrypted DNS** in `meridian check` and allow outbound TCP 443 to those IPs |
 
 ## Slow speeds
 
-1. Choose a server geographically closer (Finland, Netherlands, Sweden for Europe/Middle East)
-2. Check server load: `htop` or `uptime`
-3. Try the XHTTP or WSS path (domain mode) — routing through Cloudflare is sometimes better
-4. Verify BBR is enabled: `sysctl net.ipv4.tcp_congestion_control`
+1. Pick a geographically closer VPS (for example Finland, Netherlands, or Sweden for Europe and the Middle East).
+2. Check host load with `htop` or `uptime`.
+3. Try the XHTTP or WSS path in domain mode (Cloudflare routing can outperform direct paths on some ISPs).
+4. Verify BBR is active: `sysctl net.ipv4.tcp_congestion_control`.
 
-**Do NOT** run other protocols (OpenVPN, WireGuard) on the same server — it flags the IP.
+Do **not** run OpenVPN or WireGuard on the same server; their signatures can flag the IP (see [How Blocking Works](/en/how-blocking-works/)).
 
 ## AI-powered help
 
-```
+Copy a self-contained diagnostic prompt for any AI assistant:
+
+```bash
 meridian doctor --ai
 ```
 
-Copies a diagnostic prompt to your clipboard for use with any AI assistant.
+Or generate a full report for a [GitHub issue](https://github.com/getmeridian/meridian/issues):
 
-Or collect diagnostics for a [GitHub issue](https://github.com/getmeridian/meridian/issues):
-
-```
+```bash
 meridian doctor
 ```
 
 ## Relay not working
 
-See the [Relay guide — Troubleshooting](/en/relay/#troubleshooting) section for relay-specific issues (port conflict, firewall, exit unreachable, service not started).
+See [Relay Nodes: Troubleshooting](/en/relay/#troubleshooting) for relay port conflicts, cloud firewalls, unreachable exits, and `netfwd-*` service logs.
 
 ## Interpreting pre-flight checks
 
 | Check | What it tests | If it fails |
-|-------|--------------|-------------|
-| Camouflage target | Can the server reach the camouflage site? | Server's outbound is restricted. Try a different SNI with `--sni` |
-| Camouflage target DNS | Does the camouflage site resolve through the server's DNS? | Fix the server's DNS resolver or pick another camouflage target |
-| Port 443 | Is port 443 free or used by Meridian? | Another service is on 443. Stop it or use a clean server |
-| Port 443 from outside | Can the outside world reach port 443? | Cloud firewall blocks it. Open port 443/TCP inbound |
-| Domain DNS | Does the domain resolve to server IP? | Update DNS A record |
-| Server OS | Is it Ubuntu/Debian? | Fails without apt (CentOS, Fedora, Alpine); reinstall with Ubuntu or Debian |
-| Disk space | At least 2GB free? | Free up space |
-| Clock sync | Is client/server drift under a minute? | One side is not syncing time. Enable NTP and automatic time on both devices |
+|-------|---------------|-------------|
+| Camouflage target | Server can reach the camouflage site | Outbound is restricted; try another site with `--sni` |
+| Camouflage target DNS | Site resolves via the server's DNS | Fix server DNS resolver or pick another `--sni` |
+| Port 443 | Port 443 is free or owned by Meridian | Stop the conflicting service or use a clean VPS |
+| Port 443 from outside | Public internet reaches port 443 | Open `443/TCP` inbound in cloud firewall |
+| Domain DNS | Domain resolves to server IP | Update DNS A record |
+| Server OS | Ubuntu or Debian with `apt` | Reinstall with Ubuntu or Debian (CentOS, Fedora, Alpine unsupported) |
+| Disk space | At least 2 GB free | Free up disk space |
+| Clock sync | Client/server drift under 1 minute | Enable NTP and automatic time on both sides |
 
 ## Interpreting doctor output
 
 | Section | What to look for |
-|---------|-----------------|
+|---------|------------------|
 | Local Machine | OS compatibility |
-| Server | OS version, uptime (recent reboot?), disk/memory usage |
-| Services | Are `ctld` (control service), `netagent` (agent), and `netcore` (Xray) active? |
-| Exit node Logs | Agent and Xray startup errors, "failed to start" entries, certificate issues |
-| Listening Ports | Port 443 should show nginx. If missing, nginx isn't running |
-| Firewall (UFW) | Port 443/tcp should be ALLOW. If not listed, it's blocked |
-| Camouflage Target | Should show CONNECTED with a certificate chain |
-| Domain DNS | Should resolve to server IP |
+| Server | OS version, uptime (recent reboot?), disk and memory usage |
+| Services | `ctld` (control service), `netagent` (agent), and `netcore` (Xray) active |
+| Exit node Logs | Agent and Xray startup errors, "failed to start", certificate errors |
+| Listening Ports | Port 443 owned by nginx (missing means nginx is stopped) |
+| Firewall (UFW) | `443/tcp` listed as `ALLOW` |
+| Camouflage Target | `CONNECTED` with valid certificate chain |
+| Domain DNS | Resolves to server IP |
 
 ## Interpreting test output
 
 | Check | Pass | Fail or skipped |
 |-------|------|-----------------|
-| TCP reachability | Every configured public TCP listener is reachable | Firewall, ISP block, server down, or wrong topology |
-| TLS/SNI camouflage | The target presents the expected camouflage identity | TLS routing, certificate, DNS, or SNI mismatch |
-| Domain root | Hardened `403`/`404` response is reachable | DNS/nginx failure or unintended public content |
-| Subscription | The control service delivered valid Xray JSON for an active client | Missing or inactive client, or the control service unreachable |
-| Automatic fallback | The delivered policy carried real traffic | Balancer, routing, credential, or endpoint failure |
-| Protocol checks | Each target outbound carried real traffic | Protocol-specific listener, firewall, or delivered config failure |
+| TCP reachability | Every public TCP listener accepts connections | Firewall, ISP block, server down, or wrong topology |
+| TLS/SNI camouflage | Target presents expected camouflage identity | TLS routing, certificate, DNS, or SNI mismatch |
+| Domain root | Hardened `403`/`404` response returned | DNS/nginx error or unintended public content |
+| Subscription | Control service returns valid Xray JSON for an active client | Missing/inactive client or control service unreachable |
+| Automatic fallback | Delivered policy carried real traffic | Balancer, routing, credential, or endpoint failure |
+| Protocol checks | Each outbound carried real traffic | Protocol listener, firewall, or config error |
 
-The full test rotates independent public IP observers and checks the same observers directly. If neither the VPN tunnel nor the direct path can obtain an IP, the result is inconclusive rather than a false protocol failure. Set `MERIDIAN_CONNECT_TEST_URL` only when you operate a known observer endpoint.
+Full tests rotate independent public IP observers and check them directly as well: if neither VPN nor direct paths obtain an IP, the result is inconclusive rather than a false protocol failure. Set `MERIDIAN_CONNECT_TEST_URL` only when running your own observer endpoint.
 
-The first full test may spend up to 120 seconds downloading and verifying the pinned Xray release from GitHub. After bootstrap, `--timeout` (default `5`, range `1`-`30`) applies to individual network operations. Exit `0` passed, `4` completed with negative findings, and `3` was inconclusive because required evidence was skipped. Basic mode cannot verify UDP-only Hysteria2 traffic.
+The first full test may spend up to 120 seconds downloading and verifying the pinned Xray binary from GitHub. Afterwards, `--timeout` (default `5`, range `1` to `30`) governs individual network operations. Exit codes: `0` passed, `4` negative findings, `3` inconclusive (required evidence skipped). Basic mode cannot verify UDP-only Hysteria2 traffic.
 
-If all checks pass but the VPN client still can't connect: re-scan the QR code, check that the device sets its date and time automatically, or try another recommended app (Happ, FlClashX, Clash Mi, or Throne on desktop).
+If every check passes yet a client app still fails to connect, re-scan the QR code, confirm automatic date and time on the device, or try another recommended app (Happ, FlClashX, Clash Mi, or Throne on desktop).
