@@ -1148,5 +1148,18 @@
   "settings.telegram_proxy_none": "فعال نیست",
   "settings.telegram_proxy_hint": "فعال‌سازی، تغییر یا حذف برای هر خروجی از CLI:",
   "tip.telegram_proxy": "پروکسی WEB اختیاری تلگرام (حالت WEB در telemt) روی دامنهٔ جداگانه و base_path محرمانه. افراد فعال پیوندهای همگام‌شدهٔ زنده روی صفحهٔ اتصال خود می‌گیرند.",
-  "profiles.telegram_proxy_entry": "پروکسی WEB تلگرام ({hostname}، {carrier})"
+  "profiles.telegram_proxy_entry": "پروکسی WEB تلگرام ({hostname}، {carrier})",
+  "settings.telegram_proxy_quick_badge": "آزمایش سریع",
+  "settings.telegram_proxy_options": "پروکسی WEB تلگرام به نام دامنه نیاز دارد (تلگرام IP خام را نمی‌پذیرد). بهترین گزینه زیردامنهٔ اختصاصی خود شما با رکورد فقط DNS (بدون پروکسی Cloudflare) است. بدون دامنه می‌توانید از زیردامنهٔ رایگان (dynv6.net، dpdns.org، duckdns.org) استفاده کنید یا با --auto آزمایش سریع بدون تنظیم DNS بسازید (سقف مشترک Let's Encrypt، دیده‌شدن IP در نام و تغییر پیوندها هنگام تغییر IP).",
+  "settings.telegram_proxy_auto_hint": "آزمایش سریع بدون دامنه:",
+  "servers.telegram_proxy_quick_note": "نشانی آزمایشی sslip.io: پیش از اشتراک‌گذاری گسترده به زیردامنهٔ خودتان منتقل شوید.",
+  "docs.read_guide": "مطالعهٔ راهنما",
+  "docs.telegram_proxy": "راهنمای پروکسی WEB تلگرام و انتخاب دامنه",
+  "docs.domain_mode": "راهنمای حالت دامنه",
+  "docs.split_routing": "راهنمای مسیریابی",
+  "docs.how_blocking_works": "نحوهٔ کار مسدودسازی و Meridian",
+  "docs.privacy": "راهنمای حریم خصوصی",
+  "docs.security": "راهنمای امنیت",
+  "docs.recovery": "راهنمای بازیابی",
+  "docs.access_profiles": "راهنمای پروفایل‌های دسترسی"
 }

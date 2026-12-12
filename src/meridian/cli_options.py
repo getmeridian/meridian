@@ -48,7 +48,10 @@ SELF_STEAL_HELP = (
     "its certificate and answers probes itself. Point a DNS-only A record at the server first"
 )
 SelfSteal = Annotated[bool, typer.Option("--self-steal", help=SELF_STEAL_HELP)]
-TELEGRAM_PROXY_DOMAIN_HELP = "Dedicated domain pointed at this server for a Telegram WEB proxy (telemt WEB mode)"
+TELEGRAM_PROXY_DOMAIN_HELP = (
+    "Dedicated DNS-only domain for a Telegram WEB proxy (telemt WEB mode), "
+    "or 'auto' for a quick-test sslip.io address without a domain"
+)
 TELEGRAM_PROXY_CARRIER_HELP = "Telegram WEB proxy carrier: https (default), https-lanes, websocket, or websocket-lanes"
 TelegramProxyDomain = Annotated[str, typer.Option("--telegram-proxy-domain", help=TELEGRAM_PROXY_DOMAIN_HELP)]
 TelegramProxyCarrier = Annotated[str, typer.Option("--telegram-proxy-carrier", help=TELEGRAM_PROXY_CARRIER_HELP)]

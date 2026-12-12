@@ -16,8 +16,10 @@ import typer
 from pydantic import ValidationError
 from rich.markup import escape
 
+from meridian.commands.telegram_proxy import prompt_telegram_web_proxy
 from meridian.config import DEFAULT_SNI
 from meridian.core.defaults import REALITY_SNI_CANDIDATES
+from meridian.core.docs_links import DocsSlug, docs_url
 from meridian.core.errors import LocalStateError
 from meridian.core.inputs import (
     DISPLAY_NAME_MAX_LENGTH,
@@ -41,7 +43,10 @@ from meridian.core.setup import (
     SetupRoutingSelection,
     SetupStage,
 )
-from meridian.core.telegram_web_proxy import TelegramWebProxyIntent, generate_web_proxy_base_path
+from meridian.core.telegram_web_proxy import (
+    TelegramWebProxyIntent,
+    classify_telegram_proxy_hostname,
+)
 from meridian.core.topology import (
     AccessIntent,
     ControlPlaneIntent,
@@ -53,7 +58,7 @@ from meridian.core.topology import (
     TopologyServerShelfItem,
     TrafficRouteAction,
 )
-from meridian.i18n import t, words
+from meridian.i18n import current_locale, t, words
 from meridian.registry_country import registry_country
 from meridian.servers import suggest_server_names
 from meridian.setup.default_paths import default_exit_paths
@@ -88,6 +93,25 @@ _RULE_ACTIONS: dict[str, TrafficRouteAction] = {":direct": "direct", ":block": "
 Role = Literal["exit", "relay", "gateway", "control"]
 
 _PROTOCOL_LABELS = {"reality": "Reality", "xhttp": "XHTTP", "wss": "WSS", "hysteria2": "Hysteria2"}
+
+_STAGE_DOCS: dict[SetupStage, DocsSlug] = {
+    "servers": "hosting",
+    "roles": "relay",
+    "paths": "how-blocking-works",
+    "routing": "split-routing",
+    "access": "client-management",
+    "review": "architecture",
+    "verify": "troubleshooting",
+    "handoff": "connecting",
+}
+
+
+def _stage_details(stage: SetupStage) -> str:
+    text = t(f"details.{stage}")
+    slug = _STAGE_DOCS.get(stage)
+    if slug is None:
+        return text
+    return f"{text}\n\n{t('wizard.guide', url=docs_url(slug, lang=current_locale()))}"
 
 
 class SetupWizard:
@@ -173,7 +197,7 @@ class SetupWizard:
         number = SETUP_STAGE_ORDER.index(stage) + 1
         self.io.write()
         self.prompt.say(f"{number}/{len(SETUP_STAGE_ORDER)} · {t(f'stage.{stage}')}", style="bold cyan")
-        self.prompt.details = t(f"details.{stage}")
+        self.prompt.details = _stage_details(stage)
         handlers: dict[SetupStage, Callable[[SetupDraft], WizardOutcome | None]] = {
             "servers": self._servers,
             "roles": self._roles,
@@ -417,44 +441,13 @@ class SetupWizard:
         previous: TelegramWebProxyIntent | None,
         reserved: set[str],
     ) -> TelegramWebProxyIntent | None:
-        """Ask for an optional dedicated Telegram WEB proxy domain for one exit."""
-
-        def validate_proxy_domain(value: str) -> str:
-            cleaned = validate_optional_hostname_value(value)
-            if not cleaned:
-                return ""
-            if is_ip(cleaned):
-                raise ValueError(t("paths.own_not_ip"))
-            if cleaned.lower() in reserved:
-                raise ValueError(t("paths.telegram_proxy_dedicated"))
-            return cleaned.lower()
-
-        hostname = self.prompt.ask(
-            t("paths.telegram_proxy_domain", address=address),
-            default=previous.hostname if previous is not None else "",
-            validate=validate_proxy_domain,
-        )
-        if not hostname:
-            return None
-        if self.check_own_domain is not None:
-            found = self.check_own_domain(server_ref, hostname)
-            if found.state == "unresolved":
-                self.prompt.say(t("paths.own_unresolved", sni=hostname, address=address), style="warn")
-            elif found.state == "elsewhere":
-                self.prompt.say(
-                    t("paths.own_elsewhere", sni=hostname, addresses=", ".join(found.addresses), address=address),
-                    style="warn",
-                )
-        base_path = (
-            previous.base_path
-            if previous is not None and previous.hostname == hostname
-            else generate_web_proxy_base_path()
-        )
-        return TelegramWebProxyIntent(
-            hostname=hostname,
-            base_path=base_path,
-            carrier=previous.carrier if previous is not None else "https",
-            padding_mode=previous.padding_mode if previous is not None else "dd",
+        return prompt_telegram_web_proxy(
+            self.prompt,
+            server_ref,
+            address,
+            previous=previous,
+            reserved=reserved,
+            check_own_domain=self.check_own_domain,
         )
 
     def _own_domain(self, server_ref: str, address: str) -> str:
@@ -613,10 +606,15 @@ class SetupWizard:
                 camouflage = "review.camouflage_own" if reality.self_steal else "review.camouflage"
                 row("", t(camouflage, sni=reality.reality_sni))
             if exit_.telegram_web_proxy is not None:
+                review_key = (
+                    "review.telegram_proxy_quick"
+                    if classify_telegram_proxy_hostname(exit_.telegram_web_proxy.hostname) == "reflector"
+                    else "review.telegram_proxy"
+                )
                 row(
                     "",
                     t(
-                        "review.telegram_proxy",
+                        review_key,
                         hostname=exit_.telegram_web_proxy.hostname,
                         carrier=exit_.telegram_web_proxy.carrier,
                     ),

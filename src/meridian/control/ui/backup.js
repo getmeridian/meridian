@@ -39,7 +39,7 @@
     var setup = h("div", { class: "stack" }), action = h("button", { type: "button", class: "btn btn-ghost btn-sm",
       "data-backup-download": "", hidden: true, text: M.t("recovery.download"), onclick: download });
     var card = h("section", { class: "card", "data-backup-status": "" }, title, summary, detail, setup,
-      h("div", { class: "row-actions" }, action));
+      h("div", { class: "row-actions" }, action, M.docsLink("recovery", "docs.recovery")));
     var setupKey;
     function draw(status) {
       var known = status && Number.isSafeInteger(status.changes);

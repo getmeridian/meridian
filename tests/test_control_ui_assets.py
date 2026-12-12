@@ -47,6 +47,9 @@ def test_scripts_build_the_dom_without_html_sinks(name: str) -> None:
 @pytest.mark.parametrize("path", [*SCRIPTS, *STYLES, UI_DIR / "index.html"], ids=lambda p: p.name)
 def test_ui_files_make_no_outside_requests(path: Path) -> None:
     text = path.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
+    if path.name == "components.js":
+        # User-clicked documentation links live solely in M.docsUrl; no file may load remote assets.
+        text = text.replace("https://getmeridian.org/", "")
     assert not re.search(r"https?://", text), f"{path.name} names an outside URL"
     assert "@import" not in text
     assert not re.search(r"url\((?!data:)", text), f"{path.name} loads a file through url()"

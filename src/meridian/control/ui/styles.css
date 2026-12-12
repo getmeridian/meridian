@@ -13,6 +13,8 @@ h1, h2 { font-family: var(--heading); font-weight: 600; letter-spacing: -.015em;
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.125rem; }
 a { color: var(--ac-text); }
+.docs-link { color: var(--ac-text); text-decoration: underline; text-underline-offset: .2em; font-weight: 500; }
+.docs-link:hover { opacity: .85; }
 button, input, select, textarea { font: inherit; color: inherit; }
 code { font-family: var(--mono); font-size: .9em; }
 .mono { font-family: var(--mono); }

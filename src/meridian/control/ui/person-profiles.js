@@ -73,7 +73,8 @@
     var card = h("section", { class: "card" }, M.titled("h2", M.t("profiles.title"), M.t("tip.profiles")),
       h("p", { class: "muted small", text: M.t("profiles.card_hint") }), form,
       h("h3", { text: M.t("profiles.effective") }), effective,
-      h("p", { class: "hint", text: M.t("profiles.topology_hint", { command: "meridian profile add|set|remove|list" }) }));
+      h("p", { class: "hint" }, M.t("profiles.topology_hint", { command: "meridian profile add|set|remove|list" }),
+        " ", M.docsLink("client-management", "docs.access_profiles")));
     function refresh(current) {
       user = current;
       if (ready && !busy && !M.formDirty(form)) { choices.reset(user.profiles || ["default"]); M.resetDraft(form); }

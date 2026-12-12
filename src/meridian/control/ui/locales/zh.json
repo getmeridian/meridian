@@ -1148,5 +1148,18 @@
   "settings.telegram_proxy_none": "未启用",
   "settings.telegram_proxy_hint": "通过 CLI 为各出口启用、更新或移除：",
   "tip.telegram_proxy": "可选的内置 Telegram WEB 代理（telemt WEB 模式），部署在独立域名和随机 base_path 上。活跃用户会在连接页面获得实时同步的链接。",
-  "profiles.telegram_proxy_entry": "Telegram WEB 代理（{hostname}，{carrier}）"
+  "profiles.telegram_proxy_entry": "Telegram WEB 代理（{hostname}，{carrier}）",
+  "settings.telegram_proxy_quick_badge": "快速测试",
+  "settings.telegram_proxy_options": "Telegram WEB 代理必须使用域名（Telegram 不接受纯 IP）。首选自己的独立仅 DNS 子域名（关闭 Cloudflare 代理）。没有域名时可用免费子域名（dynv6.net、dpdns.org、duckdns.org），或用 --auto 零配置快速测试（共享 Let's Encrypt 限额、域名暴露 IP、换服务器 IP 会改变所有人的链接）。",
+  "settings.telegram_proxy_auto_hint": "无域名快速测试：",
+  "servers.telegram_proxy_quick_note": "快速测试 sslip.io 地址：正式分享前可随时切换到自己的子域名。",
+  "docs.read_guide": "阅读指南",
+  "docs.telegram_proxy": "Telegram WEB 代理与域名指南",
+  "docs.domain_mode": "域名模式指南",
+  "docs.split_routing": "分流路由指南",
+  "docs.how_blocking_works": "封锁原理与 Meridian 应对方式",
+  "docs.privacy": "隐私指南",
+  "docs.security": "安全指南",
+  "docs.recovery": "恢复指南",
+  "docs.access_profiles": "访问配置指南"
 }

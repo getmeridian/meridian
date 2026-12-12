@@ -1148,5 +1148,18 @@
   "settings.telegram_proxy_none": "Not enabled",
   "settings.telegram_proxy_hint": "Enable, update, or remove per exit from the CLI:",
   "tip.telegram_proxy": "Optional built-in Telegram WEB proxy (telemt WEB mode) on a dedicated domain and secret base_path. Active people receive live-synced links on their connection pages.",
-  "profiles.telegram_proxy_entry": "Telegram WEB proxy ({hostname}, {carrier})"
+  "profiles.telegram_proxy_entry": "Telegram WEB proxy ({hostname}, {carrier})",
+  "settings.telegram_proxy_quick_badge": "Quick-test",
+  "settings.telegram_proxy_options": "Telegram WEB proxy needs a hostname (Telegram rejects raw IPs). Best choice: your own DNS-only subdomain (no Cloudflare proxy). Without a domain, you can use a free subdomain (dynv6.net, dpdns.org, duckdns.org) or start a zero-setup quick test with --auto (shared Let's Encrypt limit, IP visible in name, and moving to a new IP changes everyone's link).",
+  "settings.telegram_proxy_auto_hint": "Quick test without a domain:",
+  "servers.telegram_proxy_quick_note": "Quick-test sslip.io address: switch to your own subdomain anytime before sharing widely.",
+  "docs.read_guide": "Read guide",
+  "docs.telegram_proxy": "Telegram WEB proxy & domain guide",
+  "docs.domain_mode": "Domain mode guide",
+  "docs.split_routing": "Routing guide",
+  "docs.how_blocking_works": "How blocking & Meridian work",
+  "docs.privacy": "Privacy guide",
+  "docs.security": "Security guide",
+  "docs.recovery": "Recovery guide",
+  "docs.access_profiles": "Access profiles guide"
 }

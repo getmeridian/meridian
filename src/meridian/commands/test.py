@@ -313,5 +313,8 @@ def _render_recovery(hint: RecoveryHint) -> None:
     else:
         err_console.print("  The control server can't be moved yet; the guide covers what still reaches it")
         err_console.print("  (a relay, a domain behind Cloudflare) and what to prepare before the next block.")
-    err_console.print("  [dim]Guide: https://getmeridian.org/en/recovery/[/dim]")
+    from meridian.core.docs_links import docs_url
+    from meridian.i18n import current_locale
+
+    err_console.print(f"  [dim]Guide: {docs_url('recovery', lang=current_locale())}[/dim]")
     err_console.print()

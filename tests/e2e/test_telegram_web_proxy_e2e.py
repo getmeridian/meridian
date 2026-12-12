@@ -61,11 +61,15 @@ def test_telegram_web_proxy_renders_in_pwa_and_owner_console(
     expect(web_proxy_cell).to_contain_text("tg.e2e.example (https)")
     assert spec.base_path not in owner.content()
 
-    # 3. Owner Console -> Settings -> General shows read-only Telegram WEB proxy row + CLI hint.
+    # 3. Owner Console -> Settings -> General shows read-only Telegram WEB proxy row + CLI hint + Learn more guide.
     owner.get_by_role("link", name="Settings").click()
     settings_cell = owner.locator("[data-settings-telegram-proxies]")
     expect(settings_cell).to_contain_text("tg.e2e.example (https)")
     expect(owner.get_by_text("meridian node telegram-proxy EXIT DOMAIN")).to_be_visible()
+    owner.locator("details.learn-more summary").first.click()
+    expect(owner.get_by_text("meridian node telegram-proxy EXIT --auto")).to_be_visible()
+    tg_guide = owner.locator('a[data-docs-link="telegram-proxy"]').first
+    expect(tg_guide).to_have_attribute("href", "https://getmeridian.org/en/telegram-proxy/")
 
     # 4. Owner Console -> Person -> Share dialog renders clickable tg://webproxy link (core.js sanitizer).
     person(owner)
