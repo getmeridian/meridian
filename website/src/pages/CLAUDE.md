@@ -10,7 +10,7 @@
 
 ## What's done well
 
-- **Markdown links stay Markdown** — `markdownBody()` rewrites links between docs pages to their `.md` twins, so an agent can follow them without HTML; the bundles make every link absolute.
+- **Copied Markdown keeps its source** — each standalone guide links back to its HTML page with the release from `VERSION`. Links to other guides use absolute Markdown URLs so they work outside the site.
 
 ## Pitfalls
 

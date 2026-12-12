@@ -8,6 +8,8 @@
 
 **Shared pieces** — `Nav` mirrors Starlight's header (height, logo, link style) and uses a `<details>` mobile menu; `LanguagePicker` is plain links; `SectionHead`, `.btn`, `.card`, `.pill` (global.css) open and style every section; `Footer` is the one footer; `blog/` holds `BlogCard`, `BlogListing`, and the post helpers.
 
+**Landing links** — the two demos lead to separate guides for owners and recipients. Keep these links in the reader's language and outside the app list disclosure so they work without JavaScript.
+
 **Copy-to-clipboard** — `copy.ts` is the one implementation (Clipboard API, `execCommand` fallback, `[data-copied]`), used by `CopyButton` and the command builder; Markdown code blocks get Expressive Code's button.
 
 **Theme-following figures** — `ArchitectureDiagram` is inline SVG drawn with tokens, so it follows light, dark, and the reader's override.

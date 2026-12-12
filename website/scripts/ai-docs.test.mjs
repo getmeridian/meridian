@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AI_REFERENCE_PAGES, SITE, aiReference, llmsFull, markdownBody } from './ai-docs.mjs';
+import { AI_REFERENCE_PAGES, aiReference, llmsFull, markdownBody } from './ai-docs.mjs';
+import { projectVersion, SITE } from '../src/lib/project.mjs';
 
 const PAGE = `---
 title: Example
@@ -33,6 +34,7 @@ test('absolute bodies link to the site, never site-relative', () => {
 
 test('bundles carry no site-relative links and no front matter', () => {
   for (const bundle of [aiReference(), llmsFull()]) {
+    assert.ok(bundle.includes(`Meridian ${projectVersion()} (meridian-vpn)`));
     assert.doesNotMatch(bundle, /\]\(\/[^/]/);
     assert.doesNotMatch(bundle, /^title: /m);
   }

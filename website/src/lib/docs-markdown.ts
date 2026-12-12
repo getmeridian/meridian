@@ -8,10 +8,9 @@ import path from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { markdownBody } from '../../scripts/ai-docs.mjs';
 import { DOCS_SLUGS } from './docs-sidebar.mjs';
+import { projectVersion, SITE } from './project.mjs';
 
 export type DocEntry = CollectionEntry<'docs'>;
-
-export const SITE = 'https://getmeridian.org';
 
 /** Docs pages of one locale in sidebar order. */
 export async function docsInOrder(locale = 'en'): Promise<DocEntry[]> {
@@ -22,13 +21,14 @@ export async function docsInOrder(locale = 'en'): Promise<DocEntry[]> {
 
 /** The page body without front matter; links to other docs point at their Markdown twins. */
 export function docBody(entry: DocEntry): string {
-  return markdownBody(fs.readFileSync(path.resolve(`src/content/docs/${entry.id}.md`), 'utf-8'));
+  return markdownBody(fs.readFileSync(path.resolve(`src/content/docs/${entry.id}.md`), 'utf-8'), { absolute: true });
 }
 
 /** One page as a standalone Markdown document. */
 export function docMarkdown(entry: DocEntry): string {
   const summary = entry.data.description ? `> ${entry.data.description}\n\n` : '';
-  return `# ${entry.data.title}\n\n${summary}${docBody(entry)}\n`;
+  const source = `[Meridian ${projectVersion()}](${SITE}/${entry.id}/)`;
+  return `# ${entry.data.title}\n\n${summary}${source}\n\n${docBody(entry)}\n`;
 }
 
 /** Static builds keep only the body; the host picks the content type from the file extension. */
