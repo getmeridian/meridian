@@ -6,6 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import { remarkAppList } from './src/lib/apps-list.mjs';
+import { remarkBlogDemos } from './src/lib/blog-demos.mjs';
 import { remarkDiagrams } from './src/lib/diagrams.mjs';
 import { DOCS_SIDEBAR, DOCS_SLUGS } from './src/lib/docs-sidebar.mjs';
 
@@ -29,13 +30,33 @@ for (const locale of LOCALES) {
   }
 }
 
-// Docs used to live under /docs/<locale>/<page>/; every old address keeps working.
-const redirects = Object.fromEntries(
-  LOCALES.flatMap((locale) => [
+const BLOG_SLUGS = [
+  '01-why-vless-reality',
+  '02-proxy-server-hardening',
+  '03-tech-friend-guide',
+  '04-meridian-architecture',
+  '05-proxy-tools-comparison',
+  '06-choosing-vps',
+  '07-introducing-meridian-4',
+];
+
+const BLOG_CATEGORIES = ['release', 'deep-dive', 'security', 'guide', 'engineering', 'comparison'];
+
+// Docs used to live under /docs/<locale>/<page>/ and the blog under /blog/<slug>/;
+// every old address keeps working.
+const redirects = Object.fromEntries([
+  ...LOCALES.flatMap((locale) => [
     [`/docs/${locale}`, `/${locale}/getting-started/`],
     ...DOCS_SLUGS.map((slug) => [`/docs/${locale}/${slug}`, `/${locale}/${slug}/`]),
+    [`/${locale}/blog/02-proxy-server-hardening-2026`, `/${locale}/blog/02-proxy-server-hardening/`],
   ]),
-);
+  ['/blog', '/en/blog/'],
+  ['/blog/rss.xml', '/en/blog/rss.xml'],
+  ['/blog/02-proxy-server-hardening-2026', '/en/blog/02-proxy-server-hardening/'],
+  ['/blog/category/technical-deep-dive', '/en/blog/category/deep-dive/'],
+  ...BLOG_SLUGS.map((slug) => [`/blog/${slug}`, `/en/blog/${slug}/`]),
+  ...BLOG_CATEGORIES.map((cat) => [`/blog/category/${cat}`, `/en/blog/category/${cat}/`]),
+]);
 
 // Astro builds every Markdown file under src/pages, including the folder notes for contributors.
 const dropContributorNotes = {
@@ -98,7 +119,7 @@ export default defineConfig({
       disable404Route: true,
       credits: false,
       // Blog, demo, and other custom pages live outside Starlight, so the validator cannot see them.
-      plugins: [starlightLinksValidator({ exclude: ['/blog/**', '/demo/'] })],
+      plugins: [starlightLinksValidator({ exclude: ['/blog/**', '/en/blog/**', '/ru/blog/**', '/fa/blog/**', '/zh/blog/**', '/demo/'] })],
     }),
     sitemap({
       // Redirects and tools are not pages to index; Astro's own redirect stubs are already left out.
@@ -143,8 +164,9 @@ export default defineConfig({
   },
   markdown: {
     // Mermaid blocks become their checked-in SVGs before Expressive Code sees them;
-    // `<!-- apps -->` becomes the app list from src/data/apps.json.
-    processor: unified({ remarkPlugins: [remarkDiagrams, remarkAppList] }),
+    // `<!-- apps -->` becomes the app list from src/data/apps.json;
+    // `<!-- demo:... -->` becomes interactive localized blog demos.
+    processor: unified({ remarkPlugins: [remarkDiagrams, remarkAppList, remarkBlogDemos] }),
     shikiConfig: {
       themes: {
         light: 'github-light',
