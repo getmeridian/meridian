@@ -1,6 +1,8 @@
 ---
-title: Deploy Guide
-description: Full deployment walkthrough with all configuration options.
+title: Deploy VLESS Reality, XHTTP and Hysteria2 with Xray
+description: Configure one VPS with meridian deploy. Set up SSH keys, choose IP or domain mode, verify traffic and back up your server.
+sidebar:
+  label: Deploy Guide
 ---
 
 This guide covers every option of `meridian deploy`. If this is your first deployment, start with [Getting Started](/en/getting-started/).

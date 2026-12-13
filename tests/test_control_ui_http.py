@@ -378,8 +378,60 @@ def test_sign_in_and_session_writes_refuse_cross_site_requests(fleet: Fleet, hea
 def test_a_same_origin_page_passes_the_csrf_checks(fleet: Fleet) -> None:
     fleet.set_up()
     host = fleet.url.removeprefix("http://")
-    headers = {"Sec-Fetch-Site": "same-origin", "Origin": f"http://{host}"}
+    headers = {"Sec-Fetch-Site": "same-origin", "Origin": f"https://{host}"}
     assert fleet.ui("POST", "/api/users", {"username": "alice"}, headers=headers).status == 200
+
+
+@pytest.mark.parametrize(
+    ("origin", "host_override", "allowed"),
+    [
+        ("http://{host}", None, False),
+        ("https://127.0.0.1:65534", None, False),
+        ("null", None, False),
+        ("https://panel.example.test:443", "panel.example.test", True),
+        ("https://panel.example.test", "panel.example.test:443", True),
+        ("https://panel.example.test:8443", "panel.example.test", False),
+        ("http://panel.example.test", "panel.example.test", False),
+        ("https://[2001:db8::1]:443", "[2001:db8::1]", True),
+        ("https://[2001:db8::1]:8443", "[2001:db8::1]", False),
+    ],
+    ids=[
+        "http-scheme",
+        "different-port",
+        "null-origin",
+        "explicit-443",
+        "host-explicit-443",
+        "nonstandard-origin-port",
+        "http-domain",
+        "ipv6-443",
+        "ipv6-different-port",
+    ],
+)
+def test_origin_check_compares_https_scheme_hostname_and_normalized_port(
+    fleet: Fleet, origin: str, host_override: str | None, allowed: bool
+) -> None:
+    fleet.set_up()
+    host = fleet.url.removeprefix("http://")
+    headers = {"Sec-Fetch-Site": "same-origin", "Origin": origin.format(host=host)}
+    if host_override is not None:
+        headers["Host"] = host_override
+    reply = fleet.ui("POST", "/api/users", {"username": "bob"}, headers=headers)
+    assert reply.status == (200 if allowed else 403)
+    if not allowed:
+        assert reply.body["error"]["code"] == "csrf"
+
+
+def test_api_responses_carry_defense_in_depth_headers_without_changing_subscriptions(fleet: Fleet) -> None:
+    alice = fleet.service.put_user("alice")
+    ok_reply = fleet.call("GET", "/api/health", bearer=ADMIN_TOKEN)
+    err_reply = fleet.call("GET", "/api/health")
+    for reply in (ok_reply, err_reply):
+        assert reply.headers["X-Content-Type-Options"] == "nosniff"
+        assert reply.headers["Referrer-Policy"] == "no-referrer"
+        assert reply.headers["Cross-Origin-Resource-Policy"] == "same-origin"
+    sub_reply = fleet.call("GET", f"/sub/{alice.sub_token}")
+    assert sub_reply.headers["X-Content-Type-Options"] == "nosniff"
+    assert sub_reply.headers.get("Cross-Origin-Resource-Policy") is None
 
 
 def test_session_reads_need_no_csrf_header(fleet: Fleet) -> None:

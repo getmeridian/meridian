@@ -50,9 +50,9 @@ flowchart LR
 
 ```bash
 meridian fleet routing
-meridian fleet routing full --dry-run
-meridian fleet routing full --yes
-meridian fleet routing ru-split --yes
+meridian fleet routing set full --dry-run
+meridian fleet routing set full --yes
+meridian fleet routing set ru-split --yes
 ```
 
 اجرای فرمان بدون آرگومان حالت فعلی را نشان می‌دهد. تغییر حالت، توپولوژی را ویرایش می‌کند، بازبینی را نمایش می‌دهد و پس از تأیید دقیقاً همان بازبینی را اعمال می‌کند. بدون ترمینال یا با `--json` از `--yes` استفاده کنید؛ ترکیب `--dry-run --json` بازبینی را بدون اعمال برمی‌گرداند. برنامه‌ها تغییر را در تازه‌سازی بعدی اشتراک (پیش‌فرض هر ۶ ساعت با `delivery.update_interval_hours`) یا تازه‌سازی دستی دریافت می‌کنند. راهنمای `meridian setup` به‌طور پیش‌فرض `ru-split` را نگه می‌دارد.
@@ -102,7 +102,7 @@ flowchart LR
 
 ## سیاست‌های نام‌دار و DNS
 
-سیاست‌های سفارشی را در `delivery.delivery_policies` فایل صادرشده تعریف کنید و با `meridian fleet import` بازبینی و اعمال کنید. `delivery.default_policy` را تنظیم کنید یا با `meridian fleet routing work --dry-run` و `meridian fleet routing work --yes` برگزینید. نام‌های داخلی (`ru-split`، `full`) قابل جایگزینی نیستند.
+سیاست‌های سفارشی را در `delivery.delivery_policies` فایل صادرشده تعریف کنید و با `meridian fleet import` بازبینی و اعمال کنید. `delivery.default_policy` را تنظیم کنید یا با `meridian fleet routing set work --dry-run` و `meridian fleet routing set work --yes` برگزینید. نام‌های داخلی (`ru-split`، `full`) قابل جایگزینی نیستند.
 
 ```json
 {
@@ -166,13 +166,13 @@ meridian client routing person --inherit --yes
 ```bash
 meridian client preview person --suffix singbox --json
 meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
+meridian fleet routing explain chat.example.test:443 --client person --format singbox --json
 meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
 ```
 
 `client preview` و پیش‌نمایش اشتراک پنل، سیاست مؤثر، منبع آن، ترتیب قوانین و DNS هر قالب، قابلیت‌های حذف‌شده با دلیل و بررسی اختیاری مقصد را نشان می‌دهند. در Xray، پروفایل‌های تکی و اثرانگشتِ بدون خروجی درخواستی جدا مشخص می‌شوند. شماره‌گذاری قوانین میان قالب‌ها مشترک است (LAN، قوانین سفارشی، بخش پایانی پیش‌تنظیم)، حتی اگر یک قانون به چند ورودی در فایل کلاینت تبدیل شود.
 
-`fleet routing explain` تنظیمات اعمال‌شدهٔ سرویس و انتخاب خصوصی اختیاری فرد را می‌سنجد و نخستین قانون منطبق و عمل آن را برمی‌گرداند (بدون `--person` پیش‌فرض ناوگان بررسی می‌شود). به‌طور پیش‌فرض TCP و ترافیک معمولی فرض می‌شود (`--protocol bittorrent` شواهد مصنوعی می‌سازد) و هیچ درخواست DNS یا شبکه ارسال نمی‌شود. دادهٔ جغرافیایی فقط از آرشیوهای Xray موجود در کش با هش ثابت Meridian خوانده می‌شود؛ اگر قانون زودتر به پورت نامعلوم یا دادهٔ خارج از کش نیاز داشته باشد، نتیجه نامعلوم گزارش می‌شود. Xray دامنه‌ها را با `IPIfNonMatch` می‌سنجد و نام‌های منطبق‌نشده را بدون DNS محلی از تونل می‌فرستد؛ قوانین IP اتصال‌های مبتنی بر IP را بررسی می‌کنند. دسترس‌پذیری واقعی سرورها همچنان می‌تواند انتخاب گروه خودکار را در برنامه تغییر دهد.
+`fleet routing explain` تنظیمات اعمال‌شدهٔ سرویس و انتخاب خصوصی اختیاری فرد را می‌سنجد و نخستین قانون منطبق و عمل آن را برمی‌گرداند (بدون `--client` پیش‌فرض ناوگان بررسی می‌شود). به‌طور پیش‌فرض TCP و ترافیک معمولی فرض می‌شود (`--protocol bittorrent` شواهد مصنوعی می‌سازد) و هیچ درخواست DNS یا شبکه ارسال نمی‌شود. دادهٔ جغرافیایی فقط از آرشیوهای Xray موجود در کش با هش ثابت Meridian خوانده می‌شود؛ اگر قانون زودتر به پورت نامعلوم یا دادهٔ خارج از کش نیاز داشته باشد، نتیجه نامعلوم گزارش می‌شود. Xray دامنه‌ها را با `IPIfNonMatch` می‌سنجد و نام‌های منطبق‌نشده را بدون DNS محلی از تونل می‌فرستد؛ قوانین IP اتصال‌های مبتنی بر IP را بررسی می‌کنند. دسترس‌پذیری واقعی سرورها همچنان می‌تواند انتخاب گروه خودکار را در برنامه تغییر دهد.
 
 | قالب / برنامه | قوانین مقصد | DNS | fake-IP | از طریق خروجی | BitTorrent |
 | --- | --- | --- | --- | --- | --- |
@@ -228,9 +228,9 @@ response_rules:
 
 ```bash
 meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --json
-meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --person person --suffix json --json
+meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --client person --suffix json --json
 ```
 
-این دستور تنظیمات اعمال‌شدهٔ سرویس را بدون دریافت اشتراک، پرس‌وجوی DNS یا نوشتن داده می‌سنجد و قانون سفارشی یا داخلی منطبق، عملگرها، قالب یا عدم ارائه، سیاست مؤثر و منبع آن، تغییرات سانسورشدهٔ سرآیند (رشتهٔ خالی یعنی حذف) و دلیل را برمی‌گرداند. `--person` تنظیم خصوصی و پروفایل‌های فرد را لحاظ می‌کند. ورودی تک‌خطی حداکثر ۵۱۲ نویسه برای `User-Agent` و ۲۵۶ نویسه برای `Accept` است.
+این دستور تنظیمات اعمال‌شدهٔ سرویس را بدون دریافت اشتراک، پرس‌وجوی DNS یا نوشتن داده می‌سنجد و قانون سفارشی یا داخلی منطبق، عملگرها، قالب یا عدم ارائه، سیاست مؤثر و منبع آن، تغییرات سانسورشدهٔ سرآیند (رشتهٔ خالی یعنی حذف) و دلیل را برمی‌گرداند. `--client` تنظیم خصوصی و پروفایل‌های فرد را لحاظ می‌کند. ورودی تک‌خطی حداکثر ۵۱۲ نویسه برای `User-Agent` و ۲۵۶ نویسه برای `Accept` است.
 
 `POST /api/response-rules/test` فیلدهای `user_agent`، `accept`، `suffix` و `person` اختیاری را می‌پذیرد (`delivery.test` و با `person` همچنین `people.read` و `people.private`). پیش‌نمایش اشتراک در **تنظیمات / پیشرفته** از همین موتور استفاده می‌کند: فرد را خالی بگذارید تا پیش‌فرض ناوگان آزمایش شود یا فردی وارد کنید تا اتصال‌ها، موارد حذف‌شده، مسیریابی و بررسی مقصد نمایش داده شوند (پیش‌نویس‌ها فقط در حافظه می‌مانند).

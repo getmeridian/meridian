@@ -1,6 +1,8 @@
 ---
-title: راهنمای Deploy
-description: راهنمای deploy کامل با تمام گزینه‌های پیکربندی.
+title: راه‌اندازی Xray با VLESS Reality، XHTTP و Hysteria2
+description: با فرمان meridian deploy یک VPS را پیکربندی کنید. کلید SSH بسازید، بین IP و دامنه انتخاب کنید، اتصال را بررسی کنید و نسخهٔ پشتیبان بگیرید.
+sidebar:
+  label: راهنمای Deploy
 ---
 
 این راهنما تمام گزینه‌های `meridian deploy` را پوشش می‌دهد. اگر این استقرار اول شما است، با [Getting Started](/fa/getting-started/) شروع کنید.

@@ -46,13 +46,13 @@ def server_command_schemas(base: type[BaseModel], empty: type[BaseModel]) -> dic
         failure_data_type=empty,
         doc="Envelope schema for `meridian server list --json`.",
     )
-    _success, _terminal, set_envelope = make_command_envelope(
-        "ServerSet",
-        "server.set",
+    _success, _terminal, billing_envelope = make_command_envelope(
+        "ServerBilling",
+        "server.billing",
         ServerSetResult,
         envelope_base=base,
         failure_data_type=empty,
         success_statuses=Literal["ok", "changed", "no_changes"],
-        doc="Envelope schema for `meridian server set NAME --json`.",
+        doc="Envelope schema for `meridian server billing SERVER --json`.",
     )
-    return {"server-list-envelope": list_envelope, "server-set-envelope": set_envelope}
+    return {"server-list-envelope": list_envelope, "server-billing-envelope": billing_envelope}

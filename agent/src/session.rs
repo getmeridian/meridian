@@ -30,6 +30,8 @@ pub const CAPABILITIES: &[&str] = &[
     "xray_config",
     "xray_users",
     "hysteria2_users",
+    "web_proxy_config",
+    "web_proxy_users",
     "user_flow_blocking",
     "offline_user_expiry",
     "binary_pins",
@@ -185,6 +187,11 @@ pub fn hello(
     let response: HelloResponse = typed(client.open("hello", &body)?, "welcome")?;
     if response.protocol != PROTOCOL {
         return Err(protocol_error("the service chose another protocol"));
+    }
+    if highest_epoch.is_some_and(|floor| response.fleet_epoch < floor) {
+        return Err(protocol_error(
+            "the service answered with an older fleet epoch",
+        ));
     }
     if !is_opaque_token(&response.session_token) {
         return Err(protocol_error("the session token is malformed"));

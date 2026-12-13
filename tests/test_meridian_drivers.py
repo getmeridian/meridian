@@ -707,11 +707,18 @@ class AgentHost(MockConnection):
     """A node whose agent binary, staged copy, previous copy, and running image follow the commands."""
 
     def __init__(
-        self, *, check_rc: int = 0, enrolled: bool = True, active: bool = True, swap_rc: int = 0, rollback_rc: int = 0
+        self,
+        *,
+        check_rc: int = 0,
+        enrolled: bool = True,
+        held_verifies: bool | None = True,
+        active: bool = True,
+        swap_rc: int = 0,
+        rollback_rc: int = 0,
     ) -> None:
         super().__init__()
         self.binary, self.staged, self.previous, self.running = OLD_SHA, "", "", OLD_SHA
-        self.check_rc, self.enrolled = check_rc, enrolled
+        self.check_rc, self.enrolled, self.held_verifies = check_rc, enrolled, held_verifies
         # A failing swap renamed the new build in, but its restart failed (or the reply was lost).
         self.swap_rc, self.rollback_rc = swap_rc, rollback_rc
         # Commands (by substring) whose inspection fails, ahead of everything the node answers.
@@ -750,7 +757,12 @@ class AgentHost(MockConnection):
         if command.startswith(f"sha256sum {staged}"):
             return subprocess.CompletedProcess([], 0, f"{self.staged}  {staged}\n", "")
         if command.startswith(f"{staged} check"):
-            report = {"version": NEW_VERSION, "node_id": "main", "enrolled": self.enrolled, "held_verifies": True}
+            report = {
+                "version": NEW_VERSION,
+                "node_id": "main",
+                "enrolled": self.enrolled,
+                "held_verifies": self.held_verifies,
+            }
             if self.check_rc:
                 return subprocess.CompletedProcess([], 1, "", "netagent: state.json is malformed")
             return subprocess.CompletedProcess([], 0, json.dumps(report) + "\n", "")
@@ -807,14 +819,18 @@ def test_an_upgraded_agent_that_never_reports_is_rolled_back(
 
 
 @pytest.mark.parametrize(
-    ("check_rc", "enrolled", "message"),
-    [(1, True, "state.json is malformed"), (0, False, "cannot take over")],
-    ids=["unreadable-state", "not-enrolled"],
+    ("check_rc", "enrolled", "held_verifies", "message"),
+    [
+        (1, True, True, "state.json is malformed"),
+        (0, False, True, "cannot take over"),
+        (0, True, False, "cannot take over"),
+    ],
+    ids=["unreadable-state", "not-enrolled", "held-document-unverified"],
 )
 def test_a_staged_build_that_cannot_take_over_replaces_nothing(
-    plan: ResourcePlan, check_rc: int, enrolled: bool, message: str
+    plan: ResourcePlan, check_rc: int, enrolled: bool, held_verifies: bool, message: str
 ) -> None:
-    host = AgentHost(check_rc=check_rc, enrolled=enrolled)
+    host = AgentHost(check_rc=check_rc, enrolled=enrolled, held_verifies=held_verifies)
     drivers, control = _upgrade_setup(plan, host, [{"last_seen_at": _SEEN, "agent_version": OLD_VERSION}])
 
     with pytest.raises(ResourceReconcileError, match=message):
@@ -823,6 +839,12 @@ def test_a_staged_build_that_cannot_take_over_replaces_nothing(
     assert (host.binary, host.running, host.staged) == (OLD_SHA, OLD_SHA, "")
     host.assert_not_called_with_pattern("systemctl restart")
     assert control.tokens == []
+
+
+def test_a_staged_build_without_a_held_document_still_stages(plan: ResourcePlan) -> None:
+    host = AgentHost(held_verifies=None)
+    staged = agent_upgrade.stage_agent(host, BINARY, "main")
+    assert staged.version == NEW_VERSION
 
 
 def test_a_swap_whose_restart_was_lost_still_reads_as_the_old_build(plan: ResourcePlan) -> None:

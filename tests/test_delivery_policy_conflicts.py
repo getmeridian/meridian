@@ -122,8 +122,12 @@ def test_cli_profile_dry_runs_refuse_the_write_conflict(fleet: Fleet, tmp_home: 
     cluster = ClusterConfig(
         panel=PanelConfig(url=fleet.url, api_token=ADMIN_TOKEN), topology_intent=single_exit_intent()
     )
-    argv = ["client", "bulk", "set-profiles", "--person", "person"] if bulk else ["client", "set", "person"]
-    argv += ["--profile", "limited", "--profile", "udp", "--dry-run", "--json"]
+    argv = (
+        ["client", "bulk", "profiles", "--client", "person", "--set-profile", "limited", "--set-profile", "udp"]
+        if bulk
+        else ["client", "set", "person", "--profile", "limited", "--profile", "udp"]
+    )
+    argv += ["--dry-run", "--json"]
     writes = fleet.service._db.total_changes
     with patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster):
         result = CliRunner().invoke(app, ["--lang", locale, *argv])

@@ -23,6 +23,15 @@ SshPort = Annotated[
     int,
     typer.Option("--ssh-port", min=0, max=65535, help=SSH_PORT_HELP, show_default=False),
 ]
+# A string on JSON commands so bad values reach error_context() and keep the JSON error envelope.
+JsonSshPort = Annotated[
+    str | None,
+    typer.Option("--ssh-port", metavar="PORT", help=SSH_PORT_HELP, show_default=False),
+]
+DeploySshPort = Annotated[
+    str | None,
+    typer.Option("--ssh-port", metavar="PORT", help=SSH_PORT_HELP, show_default=False, rich_help_panel="Server access"),
+]
 # A string so bad values reach the command's validation and keep the JSON error envelope.
 Timeout = Annotated[
     str, typer.Option("--timeout", metavar="SECONDS", help="Per-network-operation timeout, 1-30 seconds")

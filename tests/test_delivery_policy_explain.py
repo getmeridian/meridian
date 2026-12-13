@@ -96,7 +96,7 @@ def test_api_and_cli_explain_inline_rules_without_any_network_lookup(tmp_path: P
                         "routing",
                         "explain",
                         "chat.example.test:443",
-                        "--person",
+                        "--client",
                         "person",
                         "--format",
                         "singbox",

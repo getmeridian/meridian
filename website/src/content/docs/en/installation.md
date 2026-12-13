@@ -1,6 +1,8 @@
 ---
-title: Installation
-description: Install the Meridian CLI on your local machine.
+title: Install the Meridian 4 CLI
+description: Install meridian-vpn on macOS, Linux or Windows with WSL. Verify the installer, select version 4 with uv or pipx, or plan a move from 3.x.
+sidebar:
+  label: Installation
 ---
 
 ## Quick install
@@ -20,7 +22,7 @@ This script:
 Choose a published [GitHub release](https://github.com/getmeridian/meridian/releases) with `install.sh` and `SHA256SUMS` attached. Set `VERSION` below to its tag without the leading `v`, then download and verify the files:
 
 ```
-VERSION=4.0.0b24  # example: use the release you chose
+VERSION=4.0.0  # example: use the release you chose
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/install.sh
 curl -fLO https://github.com/getmeridian/meridian/releases/download/v$VERSION/SHA256SUMS
 sha256sum -c SHA256SUMS          # macOS: shasum -a 256 -c SHA256SUMS
@@ -34,15 +36,15 @@ To check the copy at getmeridian.org instead, compare `curl -sSf https://getmeri
 
 With uv (recommended):
 ```
-uv tool install 'meridian-vpn>=4.0.0b0,<5'
+uv tool install meridian-vpn
 ```
 
 With pipx:
 ```
-pipx install 'meridian-vpn>=4.0.0b0,<5'
+pipx install meridian-vpn
 ```
 
-These commands select Meridian 4, including 4.x prereleases. To install the latest stable release regardless of major version, run `uv tool install meridian-vpn` or `pipx install meridian-vpn`. These guides describe Meridian 4.
+To stay within the 4.x release line explicitly, use `'meridian-vpn>=4,<5'`. These guides describe Meridian 4.
 
 ## Update
 
@@ -58,21 +60,26 @@ Updating the CLI changes nothing on your servers. If a server works, there is no
 
 Meridian 4 is **not an in-place upgrade**. It replaces the 3x-ui panel with its own control service and web panel, and links from a 3.x server cannot carry over: every user needs a new link.
 
-Your 3.x servers keep working. You have two choices:
+Your 3.x servers keep working. You have three options:
 
-- **Keep managing them with 3.x.** Reinstall the 3.x CLI:
+- **Keep managing old servers with 3.x.** Install the 3.x CLI (or run one-off commands with `uvx --from 'meridian-vpn<4' meridian ...`):
   ```
   uv tool install 'meridian-vpn<4'
   ```
   (or `pipx install 'meridian-vpn<4'`). Meridian 3.17.3 and later stay on 3.x when you run `meridian update`, unless you pass `--major`.
-- **Move to Meridian 4.**
+- **Move to a fresh VPS with Meridian 4 (recommended).**
   1. Deploy a fresh server with Meridian 4: `meridian deploy NEW_IP`
   2. Give your users their new connection pages (`meridian client add NAME` for each person)
   3. After everyone connects through the new link, retire the old VPS at the provider **only if it was dedicated to Meridian 3.x**. On a shared VPS, keep it running until you have backed up and separated the old installation from your other services. The new 4.x fleet does not own the old host.
+- **Reuse a dedicated 3.x VPS.** Meridian 4 refuses to deploy onto a server that still runs 3.x, and **Meridian 4's `meridian teardown` never removes 3.x** (it only retires verified 4.x fleets). If the VPS was dedicated solely to Meridian 3.x (never wipe a shared server), warn your users that they will lose access and need new links, then either reinstall the OS at your provider or remove 3.x with the 3.x CLI first:
+  ```
+  uvx --from 'meridian-vpn<4' meridian teardown OLD_IP
+  ```
+  Then deploy Meridian 4 onto the clean server.
 
 Meridian 4 keeps its own state in `~/.config/meridian/` and never reads or changes 3.x state in `~/.meridian/`, so both versions can live on one machine; fleet commands that find only 3.x state explain these options instead.
 
-A fleet deployed by an earlier Meridian 4 release runs the Remnawave panel. That one moves in place, keeping every link: see [Moving from Remnawave](/en/deploy/#moving-from-remnawave).
+**Early Meridian 4 betas (Remnawave) are different:** a fleet deployed by an earlier Meridian 4 release runs the Remnawave panel, not 3x-ui. That one moves in place with `meridian migrate`, keeping every link: see [Moving from Remnawave](/en/deploy/#moving-from-remnawave).
 
 These docs describe Meridian 4. The [Meridian 3.17.3 docs](https://github.com/getmeridian/meridian/tree/v3.17.3/website/src/content/docs/en) stay on GitHub for servers you keep on 3.x.
 

@@ -969,11 +969,11 @@
       "title": "Summary",
       "type": "object"
     },
-    "_ClientBulkDeleteSuccessEnvelope": {
+    "_ClientBulkRemoveSuccessEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "client.bulk.delete",
+          "const": "client.bulk.remove",
           "title": "Command",
           "type": "string"
         },
@@ -1043,14 +1043,14 @@
         "errors",
         "data"
       ],
-      "title": "_ClientBulkDeleteSuccessEnvelope",
+      "title": "_ClientBulkRemoveSuccessEnvelope",
       "type": "object"
     },
-    "_ClientBulkDeleteTerminalEnvelope": {
+    "_ClientBulkRemoveTerminalEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "client.bulk.delete",
+          "const": "client.bulk.remove",
           "title": "Command",
           "type": "string"
         },
@@ -1120,24 +1120,24 @@
         "errors",
         "data"
       ],
-      "title": "_ClientBulkDeleteTerminalEnvelope",
+      "title": "_ClientBulkRemoveTerminalEnvelope",
       "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
-      "failed": "#/$defs/_ClientBulkDeleteTerminalEnvelope",
-      "ok": "#/$defs/_ClientBulkDeleteSuccessEnvelope"
+      "failed": "#/$defs/_ClientBulkRemoveTerminalEnvelope",
+      "ok": "#/$defs/_ClientBulkRemoveSuccessEnvelope"
     },
     "propertyName": "status"
   },
   "oneOf": [
     {
-      "$ref": "#/$defs/_ClientBulkDeleteSuccessEnvelope"
+      "$ref": "#/$defs/_ClientBulkRemoveSuccessEnvelope"
     },
     {
-      "$ref": "#/$defs/_ClientBulkDeleteTerminalEnvelope"
+      "$ref": "#/$defs/_ClientBulkRemoveTerminalEnvelope"
     }
   ],
-  "title": "ClientBulkDeleteOutputEnvelope"
+  "title": "ClientBulkRemoveOutputEnvelope"
 }

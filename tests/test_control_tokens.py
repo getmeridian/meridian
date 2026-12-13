@@ -648,3 +648,92 @@ def test_step_twelve_preserves_existing_tokens_without_expiry_and_migrates_once(
             assert service._store.meta("schema_version") == str(SCHEMA_VERSION)
         finally:
             service.close()
+
+
+def test_people_edit_without_private_can_edit_account_fields_but_cannot_write_or_probe_private_fields(
+    fleet: Fleet,
+) -> None:
+    from meridian.control.models import ServiceSettings
+
+    fleet.service.put_settings(
+        ServiceSettings(profile_title="Meridian", access_profiles={"vip": ["inbound:main:reality"]})
+    )
+    fleet.service.put_user("alice")
+    fleet.service.update_user("alice", UserUpdate(note="keep", tag="VIP", profiles=["vip"]))
+
+    status, edit_only = _request(
+        fleet.url + "/api/tokens",
+        "POST",
+        {"name": "Editor", "capabilities": ["people.edit"], "expires_in_days": 30},
+        ADMIN_TOKEN,
+    )
+    assert status == 200, edit_only
+    token = edit_only["token"]
+
+    # Non-private writes work on POST, PUT, PATCH /{username}, and PATCH /api/users.
+    assert _request(fleet.url + "/api/users", "POST", {"username": "bob", "traffic_limit_bytes": 2048}, token)[0] == 200
+    assert _request(fleet.url + "/api/users", "POST", {"username": "carol", "profiles": ["default"]}, token)[0] == 200
+    assert _request(fleet.url + "/api/users/dave", "PUT", {"display_name": "Dave"}, token)[0] == 200
+    assert _request(fleet.url + "/api/users/erin", "PUT", {"profiles": ["default"]}, token)[0] == 200
+    assert (
+        _request(
+            fleet.url + "/api/users/alice",
+            "PATCH",
+            {"status": "disabled", "expire_at": "2030-01-01T00:00:00Z", "traffic_limit_bytes": 4096},
+            token,
+        )[0]
+        == 200
+    )
+    assert (
+        _request(
+            fleet.url + "/api/users",
+            "PATCH",
+            {"username": "alice", "status": "active", "display_name": "Alice"},
+            token,
+        )[0]
+        == 200
+    )
+
+    # Setting note, tag, or any profiles on PATCH, or non-default profiles on POST/PUT, is refused with 403
+    # before profile existence is checked (preventing 400 vs 200 profile-name probing).
+    refused_cases: list[tuple[str, str, dict[str, Any]]] = [
+        ("PATCH", "/api/users/alice", {"note": "overwrite"}),
+        ("PATCH", "/api/users/alice", {"note": ""}),
+        ("PATCH", "/api/users/alice", {"tag": "OTHER"}),
+        ("PATCH", "/api/users/alice", {"profiles": ["vip"]}),
+        ("PATCH", "/api/users/alice", {"profiles": ["default"]}),
+        ("PATCH", "/api/users/alice", {"profiles": ["nonexistent"]}),
+        ("PATCH", "/api/users", {"username": "alice", "note": "overwrite"}),
+        ("PATCH", "/api/users", {"username": "alice", "tag": "OTHER"}),
+        ("PATCH", "/api/users", {"username": "alice", "profiles": ["vip"]}),
+        ("PATCH", "/api/users", {"username": "alice", "profiles": ["nonexistent"]}),
+        ("POST", "/api/users", {"username": "probe1", "profiles": ["vip"]}),
+        ("POST", "/api/users", {"username": "probe2", "profiles": ["nonexistent"]}),
+        ("PUT", "/api/users/probe3", {"profiles": ["vip"]}),
+        ("PUT", "/api/users/probe4", {"profiles": ["nonexistent"]}),
+    ]
+    for method, path, body in refused_cases:
+        code, answer = _request(fleet.url + path, method, body, token)
+        assert (code, answer["error"]["code"]) == (403, "insufficient_scope"), (method, path, body, answer)
+
+    alice = fleet.service.get_user("alice")
+    assert alice is not None
+    assert (alice.note, alice.tag, alice.profiles) == ("keep", "VIP", ["vip"])
+    assert fleet.service.get_user("probe1") is None
+    assert fleet.service.get_user("probe3") is None
+
+    # Adding people.private permits private field writes.
+    status, with_private = _request(
+        fleet.url + "/api/tokens",
+        "POST",
+        {"name": "Private editor", "capabilities": ["people.edit", "people.private"], "expires_in_days": 30},
+        ADMIN_TOKEN,
+    )
+    assert status == 200, with_private
+    priv_token = with_private["token"]
+    assert _request(fleet.url + "/api/users/alice", "PATCH", {"note": "updated", "tag": "TEAM"}, priv_token)[0] == 200
+    assert _request(fleet.url + "/api/users/probe5", "PUT", {"profiles": ["vip"]}, priv_token)[0] == 200
+    updated = fleet.service.get_user("alice")
+    probe5 = fleet.service.get_user("probe5")
+    assert updated is not None and (updated.note, updated.tag) == ("updated", "TEAM")
+    assert probe5 is not None and probe5.profiles == ["vip"]

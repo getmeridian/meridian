@@ -611,11 +611,11 @@
       "title": "Summary",
       "type": "object"
     },
-    "_ServerSetSuccessEnvelope": {
+    "_ServerBillingSuccessEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "server.set",
+          "const": "server.billing",
           "title": "Command",
           "type": "string"
         },
@@ -689,14 +689,14 @@
         "errors",
         "data"
       ],
-      "title": "_ServerSetSuccessEnvelope",
+      "title": "_ServerBillingSuccessEnvelope",
       "type": "object"
     },
-    "_ServerSetTerminalEnvelope": {
+    "_ServerBillingTerminalEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "server.set",
+          "const": "server.billing",
           "title": "Command",
           "type": "string"
         },
@@ -766,27 +766,27 @@
         "errors",
         "data"
       ],
-      "title": "_ServerSetTerminalEnvelope",
+      "title": "_ServerBillingTerminalEnvelope",
       "type": "object"
     }
   },
-  "description": "Envelope schema for `meridian server set NAME --json`.",
+  "description": "Envelope schema for `meridian server billing SERVER --json`.",
   "discriminator": {
     "mapping": {
-      "changed": "#/$defs/_ServerSetSuccessEnvelope",
-      "failed": "#/$defs/_ServerSetTerminalEnvelope",
-      "no_changes": "#/$defs/_ServerSetSuccessEnvelope",
-      "ok": "#/$defs/_ServerSetSuccessEnvelope"
+      "changed": "#/$defs/_ServerBillingSuccessEnvelope",
+      "failed": "#/$defs/_ServerBillingTerminalEnvelope",
+      "no_changes": "#/$defs/_ServerBillingSuccessEnvelope",
+      "ok": "#/$defs/_ServerBillingSuccessEnvelope"
     },
     "propertyName": "status"
   },
   "oneOf": [
     {
-      "$ref": "#/$defs/_ServerSetSuccessEnvelope"
+      "$ref": "#/$defs/_ServerBillingSuccessEnvelope"
     },
     {
-      "$ref": "#/$defs/_ServerSetTerminalEnvelope"
+      "$ref": "#/$defs/_ServerBillingTerminalEnvelope"
     }
   ],
-  "title": "ServerSetOutputEnvelope"
+  "title": "ServerBillingOutputEnvelope"
 }

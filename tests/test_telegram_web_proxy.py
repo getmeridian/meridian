@@ -199,6 +199,8 @@ class TestCompilerAndNginxRendering:
         assert runtime.payload.carrier == "https"
         assert 19000 <= runtime.payload.listen_port < 19500
         assert 19500 <= runtime.payload.decoy_port < 20000
+        assert runtime.payload.api_port is not None
+        assert 20000 <= runtime.payload.api_port < 20500
 
         http_art = next(
             r
@@ -219,7 +221,8 @@ class TestCompilerAndNginxRendering:
         assert "location = /secretpath99 { return 404; }" in rendered
         assert "location ^~ /secretpath99/ {" in rendered
         assert "proxy_set_header Host $host;" in rendered
-        assert "proxy_set_header X-Forwarded-For $remote_addr;" in rendered
+        assert "proxy_set_header X-Forwarded-For 127.0.0.1;" in rendered
+        assert "proxy_set_header X-Forwarded-For $remote_addr;" not in rendered
         assert "proxy_set_header Upgrade $http_upgrade;" in rendered
         assert "proxy_read_timeout 65s;" in rendered
         assert "proxy_request_buffering off;" in rendered
@@ -237,6 +240,7 @@ class TestCompilerAndNginxRendering:
         assert workload.web_proxy is not None
         assert workload.web_proxy.hostname == "tg.example.com"
         assert workload.web_proxy.listen_port == runtime.payload.listen_port
+        assert workload.web_proxy.api_port == runtime.payload.api_port
 
         settings = next(r.payload for r in plan.resources if isinstance(r.payload, ServiceSettingsPayload))
         assert len(settings.telegram_web_proxies) == 1
@@ -374,18 +378,33 @@ class TestControlServiceLiveSyncAndConnectionPages:
         parsed_empty = tomllib.loads(empty_toml)
         assert parsed_empty["general"]["use_middle_proxy"] is False
         assert parsed_empty["general"]["middle_proxy_nat_probe"] is False
+        assert parsed_empty["general"]["beobachten"] is False
+        assert parsed_empty["general"]["unknown_dc_file_log_enabled"] is False
         assert parsed_empty["censorship"] == {"mask": False, "tls_emulation": False}
         assert parsed_empty["network"] == {"stun_use": False, "http_ip_detect_urls": []}
+        assert parsed_empty["server"]["api"]["enabled"] is True
+        assert parsed_empty["server"]["api"]["listen"] == f"127.0.0.1:{spec.web_proxy.api_port}"
+        assert parsed_empty["server"]["api"]["whitelist"] == ["127.0.0.1/32"]
+        assert parsed_empty["server"]["api"]["gray_action"] == "drop"
+        assert parsed_empty["server"]["api"]["read_only"] is True
+        assert parsed_empty["server"]["api"]["auth_header"].startswith("Bearer ")
+        assert parsed_empty["access"]["users"] == {"_idle": "00000000000000000000000000000000"}
+        assert parsed_empty["access"]["user_enabled"] == {"_idle": False}
         assert parsed_empty["web"]["enabled"] is False
-        assert parsed_empty["web"]["limits"]["max_profiles"] >= 512
+        assert parsed_empty["web"]["limits"]["max_profiles"] == 10000
         assert parsed_empty["web"]["limits"]["max_sessions_global"] == 128
         assert parsed_empty["web"]["limits"]["max_sessions_per_ip"] == 128
         assert parsed_empty["web"]["limits"]["max_bootstraps_global"] == 512
         assert parsed_empty["web"]["limits"]["max_bootstraps_per_ip"] == 512
+        assert "profiles" not in parsed_empty["web"]["vhosts"][0]
         assert parsed_empty["web"]["vhosts"][0]["decoy"] == {
             "mode": "http_upstream",
             "upstream": f"http://127.0.0.1:{spec.web_proxy.decoy_port}",
         }
+        unit_text = render_web_proxy_unit()
+        assert "--log-level silent" in unit_text
+        assert "ExecReload=/bin/kill -HUP $MAINPID" in unit_text
+        assert "ReadOnlyPaths=" not in unit_text
 
         alice = service.create_user(UserCreate(username="alice"))
         bob = service.create_user(UserCreate(username="bob"))

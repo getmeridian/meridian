@@ -102,3 +102,129 @@ fn offline_restart_expiry_and_renewal_change_only_new_connections() {
     assert_eq!(restarted.state.held_ref(), restarted.state.applied);
     assert_eq!(accounts(&node), [2, 2]);
 }
+
+#[test]
+fn offline_web_proxy_expiry_reloads_retries_handles_zero_users_and_renews() {
+    let pki = TestPki::new();
+    let service = service(&pki);
+    {
+        let mut st = service.state.lock().unwrap();
+        st.clock_offset = 90;
+        st.capabilities
+            .extend(["web_proxy_config", "web_proxy_users", "offline_user_expiry"]);
+    }
+    let token = "e".repeat(64);
+    let expected_auth = format!("Bearer {token}");
+    let api = MockServer::start(Box::new(move |req| {
+        if req.authorization.as_deref() != Some(expected_auth.as_str()) {
+            return (401, serde_json::to_vec(&json!({"ok": false})).unwrap());
+        }
+        if req.path == "/v1/health" {
+            return (
+                200,
+                serde_json::to_vec(
+                    &json!({"ok": true, "data": {"status": "ok", "read_only": true}}),
+                )
+                .unwrap(),
+            );
+        }
+        (
+            200,
+            serde_json::to_vec(&json!({
+                "ok": true,
+                "data": {
+                    "desired_status": "valid",
+                    "comparison": {"status": "published_match"},
+                    "watcher": {"phase": "published"},
+                    "watcher_matches_desired": true
+                }
+            }))
+            .unwrap(),
+        )
+    }));
+    let api_addr = api.url.strip_prefix("http://").unwrap().to_string();
+
+    let sec_a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let sec_b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let due_a = now_unix() + 92;
+    let due_b = now_unix() + 95;
+    let make_doc = |users: &[(&str, &str, Option<u64>)]| {
+        vec![
+            web_proxy_config("dd", Some(&api_addr), Some(&token)),
+            web_proxy_users(users),
+            web_proxy_unit(),
+        ]
+    };
+
+    service.push(document(
+        1,
+        1,
+        &make_doc(&[("u-a", sec_a, Some(due_a)), ("u-b", sec_b, Some(due_b))]),
+        &pki,
+    ));
+    let node = Node::new(&service.url(), &pki);
+    let exec = FakeExec::default();
+    let mut agent = Agent::new(node.options(), &exec).unwrap();
+    agent.poll_once().unwrap();
+    let read_toml =
+        || std::fs::read_to_string(node.root.path().join("etc/netagent/netweb.toml")).unwrap();
+    assert!(read_toml().contains(sec_a) && read_toml().contains(sec_b));
+    assert_eq!(agent.state.held_ref(), agent.state.applied);
+    drop(agent);
+
+    let requests_before_offline = service.endpoints();
+    std::thread::sleep(Duration::from_secs(3));
+    exec.clear();
+
+    // Restart agent offline; simulate reload failure -> offline_expiry_pending without restart!
+    let mut restarted = Agent::new(node.options(), &exec).unwrap();
+    *exec.reload_down.lock().unwrap() = true;
+    restarted.apply_held().unwrap();
+    assert!(restarted.observations().iter().any(|o| {
+        o.error
+            .as_ref()
+            .is_some_and(|e| e.code == "offline_expiry_pending")
+    }));
+    assert_eq!(exec.count("systemctl restart netweb.service"), 0);
+
+    // Reload recovers -> removes expired u-a via hot reload only, keeps u-b, applied == held.
+    exec.clear();
+    *exec.reload_down.lock().unwrap() = false;
+    restarted.apply_held().unwrap();
+    assert_eq!(requests_before_offline, service.endpoints());
+    assert_eq!(exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(exec.count("systemctl restart netweb.service"), 0);
+    let toml = read_toml();
+    assert!(!toml.contains(sec_a) && toml.contains(sec_b));
+    assert_eq!(restarted.state.held_ref(), restarted.state.applied);
+
+    // Wait for u-b to expire (1 -> 0 users) -> hot reload only, _idle sentinel + web.enabled = false.
+    std::thread::sleep(Duration::from_secs(3));
+    exec.clear();
+    restarted.apply_held().unwrap();
+    assert_eq!(requests_before_offline, service.endpoints());
+    assert_eq!(exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(exec.count("systemctl restart netweb.service"), 0);
+    let toml = read_toml();
+    assert!(!toml.contains(sec_a) && !toml.contains(sec_b));
+    assert!(toml.contains("_idle = \"00000000000000000000000000000000\""));
+    assert!(toml.contains("[access.user_enabled]\n_idle = false"));
+    assert!(toml.contains("[web]\nenabled = false"));
+    assert_eq!(restarted.state.held_ref(), restarted.state.applied);
+
+    // Reconnect and receive a renewed signed document -> restores u-a via hot reload, no restart.
+    exec.clear();
+    service.push(document(
+        1,
+        2,
+        &make_doc(&[("u-a", sec_a, Some(due_b + 3600))]),
+        &pki,
+    ));
+    restarted.poll_once().unwrap();
+    assert_eq!(exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(exec.count("systemctl restart netweb.service"), 0);
+    let toml = read_toml();
+    assert!(toml.contains(sec_a) && toml.contains("[web]\nenabled = true"));
+    assert!(!toml.contains("_idle"));
+    assert_eq!(restarted.state.held_ref(), restarted.state.applied);
+}

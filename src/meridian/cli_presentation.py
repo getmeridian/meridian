@@ -18,7 +18,7 @@ def title_cmd(
 
 
 def refresh_cmd(
-    hours: int | None = typer.Argument(None, min=1, max=168, help="Hours between app refreshes; omit to read"),
+    hours: str | None = typer.Argument(None, metavar="HOURS", help="Hours between app refreshes, 1–168; omit to read"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Preview the change"),
     yes: Yes = False,
     _json: Json = False,

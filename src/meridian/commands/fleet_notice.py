@@ -26,6 +26,7 @@ def run_notice(
     text: str | None = None,
     until: str | None = None,
     for_user: str | None = None,
+    dry_run: bool = False,
     yes: bool = False,
 ) -> None:
     operation = OperationContext()
@@ -43,7 +44,7 @@ def run_notice(
                 fail(t("notice.invalid", reason=exc.errors()[0]["msg"].removeprefix("Value error, ")), hint_type="user")
             except ValueError:
                 fail(t("notice.until_invalid"), hint_type="user")
-        if action != "show" and is_json_mode() and not yes:
+        if action != "show" and not dry_run and is_json_mode() and not yes:
             fail(t("notice.confirm_json"), hint="Pass --yes after reviewing the notice.", hint_type="user")
         cluster = load_topology_cluster()
         try:
@@ -56,11 +57,14 @@ def run_notice(
                     request = NoticeWrite(notice=candidate, for_user=for_user)
                     preview = panel.set_notice(request)
                     print_notice(preview)
-                    if not yes and not confirm(
-                        t("notice.clear_confirm" if action == "clear" else "notice.confirm"), default=False
-                    ):
-                        raise typer.Exit(1)
-                    state = panel.set_notice(request.model_copy(update={"confirm": True}))
+                    if dry_run:
+                        state = preview
+                    else:
+                        if not yes and not confirm(
+                            t("notice.clear_confirm" if action == "clear" else "notice.confirm"), default=False
+                        ):
+                            raise typer.Exit(1)
+                        state = panel.set_notice(request.model_copy(update={"confirm": True}))
         except RemnawaveError as exc:
             fail(exc)
         if is_json_mode():
@@ -68,8 +72,11 @@ def run_notice(
                 command_envelope(
                     command=command,
                     data=state.to_data(),
-                    status="ok" if action == "show" else "changed" if state.changed else "no_changes",
-                    summary=Summary(text="Notice read" if action == "show" else "Notice saved", changed=state.changed),
+                    status="ok" if action == "show" or dry_run else "changed" if state.changed else "no_changes",
+                    summary=Summary(
+                        text="Notice read" if action == "show" else "Notice previewed" if dry_run else "Notice saved",
+                        changed=state.changed,
+                    ),
                     timer=operation.timer,
                 ),
                 reveal=frozenset({"data.notice.text", "data.preview"}),
@@ -77,7 +84,7 @@ def run_notice(
             return
         if action == "show":
             print_notice(state)
-        else:
+        elif not dry_run:
             ok(t("notice.cleared" if action == "clear" else "notice.saved"))
 
 

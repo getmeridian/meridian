@@ -45,7 +45,6 @@ def run_add(
     sni: str = "",
     domain: str = "",
     country: str = "",
-    harden: bool = True,
     yes: bool = False,
     self_steal: bool = False,
     telegram_proxy_domain: str = "",
@@ -78,7 +77,6 @@ def run_add(
         sni=sni,
         domain=domain,
         country=country,
-        harden=harden,
         yes=yes,
         self_steal=self_steal,
         telegram_proxy_domain=telegram_proxy_domain,
@@ -91,12 +89,6 @@ def run_add(
 
     cluster = load_topology_cluster()
     intent = require_intent(cluster)
-    if not request.harden:
-        fail(
-            "Fleet servers always keep OS hardening enabled.",
-            hint=("Use `meridian setup` to review topology-managed server choices."),
-            hint_type="user",
-        )
     if not request.yes and not confirm(f"Add {request.name or request.ip} as an exit?"):
         raise typer.Exit(1)
 

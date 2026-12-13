@@ -377,7 +377,7 @@ def test_bulk_only_tokens_use_the_preview_version_without_needing_people_read(pe
         issued = client.issue_token(TokenCreate(name="Batch editor", capabilities=["people.batch", "people.private"]))
         cluster.panel.api_token = issued.token
         cluster.save()
-        result = runner.invoke(app, ["client", "bulk", "disable", "--person", "sample", "--yes", "--json"])
+        result = runner.invoke(app, ["client", "bulk", "disable", "--client", "sample", "--yes", "--json"])
         assert result.exit_code == 0, result.output + str(result.exception)
         assert client.get_user("sample").status == "disabled"
 

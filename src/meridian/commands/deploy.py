@@ -54,6 +54,7 @@ from meridian.core.events import COMMAND_CANCELLED, COMMAND_COMPLETED, COMMAND_S
 from meridian.core.inputs import is_ip
 from meridian.core.models import OutputStatus, Summary
 from meridian.core.output import OperationContext, command_envelope
+from meridian.core.queries import optional_ssh_port
 from meridian.core.redaction import HANDOFF_LINK_KEYS
 from meridian.core.reporters import NoopReporter, Reporter, emit_event
 from meridian.core.setup import SetupDraft
@@ -87,9 +88,8 @@ def run(
     warp: bool = False,
     geo_block: bool = True,
     hysteria2: bool = True,
-    client_ips: bool = False,
     country: str = "",
-    ssh_port: int = 0,
+    ssh_port: str | int | None = None,
     fingerprint: str = "",
     self_steal: bool = False,
     telegram_proxy_domain: str = "",
@@ -113,12 +113,16 @@ def run(
     with error_context("deploy", timer=operation.timer), _quiet_machine_output(final_json):
         if events and events != "jsonl":
             fail(f"Unsupported --events value: {events}", hint="Use: --events=jsonl", hint_type="user")
+        try:
+            parsed_ssh_port = optional_ssh_port(ssh_port)
+        except ValueError as exc:
+            fail(str(exc), hint_type="user")
         if saved_backend() == "remnawave":
             _offer_migrate(machine=final_json or bool(request_path) or dry_run, yes=yes)
             return
         requested_server = ""
         if ip and not request_path:
-            ip, requested_server, user, ssh_port = _split_target(ip, user, ssh_port)
+            ip, requested_server, user, parsed_ssh_port = _split_target(ip, user, parsed_ssh_port)
         request = (
             _load_request(request_path)
             if request_path
@@ -137,9 +141,8 @@ def run(
                 warp=warp,
                 geo_block=geo_block,
                 hysteria2=hysteria2,
-                client_ips=client_ips,
                 country=country,
-                ssh_port=ssh_port,
+                ssh_port=parsed_ssh_port,
                 self_steal=self_steal,
                 fingerprint=fingerprint,
                 telegram_proxy_domain=telegram_proxy_domain,
@@ -155,7 +158,7 @@ def run(
                     hint="Pass a server IP, or call `meridian api workflow deploy --json` and use --request FILE.",
                     hint_type="user",
                 )
-            ip, requested_server, user, ssh_port = _split_target(
+            ip, requested_server, user, parsed_ssh_port = _split_target(
                 _prompt_server_target(), request.user, request.ssh_port
             )
             request = _build_request(
@@ -164,7 +167,7 @@ def run(
                     "ip": ip,
                     "requested_server": requested_server,
                     "user": user,
-                    "ssh_port": ssh_port,
+                    "ssh_port": parsed_ssh_port,
                 }
             )
         try:
@@ -631,8 +634,6 @@ def _redeploy_command(server_ip: str, request: DeployRequest) -> str:
         parts.append("--self-steal")
     if not request.hysteria2:
         parts.append("--no-hysteria2")
-    if request.client_ips:
-        parts.append("--client-ips")
     if request.client_name and request.client_name != DEFAULT_CLIENT:
         parts.append(f"--client-name {shlex.quote(request.client_name)}")
     if not request.harden:

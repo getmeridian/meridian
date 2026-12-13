@@ -29,7 +29,7 @@ from tests.test_response_rules import app_rule
 def test_invalid_person_is_a_localized_user_error_before_fleet_access(
     tmp_home: Path, locale: Language, person: str, json_mode: bool
 ) -> None:
-    argv = ["--lang", locale, "fleet", "response-rules", "test", "--person", person]
+    argv = ["--lang", locale, "fleet", "response-rules", "test", "--client", person]
     if json_mode:
         argv.append("--json")
     with patch("meridian.commands.response_rules.load_topology_cluster") as load_cluster:
@@ -73,5 +73,5 @@ def test_response_rule_help_lists_the_bounded_transient_request_options() -> Non
     result = CliRunner().invoke(app, ["fleet", "response-rules", "test", "--help"])
     assert result.exit_code == 0, result.output
     text = unstyle(result.output)
-    for option in ("--user-agent", "--accept", "--person", "--suffix", "--json"):
+    for option in ("--user-agent", "--accept", "--client", "--suffix", "--json"):
         assert option in text

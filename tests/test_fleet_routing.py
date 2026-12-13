@@ -54,7 +54,7 @@ def test_fleet_routing_json_reads_the_policy_without_a_review(tmp_home: Path, ar
 def test_fleet_routing_refuses_unreviewed_presets_before_review(tmp_home: Path, policy: str) -> None:
     ClusterConfig(topology_intent=single_exit_intent()).save()
     with patch("meridian.setup.runtime.SetupRuntime.review") as review:
-        result = CliRunner().invoke(app, ["--lang", "en", "fleet", "routing", policy, "--yes", "--json"])
+        result = CliRunner().invoke(app, ["--lang", "en", "fleet", "routing", "set", policy, "--yes", "--json"])
     assert result.exit_code == 2
     envelope = json.loads(result.stdout)
     assert "ru-split" in envelope["errors"][0]["message"] and "full" in envelope["errors"][0]["message"]
@@ -64,7 +64,7 @@ def test_fleet_routing_refuses_unreviewed_presets_before_review(tmp_home: Path, 
 def test_fleet_routing_json_requires_yes_before_review(tmp_home: Path) -> None:
     ClusterConfig(topology_intent=single_exit_intent()).save()
     with patch("meridian.setup.runtime.SetupRuntime.review") as review:
-        result = CliRunner().invoke(app, ["fleet", "routing", "full", "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", "full", "--json"])
     assert result.exit_code == 2
     assert "--yes" in json.loads(result.stdout)["errors"][0]["message"]
     review.assert_not_called()
@@ -94,10 +94,11 @@ def test_routing_applies_only_the_reviewed_delivery_edit_and_returns_a_valid_env
             return_value=ResourceExecutionResult(plan_hash="p" * 64, generation=2),
         ) as apply,
     ):
-        result = CliRunner().invoke(app, ["fleet", "routing", selected, "--yes", "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", selected, "--yes", "--json"])
     assert result.exit_code == 0, result.output
-    schema_model("fleet-routing-envelope").model_validate_json(result.stdout)
+    schema_model("fleet-routing-set-envelope").model_validate_json(result.stdout)
     envelope = json.loads(result.stdout)
+    assert envelope["command"] == "fleet.routing.set"
     assert envelope["status"] == "changed"
     assert envelope["data"]["client_routing"] == selected
     assert envelope["data"]["applied"]["generation"] == 2
@@ -118,9 +119,9 @@ def test_routing_dry_run_returns_the_review_and_preserves_the_saved_intent(tmp_h
         patch("meridian.setup.runtime.SetupRuntime.review", return_value=routing_review()) as review,
         patch("meridian.setup.runtime.SetupRuntime.apply_intent") as apply,
     ):
-        result = CliRunner().invoke(app, ["fleet", "routing", "full", "--dry-run", "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", "full", "--dry-run", "--json"])
     assert result.exit_code == 0, result.output
-    schema_model("fleet-routing-envelope").model_validate_json(result.stdout)
+    schema_model("fleet-routing-set-envelope").model_validate_json(result.stdout)
     envelope = json.loads(result.stdout)
     assert envelope["status"] == "ok" and envelope["data"]["dry_run"]
     assert envelope["data"]["client_routing"] == "full"
@@ -139,7 +140,7 @@ def test_declining_routing_review_applies_nothing_and_preserves_the_saved_intent
         patch("meridian.console.has_tty", return_value=True),
         patch("meridian.console.confirm", return_value=False),
     ):
-        result = CliRunner().invoke(app, ["--lang", "en", "fleet", "routing", "full"])
+        result = CliRunner().invoke(app, ["--lang", "en", "fleet", "routing", "set", "full"])
     assert result.exit_code == 1, result.output
     assert "ru-split" in result.output and "full" in result.output and "endpoint:gone" in result.output
     assert "r" * 64 in result.output
@@ -154,9 +155,9 @@ def test_selecting_the_current_routing_policy_needs_no_confirmation_or_apply(tmp
         patch("meridian.setup.runtime.SetupRuntime.review") as review,
         patch("meridian.setup.runtime.SetupRuntime.apply_intent") as apply,
     ):
-        result = CliRunner().invoke(app, ["fleet", "routing", policy, "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", policy, "--json"])
     assert result.exit_code == 0, result.output
-    schema_model("fleet-routing-envelope").model_validate_json(result.stdout)
+    schema_model("fleet-routing-set-envelope").model_validate_json(result.stdout)
     envelope = json.loads(result.stdout)
     assert envelope["status"] == "no_changes" and envelope["data"]["client_routing"] == policy
     review.assert_not_called()
@@ -174,17 +175,19 @@ def test_routing_failure_uses_the_advertised_system_error_envelope(tmp_home: Pat
             side_effect=MeridianError("Evidence unavailable", category="system"),
         ),
     ):
-        result = CliRunner().invoke(app, ["fleet", "routing", "full", "--yes", "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", "full", "--yes", "--json"])
     assert result.exit_code == 3, result.output
-    schema_model("fleet-routing-envelope").model_validate_json(result.stdout)
+    schema_model("fleet-routing-set-envelope").model_validate_json(result.stdout)
     assert json.loads(result.stdout)["errors"][0]["message"] == "Evidence unavailable"
 
 
-def test_routing_dry_run_requires_a_policy(tmp_home: Path) -> None:
-    result = CliRunner().invoke(app, ["fleet", "routing", "--dry-run", "--json"])
+@pytest.mark.parametrize(
+    "argv", [["fleet", "routing", "full"], ["fleet", "routing", "--dry-run"], ["fleet", "routing", "--yes"]]
+)
+def test_bare_fleet_routing_is_read_only_and_rejects_write_shorthand(tmp_home: Path, argv: list[str]) -> None:
+    ClusterConfig(topology_intent=single_exit_intent()).save()
+    result = CliRunner().invoke(app, argv)
     assert result.exit_code == 2, result.output
-    schema_model("fleet-routing-envelope").model_validate_json(result.stdout)
-    assert "--dry-run" in json.loads(result.stdout)["errors"][0]["message"]
 
 
 def test_named_policy_selection_is_reviewed_and_uses_the_same_intent(tmp_home: Path) -> None:
@@ -200,7 +203,7 @@ def test_named_policy_selection_is_reviewed_and_uses_the_same_intent(tmp_home: P
         patch("meridian.setup.runtime.SetupRuntime.review", return_value=routing_review()) as review,
         patch("meridian.setup.runtime.SetupRuntime.apply_intent") as apply,
     ):
-        result = CliRunner().invoke(app, ["fleet", "routing", "work", "--dry-run", "--json"])
+        result = CliRunner().invoke(app, ["fleet", "routing", "set", "work", "--dry-run", "--json"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["data"]["client_routing"] == "work"
     assert review.call_args.args[0].to_intent().delivery.default_policy == "work"

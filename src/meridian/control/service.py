@@ -35,7 +35,7 @@ from meridian.control.cutoff import CutOffLedger
 from meridian.control.delivery_geodata import cached_geodata
 from meridian.control.devices import DeviceLedger, HeaderReader
 from meridian.control.enrollment import NodeAuthority
-from meridian.control.errors import ServiceError, agent_error
+from meridian.control.errors import ServiceError
 from meridian.control.events import EventLedger
 from meridian.control.languages import LanguageLedger
 from meridian.control.models import (
@@ -56,7 +56,12 @@ from meridian.control.models import (
     UserRecord,
     UserUpdate,
 )
-from meridian.control.node_documents import RetiredUsers, with_users
+from meridian.control.node_documents import (
+    RetiredUsers,
+    compose_for_capabilities,
+    document_capability_key,
+    require_poll_capabilities,
+)
 from meridian.control.node_health import project_runtime
 from meridian.control.notices import NoticeLedger
 from meridian.control.owner import OwnerAuth
@@ -329,7 +334,7 @@ class ControlService:
                 row = self._node(node_id)
                 previous = json.loads(row["agent_capabilities"] or "[]") if row else []
                 self.flow_blocks.hello(node_id, capabilities)
-                if ("offline_user_expiry" in capabilities) != ("offline_user_expiry" in previous):
+                if document_capability_key(capabilities) != document_capability_key(previous):
                     self._compose(node_id)
 
     def node_status(self, node_id: str) -> NodeStatus:
@@ -352,6 +357,8 @@ class ControlService:
                 if item.get("status") == "failed":
                     failed.append(item["id"])
                     errors.append(f"{item['id']}: {(item.get('error') or {}).get('message', '')}")
+        target = report.get("target")
+        reported = NodeStateRef.model_validate(target) if isinstance(target, dict) else None
         return NodeStatus(
             node_id=node_id,
             fleet_epoch=self.fleet_epoch,
@@ -359,6 +366,7 @@ class ControlService:
             sha256=row["doc_sha256"],
             spec_sha256=row["spec_sha256"],
             applied=applied,
+            reported=reported,
             last_seen_at=row["last_seen_at"],
             agent_version=row["agent_version"],
             failed=failed,
@@ -404,15 +412,8 @@ class ControlService:
                     if recheck is not None:
                         recheck()
                         # An older agent session may still be long-polling through an upgrade.
-                        if (
-                            newer
-                            and row is not None
-                            and "offline_user_expiry" not in capabilities
-                            and "offline_user_expiry" in json.loads(row["agent_capabilities"] or "[]")
-                        ):
-                            raise agent_error(
-                                "unauthenticated", "Open a new session for the current node capabilities."
-                            )
+                        if newer and row is not None and document is not None:
+                            require_poll_capabilities(capabilities, row["agent_capabilities"], document)
                     desired: Any = json.loads(document) if newer and document is not None else None
                     break
                 remaining = deadline - time.monotonic()
@@ -726,11 +727,11 @@ class ControlService:
         if row is None or not row["spec"]:
             return
         spec = NodeSpec.model_validate_json(row["spec"])
-        resources = with_users(
+        resources = compose_for_capabilities(
             spec,
             self.list_users(),
             profiles=self.settings().access_profiles,
-            offline_expiry="offline_user_expiry" in json.loads(row["agent_capabilities"] or "[]"),
+            node_caps_json=row["agent_capabilities"],
         )
         resources_sha = canonical_sha256(resources)
         held = json.loads(row["document"]) if row["document"] else None

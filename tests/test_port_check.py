@@ -37,17 +37,25 @@ def test_free_ports_and_meridian_listeners_pass(ss_output: SimpleNamespace) -> N
     check_ports(conn, yes=True)
 
 
-def test_caddy_from_an_older_meridian_release_is_allowed() -> None:
+@pytest.mark.parametrize(
+    ("process", "expected_marker"),
+    [
+        ("caddy", "meridian.caddy"),
+        ("haproxy", "HAProxy SNI Router"),
+    ],
+)
+def test_legacy_meridian_proxy_defers_to_legacy_guard(process: str, expected_marker: str) -> None:
+    """Leave Meridian 2.x HAProxy/Caddy for legacy_guard instead of advising to stop a live proxy."""
     conn = MagicMock()
     conn.run.side_effect = [
-        _listener("caddy"),
-        _ss(),  # test -e /etc/caddy/conf.d/meridian.caddy
+        _listener(process),
+        _ss(),  # legacy marker present
         _ss(),  # port 80 free
         _ss(),  # 8443 free
         _ss(),  # 8444 free
     ]
     check_ports(conn, yes=True)
-    assert "meridian.caddy" in conn.run.call_args_list[1].args[0]
+    assert expected_marker in conn.run.call_args_list[1].args[0]
 
 
 @pytest.fixture

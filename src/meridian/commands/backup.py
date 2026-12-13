@@ -10,6 +10,7 @@ command's outcome.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import typer
 from rich.markup import escape
@@ -172,8 +173,14 @@ def run_devices() -> None:
     err_console.print()
 
 
-def run_revoke(device_id: str) -> None:
+def run_revoke(device_id: str, *, yes: bool = False) -> None:
     cluster = load_topology_cluster()
+    if not yes and not confirm(
+        f"Revoke backup key {device_id}? Later snapshots will not be sealed to it.", default=False
+    ):
+        if not has_tty():
+            err_console.print("  [dim]No terminal to confirm on; pass --yes to revoke without asking.[/dim]")
+        raise typer.Exit(1)
     try:
         with backup_client(cluster, report_mutations=True) as client:
             record = client.revoke_device_key(device_id)
@@ -219,6 +226,44 @@ def offer_device_revocation(cluster: ClusterConfig, *, ask: bool) -> None:
                     ok(f"Revoked {device.name}'s backup key")
     except MeridianError as exc:
         warn(f"Could not read the fleet's backup keys: {exc}. Check them with `meridian backup devices`.")
+
+
+def offer_token_revocation(cluster: ClusterConfig, *, ask: bool) -> None:
+    """After a restore: scoped API tokens from the snapshot remain valid, so list them and offer to revoke each."""
+    try:
+        with backup_client(cluster, report_mutations=True) as client:
+            now = datetime.now(UTC)
+            active = [
+                token
+                for token in client.list_tokens()
+                if token.revoked_at is None
+                and (token.expires_at is None or datetime.fromisoformat(token.expires_at) > now)
+            ]
+            if not active:
+                return
+            err_console.print()
+            err_console.print(
+                "  [bold]Active API tokens[/bold] from the snapshot can still reach the restored service:"
+            )
+            for token in active:
+                scope = token.scope or f"{len(token.capabilities)} capabilities"
+                err_console.print(
+                    f"    {token.id}  {escape(token.name)}  [dim]{escape(scope)} · since {token.created_at}[/dim]"
+                )
+            if not ask:
+                err_console.print("  [dim]Revoke any you no longer trust: meridian token revoke ID[/dim]")
+                return
+            for token in active:
+                if not confirm(f"Revoke API token {token.name} ({token.id})?", default=False):
+                    continue
+                try:
+                    client.revoke_token(token.id)
+                except MeridianError as exc:
+                    warn(f"Could not revoke API token {token.name}: {exc}. Run: meridian token revoke {token.id}")
+                else:
+                    ok(f"Revoked API token {token.name}")
+    except MeridianError as exc:
+        warn(f"Could not read the fleet's API tokens: {exc}. Check them with `meridian token list`.")
 
 
 def _display(path: object) -> str:

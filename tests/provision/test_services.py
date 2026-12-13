@@ -266,6 +266,7 @@ class TestInstallNginx:
         conn = _installed_nginx()
         InstallNginx().run(conn, ProvisionContext(ip="198.51.100.1"))
         conn.assert_called_with_pattern("include /etc/nginx/sites-enabled/")
+        conn.assert_called_with_pattern("/etc/nginx/conf.d/default.conf")
 
     def test_a_working_stream_module_never_reaches_apt(self):
         """This step runs on every certificate and nginx apply; nginx.org builds have stream built in."""

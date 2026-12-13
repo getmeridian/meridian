@@ -35,7 +35,10 @@ def create_cmd(
         str | None,
         typer.Option(help="Compatible read, propose, approve, people, or admin preset instead of capabilities"),
     ] = None,
-    expires_days: Annotated[int | None, typer.Option(help="Whole days until expiry, 1–3650; defaults to 90")] = None,
+    expires_days: Annotated[
+        str | None,
+        typer.Option("--expires-days", metavar="DAYS", help="Whole days until expiry, 1–3650; defaults to 90"),
+    ] = None,
     expires_at: Annotated[str | None, typer.Option(help="Future UTC expiry instead of days")] = None,
     never_expires: Annotated[
         bool, typer.Option("--never-expires", help="Explicitly issue a token without an expiry")

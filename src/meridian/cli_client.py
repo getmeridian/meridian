@@ -38,7 +38,7 @@ from meridian.cli_people import (
 )
 
 client_app = typer.Typer(
-    help="Manage who can connect: add, show, list, limit, reissue, enable, disable, remove", no_args_is_help=True
+    help="Manage who can connect: add, show, list, set, reissue, enable, disable, remove", no_args_is_help=True
 )
 client_app.add_typer(bulk_app, name="bulk", rich_help_panel="Bulk changes")
 client_app.command("preview", rich_help_panel="Connections")(client_preview_cmd)
@@ -142,7 +142,7 @@ def client_usage_cmd(
     run_usage(name, days=days)
 
 
-@client_app.command("set")
+@client_app.command("set", rich_help_panel="Limits and expiry")
 def client_set_cmd(
     name: str = typer.Argument(..., help="Client name"),
     profile: list[str] | None = typer.Option(
@@ -171,7 +171,7 @@ def client_set_cmd(
     yes: Yes = False,
     _json: Json = False,
 ) -> None:
-    """Change a client's traffic limit, reset period, or expiry
+    """Change a client's limits, expiry, renewal, devices, profiles, note, tag, or language
 
     Only the options you pass change. A client cut off by their limit or expiry can connect
     again as soon as the new values allow it.
@@ -204,7 +204,7 @@ def client_set_cmd(
     )
 
 
-@client_app.command("devices", rich_help_panel="Device limits")
+@client_app.command("devices", rich_help_panel="Limits and expiry")
 def client_devices_cmd(
     name: str = typer.Argument(..., help="Client name"),
     remove: str | None = typer.Option(None, "--remove", metavar="ID", help="Forget one device ID"),
@@ -220,7 +220,7 @@ def client_devices_cmd(
     run_devices(name, remove=remove, clear=clear)
 
 
-@client_app.command("reset-traffic")
+@client_app.command("reset-traffic", rich_help_panel="Limits and expiry")
 def client_reset_traffic_cmd(
     name: str = typer.Argument(..., help="Client name"),
     _json: Json = False,
@@ -249,7 +249,7 @@ def client_extend_cmd(
 
 @client_app.command("remove")
 def client_remove(
-    names: list[str] | None = typer.Argument(None, metavar="NAME...", help="Person name(s) to remove together"),
+    names: list[str] | None = typer.Argument(None, metavar="NAME", help="Person name(s) to remove together"),
     yes: Yes = False,
     _json: Json = False,
     cut_off: CutOff = False,

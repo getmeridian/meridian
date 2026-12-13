@@ -727,3 +727,227 @@ fn a_unit_that_will_not_stop_keeps_the_document_unconverged() {
     assert!(!host.ledger.iter().any(|entry| entry.id == "unit:fwd"));
     assert!(!host.exists("/etc/systemd/system/netfwd-a.service"));
 }
+
+#[test]
+fn web_proxy_user_changes_hot_reload_and_config_changes_restart() {
+    use std::sync::{Arc, Mutex};
+
+    let token = "a".repeat(64);
+    let expected_auth = format!("Bearer {token}");
+    let reject_next = Arc::new(Mutex::new(false));
+    let reject_flag = Arc::clone(&reject_next);
+    let api = MockServer::start(Box::new(move |req| {
+        if req.authorization.as_deref() != Some(expected_auth.as_str()) {
+            return (401, serde_json::to_vec(&json!({"ok": false})).unwrap());
+        }
+        if req.path == "/v1/health" {
+            return (
+                200,
+                serde_json::to_vec(
+                    &json!({"ok": true, "data": {"status": "ok", "read_only": true}}),
+                )
+                .unwrap(),
+            );
+        }
+        if req.path == "/v1/config/state?sections=access,web" {
+            if std::mem::take(&mut *reject_flag.lock().unwrap()) {
+                return (
+                    200,
+                    serde_json::to_vec(&json!({
+                        "ok": true,
+                        "data": {
+                            "desired_status": "valid",
+                            "comparison": {"status": "pending_publication"},
+                            "watcher": {"phase": "rejected", "error_code": "effective_config_invalid"},
+                            "watcher_matches_desired": true
+                        }
+                    }))
+                    .unwrap(),
+                );
+            }
+            return (
+                200,
+                serde_json::to_vec(&json!({
+                    "ok": true,
+                    "data": {
+                        "desired_status": "valid",
+                        "comparison": {"status": "published_match"},
+                        "watcher": {"phase": "published"},
+                        "watcher_matches_desired": true
+                    }
+                }))
+                .unwrap(),
+            );
+        }
+        (404, b"{}".to_vec())
+    }));
+    let api_addr = api.url.strip_prefix("http://").unwrap().to_string();
+
+    let sec_a = "11111111111111111111111111111111";
+    let sec_b = "22222222222222222222222222222222";
+    let sec_a2 = "33333333333333333333333333333333";
+
+    let mut host = Host::new(fetcher());
+    let doc = |padding: &str, users: &[(&str, &str, Option<u64>)]| {
+        vec![
+            web_proxy_config(padding, Some(&api_addr), Some(&token)),
+            web_proxy_users(users),
+            web_proxy_unit(),
+        ]
+    };
+
+    // Initial cold apply starts netweb.service and probes GET /v1/health.
+    let pass = host.apply(&doc("dd", &[("u-a", sec_a, None)]));
+    assert!(pass.converged, "{:?}", pass.observations);
+    assert_eq!(host.exec.count("systemctl start netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 0);
+    assert!(api.requests().iter().any(|r| r.path == "/v1/health"));
+    let pid_initial = host.exec.main_pids.lock().unwrap()["netweb.service"];
+
+    // Add user B -> hot reload only, MainPID unchanged.
+    host.exec.clear();
+    let pass = host.apply(&doc("dd", &[("u-a", sec_a, None), ("u-b", sec_b, None)]));
+    assert!(pass.converged, "{:?}", pass.observations);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+    assert_eq!(
+        host.exec.main_pids.lock().unwrap()["netweb.service"],
+        pid_initial
+    );
+    assert!(
+        api.requests()
+            .iter()
+            .any(|r| r.path == "/v1/config/state?sections=access,web")
+    );
+    let toml = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(toml.contains(sec_a) && toml.contains(sec_b));
+
+    // Rotate user A secret -> hot reload only.
+    host.exec.clear();
+    assert!(
+        host.apply(&doc("dd", &[("u-a", sec_a2, None), ("u-b", sec_b, None)]))
+            .converged
+    );
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+    let toml = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(toml.contains(sec_a2) && !toml.contains(sec_a));
+
+    // Transition 2 -> 0 users -> hot reload only, emits _idle sentinel and web.enabled = false.
+    host.exec.clear();
+    assert!(host.apply(&doc("dd", &[])).converged);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+    let toml = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(toml.contains("_idle = \"00000000000000000000000000000000\""));
+    assert!(toml.contains("[access.user_enabled]\n_idle = false"));
+    assert!(toml.contains("[web]\nenabled = false"));
+    assert!(!toml.contains("[[web.vhosts.profiles]]"));
+
+    // Transition 0 -> 1 user -> hot reload only, restores web.enabled = true.
+    host.exec.clear();
+    assert!(host.apply(&doc("dd", &[("u-b", sec_b, None)])).converged);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+    let toml = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(toml.contains("[web]\nenabled = true") && !toml.contains("_idle"));
+
+    // Non-expiry reload rejected by watcher -> falls back to systemctl restart.
+    host.exec.clear();
+    *reject_next.lock().unwrap() = true;
+    assert!(host.apply(&doc("dd", &[("u-a", sec_a, None)])).converged);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 1);
+
+    // Config change (padding_mode) -> triggers restart, never reload.
+    host.exec.clear();
+    assert!(host.apply(&doc("plain", &[("u-a", sec_a, None)])).converged);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 0);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 1);
+    let toml = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(toml.contains("classic = true\nsecure = false"));
+}
+
+#[test]
+fn web_proxy_without_api_uses_healthcheck_and_upgrades_from_legacy_file_cleanly() {
+    let sec_a = "11111111111111111111111111111111";
+    let sec_b = "22222222222222222222222222222222";
+    let mut host = Host::new(fetcher());
+
+    // Start on legacy b23/b24 `file` + `systemd_unit` layout.
+    let legacy = vec![
+        file_inline(
+            "webproxy-config",
+            "/etc/netagent/netweb.toml",
+            b"# legacy toml\n",
+        ),
+        json!({
+            "kind": "systemd_unit",
+            "id": "webproxy-unit",
+            "depends_on": ["webproxy-config"],
+            "name": "netweb.service",
+            "content": "[Service]\nExecStart=/usr/local/bin/netweb run --log-level normal /etc/netagent/netweb.toml\n",
+            "enabled": true,
+            "state": "started",
+            "restart_on": ["webproxy-config"],
+        }),
+    ];
+    assert!(host.apply(&legacy).converged);
+    assert!(host.exists("/etc/netagent/netweb.toml"));
+
+    // Upgrade to typed `web_proxy_config` + `web_proxy_users` (no API address -> pre-validates via healthcheck).
+    host.exec.clear();
+    let typed_a = vec![
+        web_proxy_config("dd", None, None),
+        web_proxy_users(&[("u-a", sec_a, None)]),
+        web_proxy_unit(),
+    ];
+    let pass = host.apply(&typed_a);
+    assert!(pass.converged, "{:?}", pass.observations);
+    assert!(host.exists("/etc/netagent/netweb.toml"));
+    assert!(
+        host.exec
+            .calls()
+            .iter()
+            .any(|c| c.starts_with("netweb healthcheck "))
+    );
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 1);
+
+    // Subsequent user change hot-reloads via healthcheck + systemctl reload without restart.
+    host.exec.clear();
+    let typed_ab = vec![
+        web_proxy_config("dd", None, None),
+        web_proxy_users(&[("u-a", sec_a, None), ("u-b", sec_b, None)]),
+        web_proxy_unit(),
+    ];
+    assert!(host.apply(&typed_ab).converged);
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 1);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+
+    // Failed healthcheck rejects the new config before touching /etc/netagent/netweb.toml.
+    host.exec.clear();
+    *host.exec.healthcheck_down.lock().unwrap() = true;
+    let typed_b = vec![
+        web_proxy_config("dd", None, None),
+        web_proxy_users(&[("u-b", sec_b, None)]),
+        web_proxy_unit(),
+    ];
+    let pass = host.apply(&typed_b);
+    assert!(!pass.converged);
+    assert_eq!(
+        status(&pass, "webproxy-config"),
+        ("failed".into(), Some("validation_failed".into()))
+    );
+    assert_eq!(host.exec.count("systemctl reload netweb.service"), 0);
+    assert_eq!(host.exec.count("systemctl restart netweb.service"), 0);
+    let kept = String::from_utf8(host.read("/etc/netagent/netweb.toml")).unwrap();
+    assert!(kept.contains(sec_a) && kept.contains(sec_b));
+    *host.exec.healthcheck_down.lock().unwrap() = false;
+
+    // Retiring web proxy stops netweb.service and removes /etc/netagent/netweb.toml cleanly.
+    let pass = host.apply(&[]);
+    assert!(pass.converged && pass.unretired_count == 0);
+    assert!(!host.exists("/etc/netagent/netweb.toml"));
+    assert!(!host.exists("/etc/systemd/system/netweb.service"));
+    assert!(!host.exec.unit("netweb.service").active);
+}

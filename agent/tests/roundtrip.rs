@@ -467,6 +467,7 @@ fn a_due_certificate_is_renewed_with_a_fresh_key() {
 fn a_new_service_certificate_drops_the_held_document_but_keeps_ledger_and_floor() {
     let pki = TestPki::new();
     let service = service(&pki);
+    service.state.lock().unwrap().fleet_epoch = 4;
     service.push(document(4, 1, &resources(), &pki));
     let node = Node::new(&service.url(), &pki);
     let exec = FakeExec::default();
@@ -666,4 +667,25 @@ fn a_staged_build_checks_the_nodes_files_without_writing_or_dialing() {
     std::fs::write(node.state.path().join("state.json"), b"{not json").unwrap();
     let err = self_check(&node.bootstrap(), node.state.path(), true).unwrap_err();
     assert!(err.contains("malformed"), "{err}");
+}
+
+#[test]
+fn hello_refuses_service_on_older_fleet_epoch() {
+    let pki = TestPki::new();
+    let service = service(&pki);
+    service.state.lock().unwrap().fleet_epoch = 3;
+    service.push(document(3, 1, &supported(), &pki));
+    let node = Node::new(&service.url(), &pki);
+    let exec = FakeExec::default();
+    let mut agent = Agent::new(node.options(), &exec).unwrap();
+    agent.poll_once().unwrap();
+    assert_eq!(agent.state.highest_epoch, Some(3));
+
+    {
+        let mut state = service.state.lock().unwrap();
+        state.fleet_epoch = 2;
+        state.sessions.clear();
+    }
+    let err = agent.poll_once().unwrap_err();
+    assert!(matches!(err, HttpError::Protocol(_)), "{err:?}");
 }

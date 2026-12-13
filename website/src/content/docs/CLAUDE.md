@@ -1,6 +1,7 @@
 # content/docs — Localized Markdown guides
 ## Design decisions
 - Every public guide has en/ru/fa/zh parity, matching frontmatter and the shared sidebar. All command names and API operation tables are validated.
+- Give task guides a descriptive `title` and a short `sidebar.label`. The title and description also identify each guide outside the site in Markdown and the agent index.
 - People are service-owned in every locale: CLI add/remove are immediate, all commands read current display names, zero people is allowed, and `--proposal` is retired.
 - The next reviewed apply discloses adoption of old version 4 people, preserves accounts and completes missing seeds after commit.
 - Client guides distinguish single-person session cut-off from atomic bulk preview/commit and durable receipts; earlier transfers can continue without a cut-off.

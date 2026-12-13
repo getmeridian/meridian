@@ -7,8 +7,8 @@ import typer
 from meridian.cli_options import Json, Yes
 
 
-def server_set_cmd(
-    name: str = typer.Argument(..., metavar="NAME", help="Declared server name, profile ID, or address"),
+def server_billing_cmd(
+    name: str = typer.Argument(..., metavar="SERVER", help="Declared server name, profile ID, or address"),
     allowance: str | None = typer.Option(
         None, "--allowance", metavar="SIZE", help="Monthly traffic: 20TB, 50GB, or none"
     ),
@@ -36,9 +36,9 @@ def server_set_cmd(
     Servers without a traffic agent are not measured.
 
     [dim]Examples:[/dim]
-      [cyan]meridian server set edge --allowance 20TB --reset-day 15 --yes[/cyan]
-      [cyan]meridian server set edge --pay-on 2026-11-15 --pay-every month --dry-run --json[/cyan]
-      [cyan]meridian server set edge --allowance none --pay-on none --yes[/cyan]
+      [cyan]meridian server billing edge --allowance 20TB --reset-day 15 --yes[/cyan]
+      [cyan]meridian server billing edge --pay-on 2026-11-15 --pay-every month --dry-run --json[/cyan]
+      [cyan]meridian server billing edge --allowance none --pay-on none --yes[/cyan]
     """
     from meridian.commands.server_set import run_set
 

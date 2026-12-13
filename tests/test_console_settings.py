@@ -66,6 +66,7 @@ def test_advanced_deep_links_open_in_simple_with_the_shared_mode_note(locale: st
     assert result["beforeTabs"] == ["general", "notice", "language", "privacy", "security", "advanced"]
     assert result["mode"] == "detailed" and result["selected"] == "advanced" and result["noteAfter"] == 0
     assert result["samePreview"] and result["routing"] and result["responseRules"]
+    assert result["responseRulesCommands"] == ["meridian fleet import FILE"]
 
 
 @pytest.mark.parametrize("section", ["notice", "language", "privacy", "security", "advanced"])
@@ -155,7 +156,7 @@ def test_general_has_copyable_commands_and_security_keeps_every_disclosure(local
     assert result["inlineFields"] == 0 and result["hasEditor"]
     assert result["commands"] == [
         "meridian setup",
-        "meridian fleet routing full",
+        "meridian fleet routing set full",
         "meridian node telegram-proxy EXIT DOMAIN",
     ]
     assert result["contactIsText"] and result["injected"] is False

@@ -51,7 +51,12 @@ def stage_agent(conn: ServerConnection, binary: AgentBinary, node_id: str) -> St
         raise ResourceReconcileError("The uploaded agent does not match its SHA-256.", retryable=True)
     checked = conn.run(f"{staged} check --bootstrap {AGENT_BOOTSTRAP} --state-dir {AGENT_STATE_DIR}", timeout=30)
     report = _check_report(checked.stdout) if checked.returncode == 0 else None
-    if report is None or report.get("enrolled") is not True or report.get("node_id") != node_id:
+    if (
+        report is None
+        or report.get("enrolled") is not True
+        or report.get("node_id") != node_id
+        or report.get("held_verifies") is False
+    ):
         _discard(conn)
         detail = (checked.stderr or checked.stdout).strip()[-200:] or "no usable report"
         raise ResourceReconcileError(

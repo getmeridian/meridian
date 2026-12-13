@@ -37,7 +37,7 @@
     var named = policy !== "full" && policy !== "ru-split";
     return { policy: policy,
       explanation: M.t(named ? "policy.named" : policy === "full" ? "settings.routing_full" : "settings.routing_ru_split"),
-      command: named ? "meridian fleet routing set POLICY" : "meridian fleet routing " + (policy === "full" ? "ru-split" : "full") };
+      command: "meridian fleet routing set " + (named ? "POLICY" : policy === "full" ? "ru-split" : "full") };
   }
 
   function fact(label, value, caption, command, tip) {
@@ -130,7 +130,8 @@
     return h("div", { class: "stack" },
       h("section", { class: "card" }, M.titled("h2", M.t("settings.client_routing"), M.t("tip.client_routing")), routing, explanation, command, error),
       h("section", { class: "card" }, M.titled("h2", M.t("response_rules.title"), M.t("tip.response_rules")),
-        h("p", { class: "muted small", text: M.t("response_rules.reviewed_hint") }), responseRules));
+        h("p", { class: "muted small", text: M.t("response_rules.reviewed_hint") }),
+        h("div", { class: "settings-command" }, M.command("meridian fleet import FILE")), responseRules));
   }
 
   function passwordCard() {

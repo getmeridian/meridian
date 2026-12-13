@@ -1,6 +1,8 @@
 ---
-title: Telegram WEB Proxy
-description: Connect official Telegram apps without a VPN app using a dedicated hostname or quick-test address.
+title: Set up a Telegram WEB proxy with telemt
+description: Run a Telegram WEB proxy on a Meridian server. Choose a hostname, share a link or QR code and check which Telegram apps and features work.
+sidebar:
+  label: Telegram WEB Proxy
 ---
 
 Meridian can run an optional Telegram WEB proxy on any exit server using `telemt` (3.5.17, WEB mode). People tap one `tg://webproxy` link or scan one QR code from their personal connection page, and official Telegram connects over HTTPS without installing a separate VPN app.
@@ -198,4 +200,5 @@ You do not need to manage MTProto secrets by hand:
 - The control service (`ctld`) derives each active person's 16-byte secret from their UUID, hostname, and `base_path` using HMAC-SHA256, signs the updated node document, and pushes it to the exit's `netagent`.
 - Every active person whose access profile includes that exit sees a **Telegram WEB proxy** card with an **Open in Telegram** button and a QR code on their personal connection page.
 - In the owner web panel, the **Share** dialog for each person includes the same live link and QR code. You can also view it from the CLI with `meridian client show NAME --connections`.
-- Adding, disabling, expiring, or removing a person updates `netweb` automatically. Rotating or reissuing a person's credentials changes their Telegram WEB proxy secret at the same time. See [Client Management](/en/client-management/).
+- Adding, disabling, expiring, or removing a person hot-reloads `netweb` in place without restarting the service or dropping other people's active Telegram sessions. Rotating or reissuing a person's credentials updates their Telegram WEB proxy secret the same way.
+- Known account expiry deadlines are enforced locally on each exit by `netagent` using the last negotiated service clock, so expired Telegram WEB proxy access is revoked on time even if the control service is temporarily unreachable. See [Client Management](/en/client-management/).

@@ -16,7 +16,9 @@ def check_ports(conn: ServerConnection, yes: bool) -> None:
     Allows re-deploy over existing Meridian processes.
     Loops with retry prompt if a non-Meridian process holds a port.
     """
-    # HAProxy/Caddy count as ours only when an older Meridian release installed them.
+    # Meridian 2.x HAProxy/Caddy listeners are not retired in place; let
+    # setup.legacy_guard refuse them before apply with upgrade guidance
+    # instead of prompting the operator to stop a live proxy here.
     legacy_markers = {
         "haproxy": "grep -qs '^# HAProxy SNI Router' /etc/haproxy/haproxy.cfg",
         "caddy": "test -e /etc/caddy/conf.d/meridian.caddy",
@@ -36,7 +38,7 @@ def check_ports(conn: ServerConnection, yes: bool) -> None:
             if proc in MERIDIAN_LISTENERS:
                 break  # Meridian's own process -- OK for re-deploy
             if proc in legacy_markers and conn.run(legacy_markers[proc], timeout=10).returncode == 0:
-                break  # retired by InstallNginx
+                break  # refused by setup.legacy_guard before apply; never advise stopping a live 2.x proxy
 
             warn(f"Port {port} is in use by {proc}")
             if not is_quiet_mode():

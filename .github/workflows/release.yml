@@ -1,8 +1,10 @@
 name: Release
 
 # Triggers after CI succeeds on main.
-# 1. Deploys GitHub Pages (every push)
-# 2. Creates GitHub Release + publishes to PyPI (only when VERSION changes)
+# 1. Checks whether VERSION introduces a new stable release (check-release)
+# 2. If so, publishes to PyPI first and waits until PyPI serves the wheel (publish-pypi)
+# 3. Then creates the git tag + GitHub Release (release) and deploys GitHub Pages (deploy-pages)
+# Regular pushes without a new stable VERSION deploy GitHub Pages immediately.
 #
 # NOTE: GitHub Pages must be configured to deploy from "GitHub Actions" source
 # (Settings → Pages → Source → GitHub Actions)
@@ -20,8 +22,8 @@ on:
     tags: ["v*.*.*a*", "v*.*.*b*", "v*.*.*rc*"]
 
 jobs:
-  deploy-pages:
-    name: Deploy GitHub Pages
+  check-release:
+    name: Check Release
     runs-on: ubuntu-latest
     if: >-
       github.event_name == 'workflow_run' &&
@@ -32,168 +34,60 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main'
     permissions:
-      actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      # A partial --failed rerun can reuse Website Build from an earlier attempt
-      # without re-uploading pages-site-<attempt>; resolve the newest non-expired
-      # pages-site-* artifact after confirming Website Build succeeded.
-      - name: Find the successful Website Build in the triggering CI run
-        id: website
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CI_RUN: ${{ github.event.workflow_run.id }}
-          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-        run: |
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs?filter=all&per_page=100" |
-            jq -e --argjson limit "$CI_ATTEMPT" \
-              '[.[].jobs[] | select(.name == "Website Build" and .run_attempt <= $limit)] | if length > 0 then (max_by(.run_attempt) | .conclusion == "success") else false end' >/dev/null
-          artifact=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/artifacts?per_page=100" |
-            jq -er --argjson limit "$CI_ATTEMPT" \
-              '[.[].artifacts[] | select((.expired | not) and (.name | test("^pages-site-[0-9]+$")) and ((.name | ltrimstr("pages-site-") | tonumber) <= $limit))] | if length > 0 then (max_by(.name | ltrimstr("pages-site-") | tonumber) | .name) else empty end')
-          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
-
-      - name: Fetch the Pages archive from that CI run
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: ${{ steps.website.outputs.artifact }}
-          path: ${{ runner.temp }}/pages
-
-      # deploy-pages reads only this Release run. Forward the validated artifact.tar intact.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/pages/artifact.tar
-          if-no-files-found: error
-          retention-days: 1
-          overwrite: true
-
-      - name: Deploy to GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-  release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.head_branch == 'main'
-    permissions:
-      contents: write
+      contents: read
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      type: ${{ steps.check.outputs.type }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
 
-      - name: Read version
-        id: version
+      - name: Determine whether to publish a stable release
+        id: check
         run: |
-          VERSION=$(cat VERSION | tr -d '[:space:]')
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          TAG="v$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Check if tag already exists
-        id: check_tag
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
           # A pre-release VERSION on main is never published as the latest stable
           # release; betas ship only through their own tag (see the prerelease job).
           if echo "$VERSION" | grep -qE '(a|b|rc)[0-9]+$'; then
-            echo "VERSION is a pre-release; skipping the stable release"
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          elif git rev-parse "v$VERSION" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "VERSION $VERSION is a pre-release; skipping stable release"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "type=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
+          if git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; skipping stable release"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "type=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-      - name: Determine release type from semver
-        id: semver
-        if: steps.check_tag.outputs.exists == 'false'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          # Get previous tag
           PREV_TAG=$(git describe --tags --abbrev=0 --exclude '*a*' --exclude '*b*' --exclude '*rc*' 2>/dev/null || echo "")
           if [ -z "$PREV_TAG" ]; then
-            echo "type=major" >> "$GITHUB_OUTPUT"
-            echo "notes=Initial release" >> "$GITHUB_OUTPUT"
+            TYPE="major"
           else
             PREV="${PREV_TAG#v}"
             IFS='.' read -r pm pi _ <<< "$PREV"
             IFS='.' read -r cm ci _ <<< "$VERSION"
             if [ "$pm" != "$cm" ]; then
-              echo "type=major" >> "$GITHUB_OUTPUT"
+              TYPE="major"
             elif [ "$pi" != "$ci" ]; then
-              echo "type=minor" >> "$GITHUB_OUTPUT"
+              TYPE="minor"
             else
-              echo "type=patch" >> "$GITHUB_OUTPUT"
+              TYPE="patch"
             fi
           fi
 
-      - name: Generate release notes
-        id: notes
-        if: steps.check_tag.outputs.exists == 'false'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          # Extract the changelog section for this version
-          # Matches from "## [X.Y.Z]" to the next "## [" or end of file
-          if grep -q "## \[$VERSION\]" CHANGELOG.md; then
-            sed -n "/^## \[$VERSION\]/,/^## \[/p" CHANGELOG.md | sed '$d' > /tmp/release-notes.md
-          else
-            # Fallback to git log if version not in CHANGELOG
-            PREV_TAG=$(git describe --tags --abbrev=0 --exclude '*a*' --exclude '*b*' --exclude '*rc*' 2>/dev/null || echo "")
-            if [ -n "$PREV_TAG" ]; then
-              git log "${PREV_TAG}..HEAD" --pretty=format:"- %s" --no-merges > /tmp/release-notes.md
-            else
-              git log --pretty=format:"- %s" --no-merges -20 > /tmp/release-notes.md
-            fi
-          fi
-
-      - name: Create tag and release
-        id: create_release
-        if: steps.check_tag.outputs.exists == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          TYPE: ${{ steps.semver.outputs.type }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          # Prefix based on type
-          case "$TYPE" in
-            major) TITLE="Meridian $VERSION" ;;
-            minor) TITLE="Meridian $VERSION" ;;
-            patch) TITLE="Meridian $VERSION (patch)" ;;
-          esac
-
-          git tag "$TAG"
-          git push origin "$TAG"
-
-          # The installer and its checksum ride every release, a second origin
-          # next to the copy on GitHub Pages (getmeridian/meridian#38).
-          sha256sum install.sh > SHA256SUMS
-          gh release create "$TAG" install.sh SHA256SUMS \
-            --title "$TITLE" \
-            --notes-file /tmp/release-notes.md \
-            --latest
-
-          echo "created=true" >> "$GITHUB_OUTPUT"
-
-    outputs:
-      released: ${{ steps.create_release.outputs.created || 'false' }}
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "type=$TYPE" >> "$GITHUB_OUTPUT"
 
   prerelease:
     name: Create GitHub pre-release
@@ -266,17 +160,20 @@ jobs:
 
     outputs:
       released: ${{ steps.create_release.outputs.created || 'false' }}
+      version: ${{ steps.version.outputs.version }}
 
   publish-pypi:
     name: Publish to PyPI
     runs-on: ubuntu-latest
-    needs: [release, prerelease]
-    # always(): one of the two release jobs is skipped for every event.
+    needs: [check-release, prerelease]
+    # always(): one of the two upstream jobs is skipped for every event.
     if: >-
-      always() &&
-      (needs.release.outputs.released == 'true' || needs.prerelease.outputs.released == 'true')
+      always() && !cancelled() &&
+      ((needs.check-release.result == 'success' && needs.check-release.outputs.should_release == 'true') ||
+      (needs.prerelease.result == 'success' && needs.prerelease.outputs.released == 'true'))
     environment: pypi
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -313,3 +210,140 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+      - name: Wait for PyPI to serve the published wheel
+        env:
+          VERSION: ${{ needs.check-release.outputs.version || needs.prerelease.outputs.version }}
+        run: python3 scripts/wait_for_pypi.py "$VERSION"
+
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [check-release, publish-pypi]
+    if: >-
+      needs.check-release.result == 'success' &&
+      needs.check-release.outputs.should_release == 'true' &&
+      needs.publish-pypi.result == 'success'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Generate release notes
+        id: notes
+        env:
+          VERSION: ${{ needs.check-release.outputs.version }}
+        run: |
+          # Extract the changelog section for this version
+          # Matches from "## [X.Y.Z]" to the next "## [" or end of file
+          if grep -q "## \[$VERSION\]" CHANGELOG.md; then
+            sed -n "/^## \[$VERSION\]/,/^## \[/p" CHANGELOG.md | sed '$d' > /tmp/release-notes.md
+          else
+            # Fallback to git log if version not in CHANGELOG
+            PREV_TAG=$(git describe --tags --abbrev=0 --exclude '*a*' --exclude '*b*' --exclude '*rc*' 2>/dev/null || echo "")
+            if [ -n "$PREV_TAG" ]; then
+              git log "${PREV_TAG}..HEAD" --pretty=format:"- %s" --no-merges > /tmp/release-notes.md
+            else
+              git log --pretty=format:"- %s" --no-merges -20 > /tmp/release-notes.md
+            fi
+          fi
+
+      - name: Create tag and release
+        id: create_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check-release.outputs.tag }}
+          TYPE: ${{ needs.check-release.outputs.type }}
+          VERSION: ${{ needs.check-release.outputs.version }}
+        run: |
+          # Prefix based on type
+          case "$TYPE" in
+            major) TITLE="Meridian $VERSION" ;;
+            minor) TITLE="Meridian $VERSION" ;;
+            patch) TITLE="Meridian $VERSION (patch)" ;;
+            *) TITLE="Meridian $VERSION" ;;
+          esac
+
+          if ! git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+
+          # The installer and its checksum ride every release, a second origin
+          # next to the copy on GitHub Pages (getmeridian/meridian#38).
+          sha256sum install.sh > SHA256SUMS
+          gh release create "$TAG" install.sh SHA256SUMS \
+            --title "$TITLE" \
+            --notes-file /tmp/release-notes.md \
+            --latest
+
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+    outputs:
+      released: ${{ steps.create_release.outputs.created || 'false' }}
+
+  deploy-pages:
+    name: Deploy GitHub Pages
+    runs-on: ubuntu-latest
+    needs: [check-release, publish-pypi]
+    # always(): publish-pypi is skipped on regular non-release pushes to main.
+    if: >-
+      always() && !cancelled() &&
+      github.event_name == 'workflow_run' &&
+      github.repository == 'getmeridian/meridian' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      needs.check-release.result == 'success' &&
+      (needs.check-release.outputs.should_release != 'true' || needs.publish-pypi.result == 'success')
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # A partial --failed rerun can reuse Website Build from an earlier attempt
+      # without re-uploading pages-site-<attempt>; resolve the newest non-expired
+      # pages-site-* artifact after confirming Website Build succeeded.
+      - name: Find the successful Website Build in the triggering CI run
+        id: website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs?filter=all&per_page=100" |
+            jq -e --argjson limit "$CI_ATTEMPT" \
+              '[.[].jobs[] | select(.name == "Website Build" and .run_attempt <= $limit)] | if length > 0 then (max_by(.run_attempt) | .conclusion == "success") else false end' >/dev/null
+          artifact=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/artifacts?per_page=100" |
+            jq -er --argjson limit "$CI_ATTEMPT" \
+              '[.[].artifacts[] | select((.expired | not) and (.name | test("^pages-site-[0-9]+$")) and ((.name | ltrimstr("pages-site-") | tonumber) <= $limit))] | if length > 0 then (max_by(.name | ltrimstr("pages-site-") | tonumber) | .name) else empty end')
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the Pages archive from that CI run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: ${{ steps.website.outputs.artifact }}
+          path: ${{ runner.temp }}/pages
+
+      # deploy-pages reads only this Release run. Forward the validated artifact.tar intact.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

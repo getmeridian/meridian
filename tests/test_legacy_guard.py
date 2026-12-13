@@ -57,7 +57,7 @@ def test_truncated_output_is_unavailable_not_clean() -> None:
         _refuse(_conn(""))
 
 
-def test_refusal_names_the_server_and_points_to_teardown() -> None:
+def test_refusal_names_the_server_and_gives_safe_migration_hint() -> None:
     clean = _conn("meridian-legacy-check-done\n")
     old = _conn("3x-ui\nmeridian-legacy-check-done\n")
 
@@ -66,7 +66,16 @@ def test_refusal_names_the_server_and_points_to_teardown() -> None:
 
     assert "198.51.100.20 runs a Meridian 3.x proxy" in str(exc_info.value)
     assert exc_info.value.category == "user"
-    assert "meridian teardown 198.51.100.20" in exc_info.value.hint
+    hint = exc_info.value.hint
+    assert "fresh VPS" in hint
+    assert "uvx --from 'meridian-vpn<4' meridian ..." in hint
+    assert "reinstall the OS" in hint
+    assert "shared server" in hint
+    assert "users lose access" in hint
+    assert "uvx --from 'meridian-vpn<4' meridian teardown 198.51.100.20" in hint
+    assert "https://getmeridian.org/en/installation/#upgrading-from-3x" in hint
+    assert "`meridian teardown" not in hint
+    assert re.search(r"(?<!meridian-vpn<4' )meridian teardown", hint) is None
 
 
 def test_a_server_without_apt_is_refused_with_its_os_name() -> None:

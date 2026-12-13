@@ -31,7 +31,7 @@ from meridian.cli_options import (
     enable_json_output,
 )
 from meridian.cli_presentation import refresh_cmd, title_cmd
-from meridian.cli_server_metadata import server_set_cmd
+from meridian.cli_server_metadata import server_billing_cmd
 
 server_app = typer.Typer(help="Save servers and review bandwidth allowances and payment dates", no_args_is_help=True)
 node_app = typer.Typer(
@@ -55,7 +55,7 @@ fleet_app.command("refresh", rich_help_panel="Connection pages")(refresh_cmd)
 fleet_app.command("contact", rich_help_panel="Connection pages")(fleet_contact_cmd)
 fleet_app.add_typer(notice_app, name="notice", rich_help_panel="Connection pages")
 fleet_app.command("language", rich_help_panel="Connection pages")(fleet_language_cmd)
-server_app.command("set", rich_help_panel="Allowances and payments")(server_set_cmd)
+server_app.command("billing", rich_help_panel="Allowances and payments")(server_billing_cmd)
 
 
 @server_app.command("add")
@@ -100,6 +100,7 @@ def relay_add_cmd(
     sni: str = typer.Option(
         "",
         "--sni",
+        "-s",
         help="Reality SNI (inherits the exit path's when omitted)",
     ),
     yes: Yes = False,
@@ -130,7 +131,7 @@ def relay_list_cmd(
 
 @relay_app.command("remove")
 def relay_remove_cmd(
-    relay_ip: str = typer.Argument(..., help="Relay server IP, saved name, or relay chain ID"),
+    relay_ip: str = typer.Argument(..., metavar="RELAY", help="Relay server IP, saved name, or relay chain ID"),
     exit: str = typer.Option("", "--exit", "-e", help="Only chains toward this exit (IP, name, or exit ID)"),
     yes: Yes = False,
     forget_unreachable: ForgetUnreachable = False,
@@ -183,6 +184,7 @@ def route_add_cmd(
     via: str = typer.Option("", "--via", help="warp, direct, or block (default for --preset: warp)"),
     preset: str = typer.Option("", "--preset", help="A named destination set instead of VALUEs: ai"),
     name: str = typer.Option("", "--name", help="Route ID (default: the preset, or the --via value, numbered)"),
+    yes: Yes = False,
     _json: Json = False,
 ) -> None:
     """Send matching destinations through WARP, directly, or nowhere
@@ -199,7 +201,7 @@ def route_add_cmd(
     """
     from meridian.commands.route import run_add
 
-    run_add(exit, values or [], via, name, preset=preset)
+    run_add(exit, values or [], via, name, preset=preset, yes=yes)
 
 
 @route_app.command("list")
@@ -231,15 +233,14 @@ def node_add_cmd(
     ip: NewServer,
     name: str = typer.Option("", "--name", help="Friendly name for the node"),
     user: User = "",
-    sni: str = typer.Option("", "--sni", help="Reality SNI target"),
+    sni: str = typer.Option("", "--sni", "-s", help="Reality SNI target"),
     domain: str = typer.Option(
-        "", "--domain", help="Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN"
+        "", "--domain", "-d", help="Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN"
     ),
     country: str = typer.Option(
         "", "--country", help="Country code shown in connection names (default: the address registry's)"
     ),
     ssh_port: SshPort = 0,
-    harden: bool = typer.Option(True, help="Apply OS hardening (fleet servers require it)"),
     self_steal: SelfSteal = False,
     telegram_proxy_domain: TelegramProxyDomain = "",
     telegram_proxy_carrier: TelegramProxyCarrier = "https",
@@ -267,7 +268,6 @@ def node_add_cmd(
         sni=sni,
         domain=domain,
         country=country,
-        harden=harden,
         yes=yes,
         self_steal=self_steal,
         telegram_proxy_domain=telegram_proxy_domain,
@@ -497,17 +497,22 @@ def fleet_events_cmd(
 @fleet_app.command("upgrade")
 def fleet_upgrade_cmd(
     yes: Yes = False,
-    latest: bool = typer.Option(False, "--latest", help="Look up a newer Realm release in the supported major"),
-    tested: bool = typer.Option(False, "--tested", help="Keep the tested or already selected Realm version (default)"),
+    latest: bool = typer.Option(
+        False, "--latest", help="Look up newer Realm and telemt releases in the supported major"
+    ),
+    tested: bool = typer.Option(
+        False, "--tested", help="Keep the tested or already selected Realm and telemt versions (default)"
+    ),
 ) -> None:
-    """Bring the control service, node agents, and Realm up to date
+    """Bring the control service, node agents, Realm, and telemt up to date
 
     The control service and every node agent move to the versions this
     Meridian installs (run `meridian update` first for newer ones); agents
-    upgrade in place and keep their identity. Relays use this release’s tested
-    Realm version or the newer version you previously selected. Only --latest
-    looks up a newer release on GitHub. Shows what each server runs, applies the reviewed plan, then
-    runs `meridian check`.
+    upgrade in place and keep their identity. Relays and Telegram WEB proxies
+    use this release’s tested Realm and telemt versions or the newer versions
+    you previously selected. Only --latest looks up newer releases on GitHub.
+    Shows what each server runs, applies the reviewed plan, then runs
+    `meridian check`.
 
     [dim]Examples:[/dim]
       [cyan]meridian fleet upgrade[/cyan]

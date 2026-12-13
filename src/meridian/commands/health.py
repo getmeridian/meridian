@@ -32,6 +32,7 @@ from meridian.core.fleet import TopologyNode
 from meridian.core.health import HealthCheckResult, HealthReport, combine_health_reports, health_report
 from meridian.core.inputs import validate_hostname_value
 from meridian.core.output import OperationContext
+from meridian.core.queries import optional_ssh_port
 from meridian.core.topology import SetupIntent
 from meridian.core.verification import VerificationCheck, VerificationCounts, VerificationVerdict
 from meridian.diagnostics.blocking import blocking_jobs
@@ -72,7 +73,7 @@ def run(
     target: str = "",
     *,
     user: str = "",
-    ssh_port: int = 0,
+    ssh_port: str | int | None = None,
     sni: str = "",
     domain: str = "",
     ai: bool = False,
@@ -80,13 +81,18 @@ def run(
     yes: bool = False,
 ) -> None:
     """Check one server (or the whole fleet) and exit 0 / 4 findings / 3 inconclusive."""
+    try:
+        parsed_ssh_port = optional_ssh_port(ssh_port)
+    except ValueError as exc:
+        with error_context("check"):
+            fail(str(exc), hint_type="user")
     if repair and (sni or domain or ai):
         with error_context("check"):
             fail("--repair cannot be combined with --domain, --sni, or --ai", hint_type="user")
     if repair:
         from meridian.commands.control_repair import run as run_repair
 
-        run_repair(target, user=user, ssh_port=ssh_port, yes=yes)
+        run_repair(target, user=user, ssh_port=parsed_ssh_port, yes=yes)
         return
     if yes:
         with error_context("check"):
@@ -103,7 +109,7 @@ def run(
     registry = ServerRegistry(SERVER_PROFILES_FILE)
     with error_context("check", timer=operation.timer):
         cluster = load_cluster()
-        reports = _collect(cluster, registry, target, user=user, port=ssh_port, sni=sni, domain=domain)
+        reports = _collect(cluster, registry, target, user=user, port=parsed_ssh_port, sni=sni, domain=domain)
     result = combine_health_reports(reports)
     summary = _summary("Health check" if len(reports) > 1 else _TITLES[reports[0].scope], result.verdict, result.counts)
     if is_json_mode():

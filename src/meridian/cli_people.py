@@ -28,15 +28,6 @@ Profile = Annotated[
         rich_help_panel="Matching people",
     ),
 ]
-MatchProfile = Annotated[
-    str,
-    typer.Option(
-        "--match-profile",
-        metavar="PROFILE",
-        help="Select people in an access profile, including default",
-        rich_help_panel="Matching people",
-    ),
-]
 Expiring = Annotated[
     str | None,
     typer.Option(
@@ -68,10 +59,10 @@ Sort = Annotated[
 Order = Annotated[
     str | None, typer.Option("--order", help="asc or desc; default follows the sort", rich_help_panel="Matching people")
 ]
-Persons = Annotated[
+Clients = Annotated[
     list[str] | None,
     typer.Option(
-        "--person",
+        "--client",
         metavar="USERNAME",
         help="Select exact usernames instead of a query",
         rich_help_panel="Matching people",

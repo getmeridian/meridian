@@ -8,7 +8,7 @@ from meridian.cli_options import Json, Yes
 
 
 def client_routing_cmd(
-    person: str = typer.Argument(..., help="Person's username or display name"),
+    person: str = typer.Argument(..., metavar="NAME", help="Client username or display name"),
     policy: str | None = typer.Argument(None, help="Reviewed policy name; omit to read the current choice"),
     inherit: bool = typer.Option(False, "--inherit", help="Clear the override and follow profile/fleet defaults"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Preview the private assignment without saving it"),

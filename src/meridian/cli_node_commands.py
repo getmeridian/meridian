@@ -8,7 +8,7 @@ from meridian.cli_options import Json, Yes
 
 
 def node_restart_cmd(
-    name: str = typer.Argument(..., metavar="NAME", help="Node name"),
+    name: str = typer.Argument(..., metavar="NODE", help="Node name"),
     core: bool = typer.Option(False, "--core", help="Restart Xray (netcore); the default"),
     all_units: bool = typer.Option(
         False, "--all", help="Restart every running unit managed by the node's held document"

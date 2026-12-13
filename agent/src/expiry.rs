@@ -80,6 +80,11 @@ pub(crate) fn project(resources: &mut [Resource], now: u64) -> (Option<u64>, Opt
                 spec.users.retain(|u| keep(u.expires_unix));
                 count != spec.users.len()
             }
+            Spec::WebProxyUsers(spec) => {
+                let count = spec.users.len();
+                spec.users.retain(|u| keep(u.expires_unix));
+                count != spec.users.len()
+            }
             _ => false,
         };
         if filtered {

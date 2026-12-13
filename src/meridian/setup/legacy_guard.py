@@ -11,6 +11,7 @@ from __future__ import annotations
 import shlex
 from collections.abc import Mapping
 
+from meridian.core.docs_links import docs_url
 from meridian.core.errors import InfrastructureEvidenceUnavailableError, ProvisioningError
 from meridian.reconciler.server_evidence import require_successful_evidence
 from meridian.ssh import ServerConnection
@@ -57,11 +58,16 @@ def refuse_legacy_deployments(connections: Mapping[str, ServerConnection], addre
         found = _legacy(lines)
         if not found:
             continue
+        guide = docs_url("installation", anchor="upgrading-from-3x")
         raise ProvisioningError(
             f"{address} runs {found}; Meridian 4 would take over port 443 and cut off its users",
             hint=(
-                "Use a separate server for Meridian 4. To replace the old deployment instead, "
-                f"remove it first with `meridian teardown {address}` (its users lose access), then retry."
+                "Use a fresh VPS for Meridian 4 (keep managing the old server with "
+                "`uvx --from 'meridian-vpn<4' meridian ...`). "
+                "To reuse a dedicated server instead (never wipe a shared server; its current users lose access), "
+                "reinstall the OS at your provider or remove the old deployment first with "
+                f"`uvx --from 'meridian-vpn<4' meridian teardown {shlex.quote(address)}`, then retry. "
+                f"Guide: {guide}"
             ),
             category="user",
         )

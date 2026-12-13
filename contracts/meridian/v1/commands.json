@@ -219,7 +219,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -281,7 +281,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "no_changes",
         "changed",
@@ -434,82 +434,11 @@
       "argv": [
         "client",
         "bulk",
-        "delete"
-      ],
-      "command": "client.bulk.delete",
-      "data_schema": "client-bulk",
-      "description": "Review delete for selected people, then commit the exact preview.",
-      "envelope_schema": "client-bulk-delete-envelope",
-      "error_schema": "error",
-      "exit_codes": {
-        "0": "review or durable receipt returned",
-        "1": "unexpected Meridian bug",
-        "130": "process interrupted; no JSON envelope is emitted",
-        "2": "user or configuration error",
-        "3": "system or infrastructure failure"
-      },
-      "failure_data_schema": "empty-data",
-      "interrupt_behavior": "exit_130_without_envelope",
-      "machine_flags": [
-        "--search",
-        "--status",
-        "--tag",
-        "--match-profile",
-        "--expiring-within",
-        "--quota-at-least",
-        "--never-used",
-        "--attention",
-        "--attention-reason",
-        "--lifecycle",
-        "--sort",
-        "--order",
-        "--person",
-        "--dry-run",
-        "--yes",
-        "--json",
-        "--context"
-      ],
-      "outcomes": [
-        {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "review or durable receipt returned",
-          "status": "ok"
-        },
-        {
-          "category": "user",
-          "exit_code": 2,
-          "meaning": "user or configuration error",
-          "status": "failed"
-        },
-        {
-          "category": "system",
-          "exit_code": 3,
-          "meaning": "system or infrastructure failure",
-          "status": "failed"
-        },
-        {
-          "category": "bug",
-          "exit_code": 1,
-          "meaning": "unexpected Meridian bug",
-          "status": "failed"
-        }
-      ],
-      "stability": "stable",
-      "statuses": [
-        "ok",
-        "failed"
-      ]
-    },
-    {
-      "argv": [
-        "client",
-        "bulk",
         "devices"
       ],
       "command": "client.bulk.devices",
       "data_schema": "client-bulk",
-      "description": "Review devices for selected people, then commit the exact preview.",
+      "description": "Set, exempt, or inherit device caps for selected people",
       "envelope_schema": "client-bulk-devices-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -526,7 +455,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -535,7 +464,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -581,7 +510,7 @@
       ],
       "command": "client.bulk.disable",
       "data_schema": "client-bulk",
-      "description": "Review disable for selected people, then commit the exact preview.",
+      "description": "Suspend selected people",
       "envelope_schema": "client-bulk-disable-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -597,7 +526,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -606,7 +535,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -652,7 +581,7 @@
       ],
       "command": "client.bulk.enable",
       "data_schema": "client-bulk",
-      "description": "Review enable for selected people, then commit the exact preview.",
+      "description": "Enable selected suspended people",
       "envelope_schema": "client-bulk-enable-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -668,7 +597,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -677,7 +606,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -723,7 +652,7 @@
       ],
       "command": "client.bulk.expiry",
       "data_schema": "client-bulk",
-      "description": "Review expiry for selected people, then commit the exact preview.",
+      "description": "Set or clear the expiry date for selected people",
       "envelope_schema": "client-bulk-expiry-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -740,7 +669,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -749,7 +678,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -795,7 +724,7 @@
       ],
       "command": "client.bulk.extend",
       "data_schema": "client-bulk",
-      "description": "Review extend for selected people, then commit the exact preview.",
+      "description": "Extend expiry by days or months for selected people",
       "envelope_schema": "client-bulk-extend-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -813,7 +742,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -822,7 +751,79 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
+        "--dry-run",
+        "--yes",
+        "--json",
+        "--context"
+      ],
+      "outcomes": [
+        {
+          "category": "none",
+          "exit_code": 0,
+          "meaning": "review or durable receipt returned",
+          "status": "ok"
+        },
+        {
+          "category": "user",
+          "exit_code": 2,
+          "meaning": "user or configuration error",
+          "status": "failed"
+        },
+        {
+          "category": "system",
+          "exit_code": 3,
+          "meaning": "system or infrastructure failure",
+          "status": "failed"
+        },
+        {
+          "category": "bug",
+          "exit_code": 1,
+          "meaning": "unexpected Meridian bug",
+          "status": "failed"
+        }
+      ],
+      "stability": "stable",
+      "statuses": [
+        "ok",
+        "failed"
+      ]
+    },
+    {
+      "argv": [
+        "client",
+        "bulk",
+        "profiles"
+      ],
+      "command": "client.bulk.profiles",
+      "data_schema": "client-bulk",
+      "description": "Replace access profile memberships for selected people",
+      "envelope_schema": "client-bulk-profiles-envelope",
+      "error_schema": "error",
+      "exit_codes": {
+        "0": "review or durable receipt returned",
+        "1": "unexpected Meridian bug",
+        "130": "process interrupted; no JSON envelope is emitted",
+        "2": "user or configuration error",
+        "3": "system or infrastructure failure"
+      },
+      "failure_data_schema": "empty-data",
+      "interrupt_behavior": "exit_130_without_envelope",
+      "machine_flags": [
+        "--set-profile",
+        "--search",
+        "--status",
+        "--tag",
+        "--profile",
+        "--expiring-within",
+        "--quota-at-least",
+        "--never-used",
+        "--attention",
+        "--attention-reason",
+        "--lifecycle",
+        "--sort",
+        "--order",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -868,7 +869,7 @@
       ],
       "command": "client.bulk.quota",
       "data_schema": "client-bulk",
-      "description": "Review quota for selected people, then commit the exact preview.",
+      "description": "Set or clear traffic limits and reset periods for selected people",
       "envelope_schema": "client-bulk-quota-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -887,7 +888,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -896,7 +897,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -943,7 +944,7 @@
       ],
       "command": "client.bulk.receipt",
       "data_schema": "client-bulk",
-      "description": "Read a durable receipt without private notes or credentials.",
+      "description": "Read a durable receipt without private notes or credentials",
       "envelope_schema": "client-bulk-receipt-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -995,11 +996,82 @@
       "argv": [
         "client",
         "bulk",
+        "remove"
+      ],
+      "command": "client.bulk.remove",
+      "data_schema": "client-bulk",
+      "description": "Remove selected people atomically through the control service",
+      "envelope_schema": "client-bulk-remove-envelope",
+      "error_schema": "error",
+      "exit_codes": {
+        "0": "review or durable receipt returned",
+        "1": "unexpected Meridian bug",
+        "130": "process interrupted; no JSON envelope is emitted",
+        "2": "user or configuration error",
+        "3": "system or infrastructure failure"
+      },
+      "failure_data_schema": "empty-data",
+      "interrupt_behavior": "exit_130_without_envelope",
+      "machine_flags": [
+        "--search",
+        "--status",
+        "--tag",
+        "--profile",
+        "--expiring-within",
+        "--quota-at-least",
+        "--never-used",
+        "--attention",
+        "--attention-reason",
+        "--lifecycle",
+        "--sort",
+        "--order",
+        "--client",
+        "--dry-run",
+        "--yes",
+        "--json",
+        "--context"
+      ],
+      "outcomes": [
+        {
+          "category": "none",
+          "exit_code": 0,
+          "meaning": "review or durable receipt returned",
+          "status": "ok"
+        },
+        {
+          "category": "user",
+          "exit_code": 2,
+          "meaning": "user or configuration error",
+          "status": "failed"
+        },
+        {
+          "category": "system",
+          "exit_code": 3,
+          "meaning": "system or infrastructure failure",
+          "status": "failed"
+        },
+        {
+          "category": "bug",
+          "exit_code": 1,
+          "meaning": "unexpected Meridian bug",
+          "status": "failed"
+        }
+      ],
+      "stability": "stable",
+      "statuses": [
+        "ok",
+        "failed"
+      ]
+    },
+    {
+      "argv": [
+        "client",
+        "bulk",
         "renewal"
       ],
       "command": "client.bulk.renewal",
       "data_schema": "client-bulk",
-      "description": "Review renewal for selected people, then commit the exact preview.",
+      "description": "Configure or disable automatic renewal for selected people",
       "envelope_schema": "client-bulk-renewal-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -1019,7 +1091,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -1028,7 +1100,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -1074,7 +1146,7 @@
       ],
       "command": "client.bulk.reset-traffic",
       "data_schema": "client-bulk",
-      "description": "Reset selected people's period traffic after reviewing the exact changes.",
+      "description": "Reset period traffic to zero for selected people",
       "envelope_schema": "client-bulk-reset-traffic-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -1090,79 +1162,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
-        "--expiring-within",
-        "--quota-at-least",
-        "--never-used",
-        "--attention",
-        "--attention-reason",
-        "--lifecycle",
-        "--sort",
-        "--order",
-        "--person",
-        "--dry-run",
-        "--yes",
-        "--json",
-        "--context"
-      ],
-      "outcomes": [
-        {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "review or durable receipt returned",
-          "status": "ok"
-        },
-        {
-          "category": "user",
-          "exit_code": 2,
-          "meaning": "user or configuration error",
-          "status": "failed"
-        },
-        {
-          "category": "system",
-          "exit_code": 3,
-          "meaning": "system or infrastructure failure",
-          "status": "failed"
-        },
-        {
-          "category": "bug",
-          "exit_code": 1,
-          "meaning": "unexpected Meridian bug",
-          "status": "failed"
-        }
-      ],
-      "stability": "stable",
-      "statuses": [
-        "ok",
-        "failed"
-      ]
-    },
-    {
-      "argv": [
-        "client",
-        "bulk",
-        "set-profiles"
-      ],
-      "command": "client.bulk.set-profiles",
-      "data_schema": "client-bulk",
-      "description": "Review profile membership and lost access for the same frozen selection.",
-      "envelope_schema": "client-bulk-set-profiles-envelope",
-      "error_schema": "error",
-      "exit_codes": {
-        "0": "review or durable receipt returned",
-        "1": "unexpected Meridian bug",
-        "130": "process interrupted; no JSON envelope is emitted",
-        "2": "user or configuration error",
-        "3": "system or infrastructure failure"
-      },
-      "failure_data_schema": "empty-data",
-      "interrupt_behavior": "exit_130_without_envelope",
-      "machine_flags": [
         "--profile",
-        "--search",
-        "--status",
-        "--tag",
-        "--match-profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -1171,7 +1171,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -1217,7 +1217,7 @@
       ],
       "command": "client.bulk.tag",
       "data_schema": "client-bulk",
-      "description": "Review tag for selected people, then commit the exact preview.",
+      "description": "Set or clear the private tag for selected people",
       "envelope_schema": "client-bulk-tag-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -1234,7 +1234,7 @@
         "--search",
         "--status",
         "--tag",
-        "--match-profile",
+        "--profile",
         "--expiring-within",
         "--quota-at-least",
         "--never-used",
@@ -1243,7 +1243,7 @@
         "--lifecycle",
         "--sort",
         "--order",
-        "--person",
+        "--client",
         "--dry-run",
         "--yes",
         "--json",
@@ -1290,7 +1290,7 @@
       ],
       "command": "client.bulk.undo",
       "data_schema": "client-bulk",
-      "description": "Undo reversible fields within ten minutes when every person is unchanged.",
+      "description": "Undo reversible fields within ten minutes when every person is unchanged",
       "envelope_schema": "client-bulk-undo-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -1689,7 +1689,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -1776,7 +1776,7 @@
       "argv": [
         "client",
         "remove",
-        "[NAME......]"
+        "[NAME...]"
       ],
       "command": "client.remove",
       "data_schema": "client-remove",
@@ -1981,7 +1981,7 @@
       "argv": [
         "client",
         "routing",
-        "PERSON",
+        "NAME",
         "[POLICY]"
       ],
       "command": "client.routing",
@@ -2043,7 +2043,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "changed",
@@ -2059,7 +2059,7 @@
       ],
       "command": "client.set",
       "data_schema": "client-limits",
-      "description": "Change a client's traffic limit, reset period, or expiry",
+      "description": "Change a client's limits, expiry, renewal, devices, profiles, note, tag, or language",
       "envelope_schema": "client-set-envelope",
       "error_schema": "error",
       "exit_codes": {
@@ -2237,7 +2237,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -2284,7 +2284,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -2329,8 +2329,6 @@
         "--ssh-port",
         "--harden",
         "--no-harden",
-        "--client-ips",
-        "--no-client-ips",
         "--display-name",
         "--country",
         "--icon",
@@ -2381,7 +2379,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "changed",
         "ok",
@@ -2460,7 +2458,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -2574,7 +2572,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -2629,7 +2627,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -2706,7 +2704,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "no_changes",
         "ok",
@@ -2838,7 +2836,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "changed",
@@ -2903,7 +2901,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "changed",
         "no_changes",
@@ -2923,7 +2921,7 @@
       "envelope_schema": "fleet-notice-set-envelope",
       "error_schema": "error",
       "exit_codes": {
-        "0": "notice saved; notice unchanged",
+        "0": "notice previewed; notice saved; notice unchanged",
         "1": "unexpected Meridian bug",
         "130": "process interrupted; no JSON envelope is emitted",
         "2": "user or configuration error",
@@ -2933,12 +2931,19 @@
       "interrupt_behavior": "exit_130_without_envelope",
       "machine_flags": [
         "--until",
-        "--for",
+        "--client",
+        "--dry-run",
         "--yes",
         "--json",
         "--context"
       ],
       "outcomes": [
+        {
+          "category": "none",
+          "exit_code": 0,
+          "meaning": "notice previewed",
+          "status": "ok"
+        },
         {
           "category": "none",
           "exit_code": 0,
@@ -2970,8 +2975,9 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
+        "ok",
         "changed",
         "no_changes",
         "failed"
@@ -2998,7 +3004,7 @@
       "failure_data_schema": "empty-data",
       "interrupt_behavior": "exit_130_without_envelope",
       "machine_flags": [
-        "--for",
+        "--client",
         "--json",
         "--context"
       ],
@@ -3028,7 +3034,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -3098,7 +3104,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -3129,7 +3135,7 @@
       "machine_flags": [
         "--user-agent",
         "--accept",
-        "--person",
+        "--client",
         "--suffix",
         "--json",
         "--context"
@@ -3160,7 +3166,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -3173,21 +3179,19 @@
       ],
       "command": "fleet.routing",
       "data_schema": "fleet-routing",
-      "description": "Read or review ru-split, full, or named client policies; explain a destination",
+      "description": "Read or change the fleet's client routing policy, or explain a destination",
       "envelope_schema": "fleet-routing-envelope",
       "error_schema": "error",
       "exit_codes": {
-        "0": "the current policy and choices were read; the policy is already selected; dry run: the policy change was reviewed; the reviewed policy was applied",
+        "0": "the current policy and choices were read",
         "1": "unexpected Meridian bug",
         "130": "process interrupted; no JSON envelope is emitted",
-        "2": "invalid policy or confirmation missing",
-        "3": "review, apply, or local-state failure"
+        "2": "user or configuration error",
+        "3": "system or infrastructure failure"
       },
       "failure_data_schema": "empty-data",
       "interrupt_behavior": "exit_130_without_envelope",
       "machine_flags": [
-        "--dry-run",
-        "--yes",
         "--json",
         "--context"
       ],
@@ -3199,33 +3203,15 @@
           "status": "ok"
         },
         {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "the policy is already selected",
-          "status": "no_changes"
-        },
-        {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "dry run: the policy change was reviewed",
-          "status": "ok"
-        },
-        {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "the reviewed policy was applied",
-          "status": "changed"
-        },
-        {
           "category": "user",
           "exit_code": 2,
-          "meaning": "invalid policy or confirmation missing",
+          "meaning": "user or configuration error",
           "status": "failed"
         },
         {
           "category": "system",
           "exit_code": 3,
-          "meaning": "review, apply, or local-state failure",
+          "meaning": "system or infrastructure failure",
           "status": "failed"
         },
         {
@@ -3235,11 +3221,9 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
-        "no_changes",
-        "changed",
         "failed"
       ]
     },
@@ -3265,7 +3249,7 @@
       "failure_data_schema": "empty-data",
       "interrupt_behavior": "exit_130_without_envelope",
       "machine_flags": [
-        "--person",
+        "--client",
         "--format",
         "--port",
         "--network",
@@ -3299,7 +3283,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -3370,7 +3354,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "changed",
@@ -3510,7 +3494,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -3568,7 +3552,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -3639,7 +3623,7 @@
       "argv": [
         "node",
         "restart",
-        "NAME"
+        "NODE"
       ],
       "command": "node.restart",
       "data_schema": "node-restart",
@@ -3761,7 +3745,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "no_changes",
         "changed",
@@ -3828,7 +3812,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "changed",
         "no_changes",
@@ -3884,7 +3868,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4020,7 +4004,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -4089,7 +4073,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -4161,7 +4145,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -4235,7 +4219,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
@@ -4321,7 +4305,7 @@
         "0": "the override was added and applied",
         "1": "unexpected Meridian bug",
         "130": "process interrupted; no JSON envelope is emitted",
-        "2": "unknown exit or route, or invalid values",
+        "2": "unknown exit or route, invalid values, or confirmation missing",
         "3": "apply or local-state failure"
       },
       "failure_data_schema": "empty-data",
@@ -4330,6 +4314,7 @@
         "--via",
         "--preset",
         "--name",
+        "--yes",
         "--json",
         "--context"
       ],
@@ -4343,7 +4328,7 @@
         {
           "category": "user",
           "exit_code": 2,
-          "meaning": "unknown exit or route, or invalid values",
+          "meaning": "unknown exit or route, invalid values, or confirmation missing",
           "status": "failed"
         },
         {
@@ -4359,7 +4344,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4408,7 +4393,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4430,7 +4415,7 @@
         "0": "the override was removed and applied",
         "1": "unexpected Meridian bug",
         "130": "process interrupted; no JSON envelope is emitted",
-        "2": "unknown exit or route, or invalid values",
+        "2": "unknown exit or route, invalid values, or confirmation missing",
         "3": "apply or local-state failure"
       },
       "failure_data_schema": "empty-data",
@@ -4450,7 +4435,7 @@
         {
           "category": "user",
           "exit_code": 2,
-          "meaning": "unknown exit or route, or invalid values",
+          "meaning": "unknown exit or route, invalid values, or confirmation missing",
           "status": "failed"
         },
         {
@@ -4466,7 +4451,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4475,68 +4460,13 @@
     {
       "argv": [
         "server",
-        "list"
+        "billing",
+        "SERVER"
       ],
-      "command": "server.list",
-      "data_schema": "server-list",
-      "description": "List saved servers with reviewed allowances and payment dates",
-      "envelope_schema": "server-list-envelope",
-      "error_schema": "error",
-      "exit_codes": {
-        "0": "saved servers and reviewed metadata were read",
-        "1": "unexpected Meridian bug",
-        "130": "process interrupted; no JSON envelope is emitted",
-        "2": "user or configuration error",
-        "3": "system or infrastructure failure"
-      },
-      "failure_data_schema": "empty-data",
-      "interrupt_behavior": "exit_130_without_envelope",
-      "machine_flags": [
-        "--json",
-        "--context"
-      ],
-      "outcomes": [
-        {
-          "category": "none",
-          "exit_code": 0,
-          "meaning": "saved servers and reviewed metadata were read",
-          "status": "ok"
-        },
-        {
-          "category": "user",
-          "exit_code": 2,
-          "meaning": "user or configuration error",
-          "status": "failed"
-        },
-        {
-          "category": "system",
-          "exit_code": 3,
-          "meaning": "system or infrastructure failure",
-          "status": "failed"
-        },
-        {
-          "category": "bug",
-          "exit_code": 1,
-          "meaning": "unexpected Meridian bug",
-          "status": "failed"
-        }
-      ],
-      "stability": "preview",
-      "statuses": [
-        "ok",
-        "failed"
-      ]
-    },
-    {
-      "argv": [
-        "server",
-        "set",
-        "NAME"
-      ],
-      "command": "server.set",
+      "command": "server.billing",
       "data_schema": "server-set",
       "description": "Review and apply a server's allowance, provider, or payment date",
-      "envelope_schema": "server-set-envelope",
+      "envelope_schema": "server-billing-envelope",
       "error_schema": "error",
       "exit_codes": {
         "0": "current metadata was read; metadata is unchanged; dry run: server metadata was reviewed; reviewed server metadata was applied",
@@ -4602,11 +4532,66 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "no_changes",
         "changed",
+        "failed"
+      ]
+    },
+    {
+      "argv": [
+        "server",
+        "list"
+      ],
+      "command": "server.list",
+      "data_schema": "server-list",
+      "description": "List saved servers with reviewed allowances and payment dates",
+      "envelope_schema": "server-list-envelope",
+      "error_schema": "error",
+      "exit_codes": {
+        "0": "saved servers and reviewed metadata were read",
+        "1": "unexpected Meridian bug",
+        "130": "process interrupted; no JSON envelope is emitted",
+        "2": "user or configuration error",
+        "3": "system or infrastructure failure"
+      },
+      "failure_data_schema": "empty-data",
+      "interrupt_behavior": "exit_130_without_envelope",
+      "machine_flags": [
+        "--json",
+        "--context"
+      ],
+      "outcomes": [
+        {
+          "category": "none",
+          "exit_code": 0,
+          "meaning": "saved servers and reviewed metadata were read",
+          "status": "ok"
+        },
+        {
+          "category": "user",
+          "exit_code": 2,
+          "meaning": "user or configuration error",
+          "status": "failed"
+        },
+        {
+          "category": "system",
+          "exit_code": 3,
+          "meaning": "system or infrastructure failure",
+          "status": "failed"
+        },
+        {
+          "category": "bug",
+          "exit_code": 1,
+          "meaning": "unexpected Meridian bug",
+          "status": "failed"
+        }
+      ],
+      "stability": "stable",
+      "statuses": [
+        "ok",
         "failed"
       ]
     },
@@ -4727,7 +4712,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4796,7 +4781,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "changed",
         "ok",
@@ -4852,7 +4837,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"
@@ -4909,7 +4894,7 @@
           "status": "failed"
         }
       ],
-      "stability": "preview",
+      "stability": "stable",
       "statuses": [
         "ok",
         "failed"

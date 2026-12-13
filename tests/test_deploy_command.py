@@ -349,3 +349,44 @@ def test_cloudflare_advice_never_proxies_a_self_steal_domain(extra: dict[str, ob
     text = out.file.getvalue()
     assert advice in text
     assert ("Proxied (orange)" in text) != ("Keep it DNS only" in text)
+
+
+def test_deploy_prints_panel_access_and_setup_link_on_a_tty(tmp_home: Path, monkeypatch) -> None:
+    from meridian.commands import panel as panel_command
+    from tests.support.control_service import ADMIN_TOKEN, serve_control
+
+    monkeypatch.setattr(cli, "DISABLE_UPDATE_CHECK", True)
+    with serve_control(tmp_home, public_path="/s3cret") as url:
+        runtime = _fake_runtime()
+
+        def save_applied(draft):
+            ClusterConfig(
+                panel=PanelConfig(url=url, api_token=ADMIN_TOKEN, server_ip="198.51.100.10"),
+                topology_intent=draft.to_intent(),
+            ).save()
+            return SimpleNamespace(all_succeeded=True, failed=[], plan_hash="h" * 64)
+
+        runtime.apply.side_effect = save_applied
+        with (
+            patch("meridian.commands.deploy.has_tty", return_value=True),
+            patch("meridian.commands.deploy.offer_recovery_key"),
+            patch.object(panel_command, "print_panel_access", wraps=panel_command.print_panel_access) as panel_spy,
+        ):
+            result = _deploy_with(runtime, [("ok", "exit IP 198.51.100.10")])
+
+        output = unstyle(result.output)
+        assert result.exit_code == 0, output
+        panel_spy.assert_called_once()
+        assert panel_spy.call_args.kwargs == {"setup_link": False}
+        assert "Meridian web panel" in output
+        assert f"{url}/#setup=" in output
+
+        with (
+            patch("meridian.commands.deploy.has_tty", return_value=True),
+            patch("meridian.commands.deploy.offer_recovery_key"),
+            patch.object(panel_command, "print_panel_access", wraps=panel_command.print_panel_access) as json_spy,
+        ):
+            json_result = _deploy_with(runtime, [("ok", "exit IP 198.51.100.10")], args=("--json",))
+
+        assert json_result.exit_code == 0, json_result.output
+        json_spy.assert_not_called()

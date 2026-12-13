@@ -918,6 +918,18 @@
       "title": "Node Id",
       "type": "string"
     },
+    "reported": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NodeStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Document the last agent report evaluated (`target`), when known."
+    },
     "revision": {
       "anyOf": [
         {

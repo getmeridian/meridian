@@ -34,6 +34,7 @@
 - **Normalize asynchronous observations** — compare UFW rules as `shlex` tokens and read Realm's version before feature suffixes.
 - **A failed postcondition names its predicate** — drivers put plain `mismatches` on the observation (never file contents, which carry secret paths). After an nginx reload, wait for the listener: new ports open shortly after `reload` returns.
 - **The node's architecture picks both builds** — read `uname -m` once per apply for the agent build and the Xray pin, or an ARM exit gets a core that never starts.
+- **Fail fast only on the current document's report** — after `put_node()` bumps a node's revision (e.g., cross-architecture restore replacing an `x86_64` spec with `aarch64`), check `status.reported_current` before aborting on `status.failed` so stale failures from the prior revision do not abort before the agent applies the new spec.
 - **Only a step-boundary `OperationCancelledError` is `cancelled`** — timeouts and killed processes stay `unknown`.
 - **Attest server artifacts against their own inputs** (target, pins, own stamp) — hashing the whole deployment re-runs every server on any edit.
 - **Delete, never mark inactive** — give a kind an idempotent `retire()` (404 = done) before adding it to `RETIREMENT_ORDER`; the one exception is `forget_server()` for an unreachable removed server, on the operator's word.

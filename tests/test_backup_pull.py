@@ -435,3 +435,25 @@ def test_a_partial_copy_from_a_stale_manager_keeps_prior_confirmation(
         assert not client.backup_status().has_deployer_state
         assert saved_snapshots() == [full.path]  # the default restore still picks the complete file
         assert list((snapshots_dir() / "partial").glob("*.snapshot"))
+
+
+def test_backup_revoke_confirms_unless_yes_is_passed(fleet: ClusterConfig, monkeypatch: pytest.MonkeyPatch) -> None:
+    import typer
+    from typer.testing import CliRunner
+
+    from meridian.cli import app
+
+    with ControlClient(fleet.panel.url, ADMIN_TOKEN) as client:
+        device = client.register_device_key("lost-laptop", generate_key_pair().public)
+
+    monkeypatch.setattr(backup_commands, "confirm", lambda *_args, **_kwargs: False)
+    with pytest.raises(typer.Exit) as declined:
+        backup_commands.run_revoke(device.id)
+    assert declined.value.exit_code == 1
+    with ControlClient(fleet.panel.url, ADMIN_TOKEN) as client:
+        assert next(d for d in client.device_keys() if d.id == device.id).revoked_at is None
+
+    revoked = CliRunner().invoke(app, ["backup", "revoke", device.id, "--yes"])
+    assert revoked.exit_code == 0, revoked.output
+    with ControlClient(fleet.panel.url, ADMIN_TOKEN) as client:
+        assert next(d for d in client.device_keys() if d.id == device.id).revoked_at is not None

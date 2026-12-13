@@ -644,11 +644,7 @@
           "type": "string"
         },
         "status": {
-          "enum": [
-            "ok",
-            "changed",
-            "no_changes"
-          ],
+          "const": "ok",
           "title": "Status",
           "type": "string"
         },
@@ -761,9 +757,7 @@
   "description": "Envelope schema for `meridian fleet routing --json`.",
   "discriminator": {
     "mapping": {
-      "changed": "#/$defs/_FleetRoutingSuccessEnvelope",
       "failed": "#/$defs/_FleetRoutingTerminalEnvelope",
-      "no_changes": "#/$defs/_FleetRoutingSuccessEnvelope",
       "ok": "#/$defs/_FleetRoutingSuccessEnvelope"
     },
     "propertyName": "status"

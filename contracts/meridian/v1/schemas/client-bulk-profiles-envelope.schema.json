@@ -969,11 +969,11 @@
       "title": "Summary",
       "type": "object"
     },
-    "_ClientBulkSetProfilesSuccessEnvelope": {
+    "_ClientBulkProfilesSuccessEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "client.bulk.set-profiles",
+          "const": "client.bulk.profiles",
           "title": "Command",
           "type": "string"
         },
@@ -1043,14 +1043,14 @@
         "errors",
         "data"
       ],
-      "title": "_ClientBulkSetProfilesSuccessEnvelope",
+      "title": "_ClientBulkProfilesSuccessEnvelope",
       "type": "object"
     },
-    "_ClientBulkSetProfilesTerminalEnvelope": {
+    "_ClientBulkProfilesTerminalEnvelope": {
       "additionalProperties": false,
       "properties": {
         "command": {
-          "const": "client.bulk.set-profiles",
+          "const": "client.bulk.profiles",
           "title": "Command",
           "type": "string"
         },
@@ -1120,24 +1120,24 @@
         "errors",
         "data"
       ],
-      "title": "_ClientBulkSetProfilesTerminalEnvelope",
+      "title": "_ClientBulkProfilesTerminalEnvelope",
       "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
-      "failed": "#/$defs/_ClientBulkSetProfilesTerminalEnvelope",
-      "ok": "#/$defs/_ClientBulkSetProfilesSuccessEnvelope"
+      "failed": "#/$defs/_ClientBulkProfilesTerminalEnvelope",
+      "ok": "#/$defs/_ClientBulkProfilesSuccessEnvelope"
     },
     "propertyName": "status"
   },
   "oneOf": [
     {
-      "$ref": "#/$defs/_ClientBulkSetProfilesSuccessEnvelope"
+      "$ref": "#/$defs/_ClientBulkProfilesSuccessEnvelope"
     },
     {
-      "$ref": "#/$defs/_ClientBulkSetProfilesTerminalEnvelope"
+      "$ref": "#/$defs/_ClientBulkProfilesTerminalEnvelope"
     }
   ],
-  "title": "ClientBulkSetProfilesOutputEnvelope"
+  "title": "ClientBulkProfilesOutputEnvelope"
 }

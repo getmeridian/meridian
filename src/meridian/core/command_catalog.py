@@ -91,7 +91,7 @@ def _verification(subject: str) -> list[CommandOutcome]:
 def _route_mutation(success: str) -> list[CommandOutcome]:
     return [
         _ok(success),
-        _user("unknown exit or route, or invalid values"),
+        _user("unknown exit or route, invalid values, or confirmation missing"),
         _system("apply or local-state failure"),
         _BUG,
     ]
@@ -100,18 +100,18 @@ def _route_mutation(success: str) -> list[CommandOutcome]:
 # Every public command, keyed by its dotted path; None means human output only.
 COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
     "token.capabilities": CommandOutput(
-        data_schema="token-capabilities", outcomes=[_ok("capabilities listed"), *_FAILURES], stability="preview"
+        data_schema="token-capabilities", outcomes=[_ok("capabilities listed"), *_FAILURES], stability="stable"
     ),
     "token.list": CommandOutput(
-        data_schema="token-list", outcomes=[_ok("token metadata listed"), *_FAILURES], stability="preview"
+        data_schema="token-list", outcomes=[_ok("token metadata listed"), *_FAILURES], stability="stable"
     ),
     "token.create": CommandOutput(
         data_schema="token-create-result",
         outcomes=[_ok("token issued", status="changed"), _ok("token permissions previewed"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
     "token.revoke": CommandOutput(
-        data_schema="token-record", outcomes=[_ok("token revoked"), *_FAILURES], stability="preview"
+        data_schema="token-record", outcomes=[_ok("token revoked"), *_FAILURES], stability="stable"
     ),
     "setup": None,
     "deploy": CommandOutput(
@@ -127,7 +127,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             ),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "help": None,
     "client.add": CommandOutput(
@@ -160,15 +160,15 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _user("history is off, client not found, or invalid days"),
             *_PANEL_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "client.preview": CommandOutput(
-        data_schema="subscription-preview", outcomes=[_ok("format preview read"), *_FAILURES], stability="preview"
+        data_schema="subscription-preview", outcomes=[_ok("format preview read"), *_FAILURES], stability="stable"
     ),
     "fleet.response-rules.test": CommandOutput(
         data_schema="response-rule-decision",
         outcomes=[_ok("app response rule test read"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
     "client.routing": CommandOutput(
         data_schema="client-routing",
@@ -178,7 +178,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("private policy unchanged", status="no_changes"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     **{
         f"client.bulk.{action}": CommandOutput(
@@ -196,8 +196,8 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             "tag",
             "devices",
             "renewal",
-            "set-profiles",
-            "delete",
+            "profiles",
+            "remove",
             "undo",
             "receipt",
         )
@@ -323,17 +323,17 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
     "route.add": CommandOutput(
         data_schema="route-mutation",
         outcomes=_route_mutation("the override was added and applied"),
-        stability="preview",
+        stability="stable",
     ),
     "route.list": CommandOutput(
         data_schema="route-list",
         outcomes=[_ok("overrides were listed"), _user("unknown exit or configuration error"), _BUG],
-        stability="preview",
+        stability="stable",
     ),
     "route.remove": CommandOutput(
         data_schema="route-mutation",
         outcomes=_route_mutation("the override was removed and applied"),
-        stability="preview",
+        stability="stable",
     ),
     "fleet.status": CommandOutput(
         data_schema="fleet-status",
@@ -360,7 +360,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
     "fleet.history": CommandOutput(
         data_schema="fleet-history",
         outcomes=[_ok("the recorded revisions were listed"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.events": CommandOutput(
         data_schema="fleet-events",
@@ -374,12 +374,12 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _user("history is off or invalid days"),
             *_PANEL_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.export": CommandOutput(
         data_schema="fleet-export",
         outcomes=[_ok("the fleet document was exported"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
     **{
         f"fleet.{key}": CommandOutput(
@@ -390,7 +390,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
                 _ok("the reviewed setting was saved", status="changed"),
                 *_FAILURES,
             ],
-            stability="preview",
+            stability="stable",
         )
         for key in ("title", "refresh")
     },
@@ -405,15 +405,20 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _system("review, apply, or local-state failure"),
             _BUG,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.notice.show": CommandOutput(
-        data_schema="notice-state", outcomes=[_ok("notice read"), *_FAILURES], stability="preview"
+        data_schema="notice-state", outcomes=[_ok("notice read"), *_FAILURES], stability="stable"
     ),
     "fleet.notice.set": CommandOutput(
         data_schema="notice-state",
-        outcomes=[_ok("notice saved", status="changed"), _ok("notice unchanged", status="no_changes"), *_FAILURES],
-        stability="preview",
+        outcomes=[
+            _ok("notice previewed"),
+            _ok("notice saved", status="changed"),
+            _ok("notice unchanged", status="no_changes"),
+            *_FAILURES,
+        ],
+        stability="stable",
     ),
     "fleet.language": CommandOutput(
         data_schema="language-state",
@@ -423,7 +428,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("language unchanged", status="no_changes"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.notice.clear": CommandOutput(
         data_schema="notice-state",
@@ -432,7 +437,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("notice already absent", status="no_changes"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     **{
         "profile." + action: CommandOutput(
@@ -443,7 +448,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
                 _ok("reviewed grants were applied", status="changed"),
                 *_FAILURES,
             ],
-            stability="preview",
+            stability="stable",
         )
         for action in ("add", "set", "remove", "list")
     },
@@ -451,14 +456,9 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
         data_schema="fleet-routing",
         outcomes=[
             _ok("the current policy and choices were read"),
-            _ok("the policy is already selected", status="no_changes"),
-            _ok("dry run: the policy change was reviewed"),
-            _ok("the reviewed policy was applied", status="changed"),
-            _user("invalid policy or confirmation missing"),
-            _system("review, apply, or local-state failure"),
-            _BUG,
+            *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.routing.set": CommandOutput(
         data_schema="fleet-routing",
@@ -468,10 +468,10 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("policy unchanged", status="no_changes"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "fleet.routing.explain": CommandOutput(
-        data_schema="delivery-explanation", outcomes=[_ok("destination explained"), *_FAILURES], stability="preview"
+        data_schema="delivery-explanation", outcomes=[_ok("destination explained"), *_FAILURES], stability="stable"
     ),
     "fleet.import": CommandOutput(
         data_schema="fleet-import",
@@ -486,15 +486,15 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _system("apply, panel, or local-state failure"),
             _BUG,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "server.add": None,
     "server.list": CommandOutput(
         data_schema="server-list",
         outcomes=[_ok("saved servers and reviewed metadata were read"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
-    "server.set": CommandOutput(
+    "server.billing": CommandOutput(
         data_schema="server-set",
         outcomes=[
             _ok("current metadata was read"),
@@ -503,13 +503,13 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("reviewed server metadata was applied", status="changed"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "server.remove": None,
     "context.list": CommandOutput(
         data_schema="context-list",
         outcomes=[_ok("contexts were listed from local state"), _user("context or local-state error"), _BUG],
-        stability="preview",
+        stability="stable",
     ),
     "context.use": None,
     "context.rename": None,
@@ -541,7 +541,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _system(),
             _BUG,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "apply": CommandOutput(
         data_schema="apply-command-data",
@@ -551,13 +551,13 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("changes were applied", status="changed"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "panel": None,
     "privacy.show": CommandOutput(
         data_schema="privacy-state",
         outcomes=[_ok("privacy settings and changes were read"), *_FAILURES],
-        stability="preview",
+        stability="stable",
     ),
     "privacy.set": CommandOutput(
         data_schema="privacy-update",
@@ -566,7 +566,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
             _ok("privacy settings already match", status="no_changes"),
             *_FAILURES,
         ],
-        stability="preview",
+        stability="stable",
     ),
     "scan": None,
     "migrate": None,
@@ -591,7 +591,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
     "api.workflow": CommandOutput(
         data_schema="api-workflow",
         outcomes=[_ok("workflow contract was returned"), _user("workflow name is unknown"), _system(), _BUG],
-        stability="preview",
+        stability="stable",
     ),
 }
 

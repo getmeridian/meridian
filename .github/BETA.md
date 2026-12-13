@@ -1,7 +1,7 @@
 > [!WARNING]
 > **This is a beta of Meridian 4.** The installer on getmeridian.org installs it, because the site documents Meridian 4; on a computer with 3.x it replaces your 3.x command, so use the alias below to keep both. `pip`, `uv`, and `meridian update` on 3.x stay on 3.x, and your 3.x servers keep working.
 
-**Use a separate, fresh server you can wipe.** Meridian 3.x and 4 cannot share a server: both need port 443. Meridian 4 refuses to deploy onto a server that still runs 3.x; replacing a 3.x server means tearing it down first, and every one of its users needs a new link.
+**Use a separate, fresh server you can wipe.** Meridian 3.x and 4 cannot share a server: both need port 443. Meridian 4 refuses to deploy onto a server that still runs 3.x and its `meridian teardown` never touches 3.x; to reuse a dedicated 3.x VPS instead (never wipe a shared server), reinstall the OS at your provider or remove 3.x with `uvx --from 'meridian-vpn<4' meridian teardown IP` first — its current users lose access and need new links.
 
 ### Try it next to 3.x
 
@@ -41,7 +41,7 @@ Open a [Meridian 4 beta report](https://github.com/getmeridian/meridian/issues/n
 > [!WARNING]
 > **Это бета-версия Meridian 4.** Она не устанавливается сама: `pip`, `uv`, установочный скрипт и `meridian update` в 3.x её пропускают. Ваши серверы на 3.x продолжают работать.
 
-**Используйте отдельный новый сервер, который не жалко переустановить.** Meridian 3.x и 4 не могут работать на одном сервере: обоим нужен порт 443. Meridian 4 откажется разворачиваться на сервере, где ещё работает 3.x; чтобы заменить такой сервер, его сначала нужно очистить, и всем его пользователям понадобится новая ссылка.
+**Используйте отдельный новый сервер, который не жалко переустановить.** Meridian 3.x и 4 не могут работать на одном сервере: обоим нужен порт 443. Meridian 4 откажется разворачиваться на сервере с 3.x, а его `meridian teardown` не удаляет 3.x; если вы переиспользуете выделенный сервер 3.x (никогда не стирайте общий сервер), сначала переустановите ОС у провайдера или удалите 3.x командой `uvx --from 'meridian-vpn<4' meridian teardown IP` — текущие пользователи потеряют доступ и им понадобятся новые ссылки.
 
 ### Как попробовать рядом с 3.x
 

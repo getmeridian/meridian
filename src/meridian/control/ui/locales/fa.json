@@ -784,7 +784,7 @@
   "bulk.nodes": "سندهای گره که تغییر می‌کنند: {count}.",
   "bulk.confirm": "این تغییرات بازبینی‌شده برای {count} نفر اعمال شود؟",
   "bulk.json_confirm": "تغییر گروهی در حالت JSON به --yes نیاز دارد؛ برای پیش‌نمایش از --dry-run استفاده کنید.",
-  "bulk.selection_conflict": "از --person یا فیلترهای جست‌وجو استفاده کنید.",
+  "bulk.selection_conflict": "از --client یا فیلترهای جست‌وجو استفاده کنید.",
   "bulk.receipt": "رسید: {id}",
   "bulk.receipt_title": "رسید عملیات",
   "bulk.undo": "برگرداندن تغییرات",

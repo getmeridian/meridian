@@ -17,6 +17,7 @@ from meridian.core.topology import ExitIntent
 
 WEB_PROXY_PORT_BASE = 19000
 WEB_PROXY_DECOY_PORT_BASE = 19500
+WEB_PROXY_API_PORT_BASE = 20000
 
 
 def web_proxy_runtime_id(exit_id: str) -> str:
@@ -51,6 +52,12 @@ def compile_exit_web_proxy(
         base=WEB_PROXY_DECOY_PORT_BASE,
         size=500,
     )
+    api_port = ports.auxiliary_tcp(
+        exit_.server_ref,
+        f"webproxy:{exit_.id}:api",
+        base=WEB_PROXY_API_PORT_BASE,
+        size=500,
+    )
     tls_port = ports.auxiliary_tcp(
         exit_.server_ref,
         f"tls:{exit_.id}:{hostname}:443",
@@ -68,6 +75,7 @@ def compile_exit_web_proxy(
             base_path=web_proxy.base_path,
             listen_port=listen_port,
             decoy_port=decoy_port,
+            api_port=api_port,
             carrier=web_proxy.carrier,
             padding_mode=web_proxy.padding_mode,
         ),

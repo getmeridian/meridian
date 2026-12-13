@@ -6,12 +6,11 @@
  * static HTML. Pages without a locale version (blog, 404) keep English content and
  * swap only the shell text (nav, footer, `data-t`) to the reader's language.
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { LOCALE_INFO, LOCALES, dirOf, type Locale } from '../i18n/locales';
 import { shell, type ShellKey } from '../i18n/shell';
+import { projectVersion } from '../lib/project.mjs';
 
 interface Props {
   title: string;
@@ -56,7 +55,7 @@ const ogImageType = ogImageURL.pathname.endsWith('.webp')
     ? 'image/png'
     : 'image/jpeg';
 const feedHref = rssHref ?? `/${locale}/blog/rss.xml`;
-const version = fs.readFileSync(path.resolve('../VERSION'), 'utf8').trim();
+const version = projectVersion();
 const bodyFont = {
   en: ['/fonts/source-sans-3-latin.woff2'],
   ru: ['/fonts/source-sans-3-latin.woff2', '/fonts/source-sans-3-cyrillic.woff2'],

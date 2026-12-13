@@ -40,9 +40,13 @@ def test_profile_commands_and_bulk_assignment_are_public_with_review_flags():
         assert result.exit_code == 0, result.output
         if command != "list":
             assert "--yes" in unstyle(result.output) and "--dry-run" in unstyle(result.output)
-    bulk = runner.invoke(app, ["client", "bulk", "set-profiles", "--help"])
+    bulk = runner.invoke(app, ["client", "bulk", "profiles", "--help"])
     assert bulk.exit_code == 0, bulk.output
-    assert "--profile" in unstyle(bulk.output) and "--search" in unstyle(bulk.output)
+    assert (
+        "--set-profile" in unstyle(bulk.output)
+        and "--profile" in unstyle(bulk.output)
+        and "--search" in unstyle(bulk.output)
+    )
 
 
 @pytest.mark.parametrize("locale", ["en", "ru", "fa", "zh"])
@@ -76,10 +80,10 @@ def test_client_profile_review_and_bulk_commit_preserve_other_choices_and_creden
                 [
                     "client",
                     "bulk",
-                    "set-profiles",
-                    "--person",
+                    "profiles",
+                    "--client",
                     "service-person",
-                    "--profile",
+                    "--set-profile",
                     "default",
                     "--yes",
                     "--json",

@@ -1,6 +1,8 @@
 ---
-title: Управление клиентами
-description: Управление пользователями в веб-панели или через CLI, отправка страниц подключения, лимиты и ключи доступа.
+title: Пользователи VPN, подписки и лимиты трафика
+description: Как добавить пользователя через веб-панель Meridian или CLI, выдать QR-код или ссылку на подписку, задать срок действия и отозвать доступ.
+sidebar:
+  label: Управление клиентами
 ---
 
 Управлять пользователями можно из любого браузера во встроенной [веб-панели](#веб-панель) (`meridian panel`) или из терминала командой `meridian client`. Оба способа работают напрямую с одними и теми же учётными записями в SQLite сервиса управления — без `apply` и без SSH.
@@ -334,8 +336,8 @@ meridian fleet contact --text "" --link none --yes
 ## Сообщения от владельца
 
 ```bash
-meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --for person --yes
-meridian fleet notice show --for person --json
+meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --client person --yes
+meridian fleet notice show --client person --json
 meridian fleet notice clear --yes
 ```
 

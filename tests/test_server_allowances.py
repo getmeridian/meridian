@@ -58,7 +58,7 @@ def test_server_set_applies_the_exact_review_and_returns_metadata(tmp_home: Path
                 "--lang",
                 "en",
                 "server",
-                "set",
+                "billing",
                 current.control.server_ref,
                 "--allowance",
                 "20TB",
@@ -77,8 +77,8 @@ def test_server_set_applies_the_exact_review_and_returns_metadata(tmp_home: Path
         saved = client.presentation()
     assert result.exit_code == 0, result.output
     envelope = json.loads(result.stdout)
-    schema_model("server-set-envelope").model_validate_json(result.stdout)
-    assert envelope["command"] == "server.set" and envelope["status"] == "changed"
+    schema_model("server-billing-envelope").model_validate_json(result.stdout)
+    assert envelope["command"] == "server.billing" and envelope["status"] == "changed"
     assert envelope["data"]["metadata"]["allowance_bytes"] == 20 * 1024**4
     assert saved.servers[current.control.server_ref].model_dump(mode="json") == envelope["data"]["metadata"]
     assert ClusterConfig.load().topology_intent == current
@@ -143,7 +143,7 @@ def test_server_input_errors_use_the_selected_human_language(tmp_home: Path, loc
     current = single_exit_intent()
     ClusterConfig(topology_intent=current).save()
     result = CliRunner().invoke(
-        app, ["--lang", locale, "server", "set", current.control.server_ref, "--reset-day", "0", "--yes"]
+        app, ["--lang", locale, "server", "billing", current.control.server_ref, "--reset-day", "0", "--yes"]
     )
     assert result.exit_code == 2, result.output
     assert message in result.output
@@ -352,9 +352,9 @@ def test_invalid_set_values_return_plain_user_envelopes_before_review(tmp_home: 
     current = single_exit_intent()
     ClusterConfig(topology_intent=current).save()
     with patch("meridian.setup.runtime.SetupRuntime.review") as review:
-        result = CliRunner().invoke(app, ["server", "set", current.control.server_ref, *options, "--yes", "--json"])
+        result = CliRunner().invoke(app, ["server", "billing", current.control.server_ref, *options, "--yes", "--json"])
     assert result.exit_code == 2, result.output
-    schema_model("server-set-envelope").model_validate_json(result.stdout)
+    schema_model("server-billing-envelope").model_validate_json(result.stdout)
     assert json.loads(result.stdout)["errors"][0]["message"]
     review.assert_not_called()
 
@@ -362,7 +362,9 @@ def test_invalid_set_values_return_plain_user_envelopes_before_review(tmp_home: 
 def test_a_json_metadata_change_requires_yes_before_review(tmp_home: Path) -> None:
     current = single_exit_intent()
     with deployed(tmp_home, current), patch("meridian.setup.runtime.SetupRuntime.review") as review:
-        result = CliRunner().invoke(app, ["server", "set", current.control.server_ref, "--allowance", "20TB", "--json"])
+        result = CliRunner().invoke(
+            app, ["server", "billing", current.control.server_ref, "--allowance", "20TB", "--json"]
+        )
     assert result.exit_code == 2, result.output
     assert "--yes" in json.loads(result.stdout)["errors"][0]["message"]
     review.assert_not_called()
@@ -380,14 +382,14 @@ def test_reviewed_metadata_does_not_write_when_previewed_or_declined(tmp_home: P
         before = service.presentation()
         options = ["--dry-run", "--json"] if dry_run else []
         result = CliRunner().invoke(
-            app, ["--lang", "en", "server", "set", current.control.server_ref, "--allowance", "20TB", *options]
+            app, ["--lang", "en", "server", "billing", current.control.server_ref, "--allowance", "20TB", *options]
         )
         assert before == service.presentation()
     assert result.exit_code == (0 if dry_run else 1), result.output
     assert ClusterConfig.load().topology_intent == current
     apply.assert_not_called()
     if dry_run:
-        schema_model("server-set-envelope").model_validate_json(result.stdout)
+        schema_model("server-billing-envelope").model_validate_json(result.stdout)
         assert json.loads(result.stdout)["data"]["version"] == before.version
 
 

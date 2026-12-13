@@ -35,6 +35,7 @@ mod telemetry;
 pub mod timeutil;
 mod unit;
 pub mod verify;
+pub mod web_proxy;
 pub mod xray;
 mod xray_flow;
 mod xray_health;

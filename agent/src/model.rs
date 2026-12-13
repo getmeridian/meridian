@@ -243,6 +243,43 @@ pub struct Hysteria2UsersSpec {
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
+pub struct WebProxyConfigSpec {
+    pub id: String,
+    pub kind: String,
+    pub depends_on: Vec<String>,
+    pub path: String,
+    pub hostname: String,
+    pub base_path: String,
+    pub public_addr: String,
+    pub listen_port: u16,
+    pub decoy_port: u16,
+    pub carrier: String,
+    pub padding_mode: String,
+    #[serde(default)]
+    pub api_address: Option<String>,
+    #[serde(default)]
+    pub api_token: Option<String>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WebProxyUser {
+    pub expires_unix: Option<u64>,
+    pub user_id: String,
+    pub secret: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WebProxyUsersSpec {
+    pub id: String,
+    pub kind: String,
+    pub depends_on: Vec<String>,
+    pub users: Vec<WebProxyUser>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct BinaryPinSpec {
     pub id: String,
     pub kind: String,
@@ -265,6 +302,8 @@ pub enum Spec {
     XrayConfig(XrayConfigSpec),
     XrayUsers(XrayUsersSpec),
     Hysteria2Users(Hysteria2UsersSpec),
+    WebProxyConfig(WebProxyConfigSpec),
+    WebProxyUsers(WebProxyUsersSpec),
     BinaryPin(BinaryPinSpec),
     /// A contract kind this skeleton does not implement.
     Unsupported,
@@ -348,6 +387,51 @@ fn parse_spec(kind: &str, raw: &Value) -> Spec {
             s.users.iter().try_for_each(|u| check_user_id(&u.user_id))?;
             Ok(Spec::Hysteria2Users(s))
         }),
+        "web_proxy_config" => typed::<WebProxyConfigSpec>(raw).and_then(|s| {
+            crate::fsutil::check_path(&s.path)?;
+            check_web_proxy_hostname(&s.hostname)?;
+            check_web_proxy_base_path(&s.base_path)?;
+            check_web_proxy_public_addr(&s.public_addr)?;
+            if s.listen_port == 0 || s.decoy_port == 0 {
+                return Err("listen_port and decoy_port must be nonzero".into());
+            }
+            if !["https", "https-lanes", "websocket", "websocket-lanes"]
+                .contains(&s.carrier.as_str())
+            {
+                return Err(format!("unknown carrier {:?}", s.carrier));
+            }
+            if !["plain", "dd"].contains(&s.padding_mode.as_str()) {
+                return Err(format!("unknown padding_mode {:?}", s.padding_mode));
+            }
+            if s.api_address.is_some() != s.api_token.is_some() {
+                return Err("api_address and api_token must both be set or both be null".into());
+            }
+            if let Some(addr) = &s.api_address {
+                check_loopback(addr)?;
+            }
+            if let Some(token) = &s.api_token {
+                check_hash(token)?;
+            }
+            Ok(Spec::WebProxyConfig(s))
+        }),
+        "web_proxy_users" => typed::<WebProxyUsersSpec>(raw).and_then(|s| {
+            if s.users.len() > crate::web_proxy::MAX_WEB_PROXY_PROFILES {
+                return Err("web_proxy_users exceeds maximum user count".into());
+            }
+            let mut ids = std::collections::HashSet::with_capacity(s.users.len());
+            let mut secrets = std::collections::HashSet::with_capacity(s.users.len());
+            for user in &s.users {
+                check_user_id(&user.user_id)?;
+                check_web_proxy_secret(&user.secret)?;
+                if !ids.insert(user.user_id.as_str()) {
+                    return Err(format!("duplicate user_id {:?}", user.user_id));
+                }
+                if !secrets.insert(user.secret.as_str()) {
+                    return Err("duplicate web proxy secret".into());
+                }
+            }
+            Ok(Spec::WebProxyUsers(s))
+        }),
         "binary_pin" => typed::<BinaryPinSpec>(raw).and_then(|s| {
             check_mode(&s.mode)?;
             check_hash(&s.sha256)?;
@@ -424,6 +508,74 @@ fn check_hash(hash: &str) -> Result<(), String> {
     } else {
         Err("sha256 is not lowercase hex".into())
     }
+}
+
+fn check_web_proxy_secret(secret: &str) -> Result<(), String> {
+    if secret.len() == 32
+        && secret
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        Ok(())
+    } else {
+        Err("web proxy secret must be 32 lowercase hex characters".into())
+    }
+}
+
+fn check_web_proxy_hostname(hostname: &str) -> Result<(), String> {
+    if hostname.is_empty()
+        || hostname.len() > 253
+        || !hostname.contains('.')
+        || hostname.parse::<std::net::IpAddr>().is_ok()
+        || !hostname.is_ascii()
+    {
+        return Err(format!("invalid web proxy hostname {hostname:?}"));
+    }
+    for label in hostname.split('.') {
+        if label.is_empty()
+            || label.len() > 63
+            || label.starts_with('-')
+            || label.ends_with('-')
+            || !label
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        {
+            return Err(format!("invalid web proxy hostname {hostname:?}"));
+        }
+    }
+    Ok(())
+}
+
+fn check_web_proxy_base_path(base_path: &str) -> Result<(), String> {
+    if base_path.is_empty()
+        || base_path.len() > 128
+        || !base_path.is_ascii()
+        || base_path.starts_with('/')
+        || base_path.ends_with('/')
+    {
+        return Err("invalid web proxy base_path".into());
+    }
+    for segment in base_path.split('/') {
+        let mut bytes = segment.bytes();
+        let valid = bytes.next().is_some_and(|b| b.is_ascii_alphanumeric())
+            && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
+        if !valid {
+            return Err("invalid web proxy base_path segment".into());
+        }
+    }
+    Ok(())
+}
+
+fn check_web_proxy_public_addr(addr: &str) -> Result<(), String> {
+    let parsed: std::net::SocketAddr = addr
+        .parse()
+        .map_err(|_| format!("invalid web proxy public_addr {addr:?}"))?;
+    if parsed.port() != 443 || parsed.ip().is_unspecified() {
+        return Err(format!(
+            "web proxy public_addr {addr:?} must be a concrete IP on port 443"
+        ));
+    }
+    Ok(())
 }
 
 // ---- Enrollment, sessions, and stats ---------------------------------------------
@@ -568,6 +720,94 @@ mod tests {
             });
             let spec = Resource::parse(&raw).unwrap().spec;
             assert_eq!(matches!(spec, Spec::XrayConfig(_)), valid, "{address}");
+        }
+    }
+
+    #[test]
+    fn web_proxy_config_and_users_validation() {
+        let base_cfg = || {
+            json!({
+                "id": "webproxy-config",
+                "kind": "web_proxy_config",
+                "depends_on": [],
+                "path": "/etc/netagent/netweb.toml",
+                "hostname": "tg.example.com",
+                "base_path": "secretpath99",
+                "public_addr": "198.51.100.10:443",
+                "listen_port": 19123,
+                "decoy_port": 19512,
+                "carrier": "https",
+                "padding_mode": "dd",
+                "api_address": "127.0.0.1:20123",
+                "api_token": "a".repeat(64),
+            })
+        };
+        assert!(matches!(
+            Resource::parse(&base_cfg()).unwrap().spec,
+            Spec::WebProxyConfig(_)
+        ));
+        let mut no_api = base_cfg();
+        no_api["api_address"] = Value::Null;
+        no_api["api_token"] = Value::Null;
+        assert!(matches!(
+            Resource::parse(&no_api).unwrap().spec,
+            Spec::WebProxyConfig(_)
+        ));
+
+        for (field, value) in [
+            ("path", json!("/etc/passwd")),
+            ("hostname", json!("198.51.100.10")),
+            ("base_path", json!("/leading")),
+            ("public_addr", json!("198.51.100.10:8443")),
+            ("listen_port", json!(0)),
+            ("decoy_port", json!(0)),
+            ("carrier", json!("grpc")),
+            ("padding_mode", json!("tls")),
+            ("api_address", json!("0.0.0.0:20123")),
+            ("api_token", json!("not-hex")),
+            ("api_address", Value::Null),
+        ] {
+            let mut bad = base_cfg();
+            bad[field] = value;
+            assert!(
+                matches!(Resource::parse(&bad).unwrap().spec, Spec::Invalid(_)),
+                "expected invalid for {field}"
+            );
+        }
+
+        let sec1 = "11111111111111111111111111111111";
+        let sec2 = "22222222222222222222222222222222";
+        let good_users = json!({
+            "id": "webproxy-users",
+            "kind": "web_proxy_users",
+            "depends_on": ["webproxy-config"],
+            "users": [
+                {"user_id": "u-a", "secret": sec1},
+                {"user_id": "u-b", "secret": sec2, "expires_unix": 1800000000}
+            ]
+        });
+        assert!(matches!(
+            Resource::parse(&good_users).unwrap().spec,
+            Spec::WebProxyUsers(_)
+        ));
+
+        for bad_users in [
+            json!([{"user_id": "_idle", "secret": sec1}]),
+            json!([{"user_id": "u-a", "secret": "ABCD1111111111111111111111111111"}]),
+            json!([{"user_id": "u-a", "secret": "short"}]),
+            json!([{"user_id": "u-a", "secret": sec1}, {"user_id": "u-a", "secret": sec2}]),
+            json!([{"user_id": "u-a", "secret": sec1}, {"user_id": "u-b", "secret": sec1}]),
+        ] {
+            let raw = json!({
+                "id": "webproxy-users",
+                "kind": "web_proxy_users",
+                "depends_on": ["webproxy-config"],
+                "users": bad_users,
+            });
+            assert!(
+                matches!(Resource::parse(&raw).unwrap().spec, Spec::Invalid(_)),
+                "expected invalid for {raw}"
+            );
         }
     }
 }

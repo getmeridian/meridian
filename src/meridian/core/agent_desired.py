@@ -14,6 +14,7 @@ import base64
 import binascii
 import hashlib
 import ipaddress
+from collections.abc import Sequence
 from typing import Annotated, Any, Literal, Union
 
 from pydantic import AfterValidator, Field, RootModel, model_validator
@@ -36,7 +37,12 @@ from meridian.core.agent_types import (
     Version,
     canonical_sha256,
 )
-from meridian.core.inputs import HostnameValue, IPAddressValue, PortValue
+from meridian.core.inputs import HostnameValue, IPAddressValue, PortValue, is_ip
+from meridian.core.telegram_web_proxy import (
+    TelegramWebProxyCarrier,
+    TelegramWebProxyPaddingMode,
+    WebProxyBasePathValue,
+)
 
 MAX_RESOURCES = 1024
 MAX_USERS_PER_INBOUND = 10_000
@@ -260,7 +266,7 @@ class Hysteria2User(_ExpiringUser):
     )
 
 
-def _unique_users(users: list[VlessUser] | list[Hysteria2User]) -> None:
+def _unique_users(users: Sequence[VlessUser | Hysteria2User | WebProxyUser]) -> None:
     ids = [user.user_id for user in users]
     if len(ids) != len(set(ids)):
         raise ValueError("user_id values must be unique within an inbound")
@@ -291,6 +297,71 @@ class Hysteria2UsersResource(_ResourceBase):
     @model_validator(mode="after")
     def _unique(self) -> Hysteria2UsersResource:
         _unique_users(self.users)
+        return self
+
+
+class WebProxyConfigResource(_ResourceBase):
+    """The Telegram WEB proxy (`telemt`) configuration rendered deterministically to TOML.
+
+    Active accounts come from the sibling `web_proxy_users` resource. When only users
+    change and `netweb.service` is running, the agent atomically writes the rendered
+    TOML and hot-reloads `netweb.service` via SIGHUP without dropping active Telegram
+    sessions. A change to this resource restarts `netweb.service` via `restart_on`.
+    """
+
+    kind: Literal["web_proxy_config"] = "web_proxy_config"
+    path: AbsolutePath
+    hostname: HostnameValue
+    base_path: WebProxyBasePathValue
+    public_addr: str = Field(min_length=1, max_length=64)
+    listen_port: PortValue
+    decoy_port: PortValue
+    carrier: TelegramWebProxyCarrier
+    padding_mode: TelegramWebProxyPaddingMode
+    api_address: str | None = Field(
+        default=None,
+        pattern=r"^127\.0\.0\.1:[0-9]{1,5}$",
+        description="Loopback address of telemt's read-only `[server.api]` for reload confirmation.",
+    )
+    api_token: Sha256Hex | None = Field(
+        default=None,
+        description='Bearer token sent to `api_address` (written as `auth_header = "Bearer <token>"`).',
+    )
+
+    @model_validator(mode="after")
+    def _validate_web_proxy_config(self) -> WebProxyConfigResource:
+        if is_ip(self.hostname):
+            raise ValueError("Telegram WEB proxy hostname must be a domain name, not an IP address.")
+        if (self.api_address is None) != (self.api_token is None):
+            raise ValueError("api_address and api_token must both be set or both be null.")
+        if self.api_address is not None:
+            port = int(self.api_address.rsplit(":", 1)[1])
+            if not (1 <= port <= 65535):
+                raise ValueError("api_address port must be within 1..65535.")
+        return self
+
+
+class WebProxyUser(_ExpiringUser):
+    """A Telegram WEB proxy client (`telemt` WEB mode)."""
+
+    user_id: UserId
+    secret: str = Field(
+        pattern=r"^[0-9a-f]{32}$",
+        description="The person's 16-byte MTProxy secret for this WEB proxy endpoint, lowercase hex.",
+    )
+
+
+class WebProxyUsersResource(_ResourceBase):
+    """The complete client list of a node's Telegram WEB proxy, applied by hot-reloading `netweb.service`."""
+
+    kind: Literal["web_proxy_users"] = "web_proxy_users"
+    users: list[WebProxyUser] = Field(max_length=MAX_USERS_PER_INBOUND)
+
+    @model_validator(mode="after")
+    def _unique(self) -> WebProxyUsersResource:
+        _unique_users(self.users)
+        if len({user.secret for user in self.users}) != len(self.users):
+            raise ValueError("secret values must be unique within a WEB proxy")
         return self
 
 
@@ -370,6 +441,8 @@ AgentResource = Annotated[
         XrayConfigResource,
         XrayUsersResource,
         Hysteria2UsersResource,
+        WebProxyConfigResource,
+        WebProxyUsersResource,
         RealmForwarderResource,
         FirewallRuleResource,
         BinaryPinResource,
@@ -385,6 +458,8 @@ ResourceKind = Literal[
     "xray_config",
     "xray_users",
     "hysteria2_users",
+    "web_proxy_config",
+    "web_proxy_users",
     "realm_forwarder",
     "firewall_rule",
     "binary_pin",
@@ -397,7 +472,7 @@ class AgentResourceSpec(RootModel[AgentResource]):
 
 
 def _written_paths(resource: AgentResource) -> list[str]:
-    if isinstance(resource, FileResource | XrayConfigResource):
+    if isinstance(resource, FileResource | XrayConfigResource | WebProxyConfigResource):
         return [resource.path]
     if isinstance(resource, BinaryPinResource):
         return [resource.install_path]
@@ -459,9 +534,13 @@ class DesiredNodeState(AgentModel):
                     f"resource {resource.id!r} depends on {missing[0]!r}, which is not an earlier resource"
                 )
             seen.add(resource.id)
-        for kind in ("xray_config", "agent_upgrade"):
+        for kind in ("xray_config", "web_proxy_config", "web_proxy_users", "agent_upgrade"):
             if sum(1 for item in self.resources if item.kind == kind) > 1:
                 raise ValueError(f"a node has at most one {kind} resource")
+        if any(item.kind == "web_proxy_users" for item in self.resources) and not any(
+            item.kind == "web_proxy_config" for item in self.resources
+        ):
+            raise ValueError("web_proxy_users requires a web_proxy_config resource")
         paths = [path for item in self.resources for path in _written_paths(item)]
         if len(paths) != len(set(paths)):
             raise ValueError("two resources write the same path")

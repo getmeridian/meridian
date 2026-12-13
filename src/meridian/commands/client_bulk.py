@@ -43,10 +43,16 @@ from meridian.i18n import t
 from meridian.people_adoption import finish_people_adoption, require_people_service
 from meridian.renderers import emit_json
 
+# Wire action names stay stable on the HTTP API; CLI subcommands use the Meridian vocabulary.
+_CLI_ACTION_NAMES: dict[BulkActionName, str] = {
+    "set-profiles": "profiles",
+    "delete": "remove",
+}
+
 
 def parse_bulk_action(action: BulkActionName, options: dict[str, Any]) -> BulkAction:
     if action == "set-profiles":
-        params = {"profiles": options.get("profile")}
+        params = {"profiles": options.get("set_profile")}
     elif action == "extend":
         params = {
             name: bounded_integer(options[name], "--" + name, 1, 3650 if name == "days" else 120)
@@ -172,18 +178,18 @@ def emit_result(command: str, result: ClientBulkResult, operation: OperationCont
 
 def run_bulk(action: BulkActionName, options: dict[str, Any]) -> None:
     operation = OperationContext()
-    command = "client.bulk." + action
+    command = "client.bulk." + _CLI_ACTION_NAMES.get(action, action)
     with error_context(command, timer=operation.timer):
         try:
             query = people_query(options)
             parsed = parse_bulk_action(action, options)
-            persons = options.get("persons")
-            if persons and any(
+            clients = options.get("clients")
+            if clients and any(
                 query.selection_data()[key]
                 for key in ("q", "status", "tag", "profile", "expires", "quota", "never", "attention", "lifecycle")
             ):
                 fail(t("bulk.selection_conflict"), hint_type="user")
-            request = BulkPreviewRequest(action=parsed, usernames=persons, query=None if persons else query)
+            request = BulkPreviewRequest(action=parsed, usernames=clients, query=None if clients else query)
         except (ValidationError, ValueError, MeridianError) as exc:
             fail(validation_message(exc) if isinstance(exc, ValidationError) else str(exc), hint_type="user")
         dry_run, yes = options.get("dry_run", False), options.get("yes", False)

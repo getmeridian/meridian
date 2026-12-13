@@ -40,11 +40,13 @@ wait_for_webproxy() {
 wait_for_webproxy
 pass "meridian node telegram-proxy enabled telemt WEB mode and netweb.service is active"
 
-# Verify binary pin, version, permissions, and TOML structure on the real host.
+# Verify binary pin, version, permissions, unit hardening, and TOML structure on the real host.
 ssh root@"$EXIT_B_IP" "/usr/local/bin/netweb --version" | grep -q "3.5.17"
 mode=$(ssh root@"$EXIT_B_IP" "stat -c '%a' /etc/netagent/netweb.toml")
 test "$mode" = "600"
-pass "pinned /usr/local/bin/netweb 3.5.17 installed and /etc/netagent/netweb.toml is 0600"
+ssh root@"$EXIT_B_IP" "grep -qF 'beobachten = false' /etc/netagent/netweb.toml && grep -qF 'unknown_dc_file_log_enabled = false' /etc/netagent/netweb.toml && grep -qF 'max_profiles = 10000' /etc/netagent/netweb.toml"
+ssh root@"$EXIT_B_IP" "grep -qF -- '--log-level silent' /etc/systemd/system/netweb.service && grep -qF 'ExecReload=/bin/kill -HUP \$MAINPID' /etc/systemd/system/netweb.service && ! grep -qF 'ReadOnlyPaths=' /etc/systemd/system/netweb.service"
+pass "pinned /usr/local/bin/netweb 3.5.17 installed with silent unit, ExecReload, privacy flags, and 0600 TOML"
 
 # 3. Verify TLS certificate, decoy 404 parity, no-slash 404 (no 301), and active probe helper.
 cert_out=$(echo | openssl s_client -connect "$EXIT_B_IP:443" -servername "$TG_DOMAIN" 2>/dev/null \
@@ -104,8 +106,12 @@ PYEOF
 meridian plan >/dev/null
 pass "meridian check verified netweb.service, internal ports, and TLS cert; plan is converged"
 
-# 5. Live per-person sync via ctld -> netagent -> netweb.toml: add, connection page, rotate, zero-user decoy.
-meridian client add alice >/dev/null
+# 5. Live per-person hot-reload sync via ctld -> netagent -> netweb.service (ZERO restarts):
+#    open a live WEB session for `default` (user B), then add/rotate/remove `alice` (user A),
+#    verify `default`'s session survives, and verify 1 -> 0 -> 1 transitions keep the same PID/InvocationID.
+netweb_identity() {
+  ssh root@"$EXIT_B_IP" "systemctl show netweb.service --property=InvocationID,MainPID --value | paste -sd ':' -"
+}
 
 wait_for_toml_match() {
   local needle=$1
@@ -125,22 +131,118 @@ wait_for_toml_match() {
   return 1
 }
 
-ALICE_SECRET_1=$(python3 - "$TG_DOMAIN" "$BASE_PATH" <<'PYEOF'
+user_web_secret() {
+  local username=$1
+  python3 - "$username" "$TG_DOMAIN" "$BASE_PATH" <<'PYEOF'
 import sys
 from meridian.cluster import ClusterConfig
 from meridian.control.client import ControlClient
 from meridian.core.telegram_web_proxy import derive_web_proxy_secret
 
-domain, slug = sys.argv[1:]
+username, domain, slug = sys.argv[1:]
 cluster = ClusterConfig.load()
 with ControlClient(cluster.panel.url, cluster.panel.api_token, timeout=20) as client:
-    user = client.get_user("alice")
-    assert user is not None
+    user = client.get_user(username)
+    assert user is not None, f"missing user {username}"
     print(derive_web_proxy_secret(user.uuid, domain, slug))
 PYEOF
+}
+
+open_web_session() {
+  local secret_hex=$1
+  python3 - "$EXIT_B_IP" "$TG_DOMAIN" "$BASE_PATH" "$secret_hex" <<'PYEOF'
+import base64, hashlib, hmac, http.client, re, socket, ssl, sys
+
+ip, domain, slug, secret_hex = sys.argv[1:]
+client_secret = b"\xdd" + bytes.fromhex(secret_hex)
+cap = hmac.new(
+    client_secret,
+    f"tdesktop-web-proxy-bridge-v2\n{domain}\n{slug}".encode("ascii"),
+    hashlib.sha256,
+).digest()
+bridge = base64.urlsafe_b64encode(cap).rstrip(b"=").decode("ascii")
+
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+raw = socket.create_connection((ip, 443), timeout=15)
+tls = ctx.wrap_socket(raw, server_hostname=domain)
+conn = http.client.HTTPSConnection(ip, 443, context=ctx, timeout=15)
+conn.sock = tls
+
+conn.request("GET", f"/{slug}/?bridge={bridge}", headers={"Host": domain, "User-Agent": "Mozilla/5.0"})
+resp = conn.getresponse()
+body = resp.read().decode("utf-8", errors="replace")
+assert resp.status == 200, f"bridge GET failed: {resp.status}"
+m = re.search(r'let bootstrap="([A-Za-z0-9_-]{43})";', body)
+assert m is not None, "bootstrap token missing in bridge HTML"
+bootstrap = m.group(1)
+
+conn.request(
+    "POST",
+    f"/{slug}/api/v1/session",
+    body=bytes.fromhex("100000000000000101"),
+    headers={
+        "Host": domain,
+        "User-Agent": "Mozilla/5.0",
+        "Authorization": f"Bearer {bootstrap}",
+        "Content-Type": "application/octet-stream",
+    },
 )
+resp = conn.getresponse()
+welcome = resp.read()
+assert resp.status == 200, f"session POST failed: {resp.status}"
+assert welcome == bytes.fromhex("1100000000000000"), f"unexpected welcome frame: {welcome.hex()}"
+session_token = resp.getheader("X-Session-Token") or ""
+assert session_token, "missing X-Session-Token header"
+conn.close()
+print(session_token)
+PYEOF
+}
+
+close_web_session() {
+  local session_token=$1
+  python3 - "$EXIT_B_IP" "$TG_DOMAIN" "$BASE_PATH" "$session_token" <<'PYEOF'
+import http.client, socket, ssl, sys
+
+ip, domain, slug, token = sys.argv[1:]
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+raw = socket.create_connection((ip, 443), timeout=15)
+tls = ctx.wrap_socket(raw, server_hostname=domain)
+conn = http.client.HTTPSConnection(ip, 443, context=ctx, timeout=15)
+conn.sock = tls
+conn.request(
+    "DELETE",
+    f"/{slug}/api/v1/session",
+    headers={
+        "Host": domain,
+        "User-Agent": "Mozilla/5.0",
+        "Authorization": f"Bearer {token}",
+    },
+)
+resp = conn.getresponse()
+resp.read()
+conn.close()
+assert resp.status == 204, f"expected 204 for surviving session, got {resp.status}"
+PYEOF
+}
+
+NETWEB_ID_START=$(netweb_identity)
+test -n "$NETWEB_ID_START"
+
+DEFAULT_SECRET=$(user_web_secret default)
+wait_for_toml_match "$DEFAULT_SECRET" 1
+DEFAULT_SESSION=$(open_web_session "$DEFAULT_SECRET")
+test -n "$DEFAULT_SESSION"
+pass "opened live Telegram WEB session for default user (netweb=$NETWEB_ID_START)"
+
+meridian client add alice >/dev/null
+ALICE_SECRET_1=$(user_web_secret alice)
 wait_for_toml_match "$ALICE_SECRET_1" 1
 ssh root@"$EXIT_B_IP" "systemctl is-active --quiet netweb.service"
+test "$(netweb_identity)" = "$NETWEB_ID_START"
 
 # Verify CLI connections output and live HTTPS connection page include tg://webproxy without leaking raw secret.
 meridian client show alice --connections --json > /tmp/alice-show.json
@@ -164,37 +266,46 @@ assert len(cfg.get("telegram_proxies") or []) == 1, cfg
 assert cfg["telegram_proxies"][0]["tg_url"].startswith("tg://webproxy?server=")
 assert raw_secret not in cfg_text
 PYEOF
-pass "alice synced live to netweb.toml and connection page serves tg://webproxy without raw secret"
+pass "alice hot-reloaded into netweb.toml without restarting netweb.service"
 
-# Rotate alice's credentials and verify old secret disappears & new secret syncs live.
+# Rotate alice's credentials and verify old secret disappears & new secret syncs live with zero restart.
 meridian client rotate-credentials alice --yes >/dev/null
-ALICE_SECRET_2=$(python3 - "$TG_DOMAIN" "$BASE_PATH" <<'PYEOF'
-import sys
-from meridian.cluster import ClusterConfig
-from meridian.control.client import ControlClient
-from meridian.core.telegram_web_proxy import derive_web_proxy_secret
-
-domain, slug = sys.argv[1:]
-cluster = ClusterConfig.load()
-with ControlClient(cluster.panel.url, cluster.panel.api_token, timeout=20) as client:
-    user = client.get_user("alice")
-    assert user is not None
-    print(derive_web_proxy_secret(user.uuid, domain, slug))
-PYEOF
-)
+ALICE_SECRET_2=$(user_web_secret alice)
 test "$ALICE_SECRET_1" != "$ALICE_SECRET_2"
 wait_for_toml_match "$ALICE_SECRET_2" 1
 wait_for_toml_match "$ALICE_SECRET_1" 0
-pass "credential rotation immediately replaced alice's secret in netweb.toml"
+test "$(netweb_identity)" = "$NETWEB_ID_START"
+pass "credential rotation hot-reloaded alice's secret without restarting netweb.service"
 
-# Remove all users and verify zero-user decoy stays healthy (web.enabled = false, no 502).
+# Remove alice -> hot reload only, and verify default's in-memory session survived untouched (HTTP 204)!
 meridian client remove alice --yes >/dev/null
+wait_for_toml_match "$ALICE_SECRET_2" 0
+test "$(netweb_identity)" = "$NETWEB_ID_START"
+close_web_session "$DEFAULT_SESSION"
+pass "default user's live WEB session survived alice's add, rotation, and removal (zero restarts)"
+
+# Transition 1 -> 0 users and verify zero-user _idle sentinel & decoy stay healthy with zero restart.
 meridian client remove default --yes >/dev/null
+wait_for_toml_match "_idle = false" 1
 wait_for_toml_match "enabled = false" 1
 ssh root@"$EXIT_B_IP" "systemctl is-active --quiet netweb.service"
+test "$(netweb_identity)" = "$NETWEB_ID_START"
 zero_code=$(curl -sk --resolve "$TG_DOMAIN:443:$EXIT_B_IP" -o /dev/null -w '%{http_code}' "https://$TG_DOMAIN/$BASE_PATH/")
 test "$zero_code" = "404"
-pass "zero active users keeps netweb.service healthy and serving clean 404 (not 502)"
+pass "1 -> 0 users hot-reloaded _idle sentinel and clean 404 decoy without restarting netweb.service"
+
+# Transition 0 -> 1 user and verify live session works immediately with zero restart.
+meridian client add carol >/dev/null
+CAROL_SECRET=$(user_web_secret carol)
+wait_for_toml_match "$CAROL_SECRET" 1
+wait_for_toml_match "enabled = true" 1
+test "$(netweb_identity)" = "$NETWEB_ID_START"
+CAROL_SESSION=$(open_web_session "$CAROL_SECRET")
+close_web_session "$CAROL_SESSION"
+meridian client remove carol --yes >/dev/null
+wait_for_toml_match "_idle = false" 1
+test "$(netweb_identity)" = "$NETWEB_ID_START"
+pass "0 -> 1 -> 0 user transitions hot-reloaded cleanly with unchanged MainPID/InvocationID ($NETWEB_ID_START)"
 
 # 6. Verify fleet export strips base_path and fleet import keeps it cleanly.
 meridian fleet export >"$FLEET_OUT"

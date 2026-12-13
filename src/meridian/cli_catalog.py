@@ -47,12 +47,27 @@ def public_commands(root: click.Group | None = None) -> dict[str, click.Command]
     return leaves
 
 
-def long_options(command: click.Command, *, include_hidden: bool = True) -> list[str]:
+# Hidden from human --help to reduce clutter, but part of the documented machine contract.
+_PUBLIC_MACHINE_FLAGS: dict[str, frozenset[str]] = {
+    "deploy": frozenset({"--cancel-file"}),
+    "client.add": frozenset({"--yes"}),
+}
+
+
+def long_options(
+    command: click.Command,
+    *,
+    include_hidden: bool = False,
+    allow_hidden: frozenset[str] = frozenset(),
+) -> list[str]:
     """Long-form options a command accepts, in declaration order (`--no-x` forms included)."""
     flags: list[str] = []
     for param in command.params:
-        if isinstance(param, click.Option) and (include_hidden or not param.hidden):
-            flags.extend(opt for opt in (*param.opts, *param.secondary_opts) if opt.startswith("--"))
+        if not isinstance(param, click.Option):
+            continue
+        for opt in (*param.opts, *param.secondary_opts):
+            if opt.startswith("--") and (include_hidden or not param.hidden or opt in allow_hidden):
+                flags.append(opt)
     return flags
 
 
@@ -170,7 +185,11 @@ def command_contracts(root: click.Group | None = None) -> list[CommandContract]:
                     path,
                     output,
                     argv=command_argv(path, command),
-                    machine_flags=long_options(command),
+                    machine_flags=long_options(
+                        command,
+                        include_hidden=False,
+                        allow_hidden=_PUBLIC_MACHINE_FLAGS.get(path, frozenset()),
+                    ),
                     description=_summary(command),
                 )
             )

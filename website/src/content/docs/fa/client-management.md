@@ -1,6 +1,8 @@
 ---
-title: مدیریت کلاینت‌ها
-description: مدیریت افراد از پنل وب یا CLI، اشتراک‌گذاری صفحه‌های اتصال، و تعیین سقف‌ها و کلیدهای دسترسی.
+title: مدیریت کاربران VPN، اشتراک‌ها و سقف مصرف
+description: از طریق پنل وب Meridian یا خط فرمان کاربر اضافه کنید، کد QR یا لینک اشتراک بفرستید، تاریخ انقضا تعیین کنید و دسترسی را لغو کنید.
+sidebar:
+  label: مدیریت کلاینت‌ها
 ---
 
 می‌توانید افراد را از هر مرورگری در [پنل وب](#پنل-وب) داخلی (`meridian panel`) یا از ترمینال با `meridian client` مدیریت کنید. هر دو مستقیماً روی همان حساب‌های ذخیره در SQLite سرویس کنترل کار می‌کنند — بدون نیاز به `apply` یا SSH.
@@ -334,8 +336,8 @@ meridian fleet contact --text "" --link none --yes
 ## پیام مدیر اتصال
 
 ```bash
-meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --for person --yes
-meridian fleet notice show --for person --json
+meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --client person --yes
+meridian fleet notice show --client person --json
 meridian fleet notice clear --yes
 ```
 

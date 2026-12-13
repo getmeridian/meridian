@@ -69,10 +69,17 @@ def test_explicit_grants_keep_membership_private_in_reads_and_mutation_results(t
             assert httpx.get(url + path, headers=headers).status_code == (200 if private else 403)
         reply = httpx.post(url + "/api/subscription/preview", headers=headers, json={"username": "person"})
         assert reply.status_code == (200 if private else 403)
-        reply = httpx.patch(url + "/api/users/person", headers=headers, json={"profiles": ["default"]})
+        reply = httpx.patch(url + "/api/users/person", headers=headers, json={"display_name": "Person"})
         assert reply.status_code == 200
-        assert reply.json()["profiles"] == (["default"] if private else [])
-        assert admin.get_user("person").profiles == ["default"]
+        assert reply.json()["profiles"] == (["limited"] if private else [])
+        reply = httpx.patch(url + "/api/users/person", headers=headers, json={"profiles": ["default"]})
+        if private:
+            assert reply.status_code == 200
+            assert reply.json()["profiles"] == ["default"]
+            assert admin.get_user("person").profiles == ["default"]
+        else:
+            assert reply.status_code == 403
+            assert admin.get_user("person").profiles == ["limited"]
 
 
 @pytest.mark.parametrize("private", [False, True])

@@ -117,11 +117,36 @@ class TestHelpSections:
         assert "--hysteria2" in methods.split("╰")[0]
         assert "--dry-run" in output[output.index("─ Automation ") :].split("╰")[0]
         assert "--cancel-file" not in output
+        assert "--client-ips" not in output
 
     def test_deploy_display_name_help_has_no_stray_backslash(self) -> None:
         output = _strip_ansi(runner.invoke(app, ["deploy", "--help"]).output)
 
         assert "\\'" not in output
+
+    def test_panel_help_documents_setup_link_reset_behavior(self) -> None:
+        output = _strip_ansi(runner.invoke(app, ["panel", "--help"]).output)
+        assert "--setup-link" in output
+        assert "password" in output and "passkeys" in output
+
+    def test_client_and_upgrade_and_lang_help_copy_is_accurate(self) -> None:
+        root_help = _strip_ansi(runner.invoke(app, ["--help"]).output)
+        assert "CLI output" in root_help
+
+        client_help = _strip_ansi(runner.invoke(app, ["client", "--help"]).output)
+        assert "set" in client_help and "list, limit," not in client_help
+        assert "─ Limits and expiry " in client_help
+        assert "─ Device limits " not in client_help
+
+        set_help = _strip_ansi(runner.invoke(app, ["client", "set", "--help"]).output)
+        for word in ("limits", "expiry", "renewal", "devices", "profiles", "note", "tag", "language"):
+            assert word in set_help
+
+        upgrade_help = _strip_ansi(runner.invoke(app, ["fleet", "upgrade", "--help"]).output)
+        assert "telemt" in upgrade_help and "Realm" in upgrade_help
+
+        remove_help = _strip_ansi(runner.invoke(app, ["client", "remove", "--help"]).output)
+        assert "NAME......" not in remove_help
 
 
 class TestRenamedSpellings:
@@ -129,6 +154,11 @@ class TestRenamedSpellings:
         result = runner.invoke(app, ["client", "show", "guest", "--repair-page"])
         assert result.exit_code == 2
         assert "served automatically" in _strip_ansi(result.output)
+
+    def test_retired_node_add_no_harden_option_is_refused(self) -> None:
+        result = runner.invoke(app, ["node", "add", "198.51.100.10", "--no-harden"])
+        assert result.exit_code == 2
+        assert "--no-harden" in _strip_ansi(result.output)
 
     def test_every_old_command_spelling_fails_with_a_pointer_to_the_new_one(self) -> None:
 
@@ -177,10 +207,11 @@ class TestRenamedSpellings:
         (["setup"], ["--intent", "--restart"]),
         (["deploy"], ["--domain", "--sni", "--json", "--events", "--request", "--dry-run"]),
         (["client"], ["add", "list", "remove"]),
-        (["server"], ["add", "list", "remove"]),
+        (["server"], ["add", "list", "billing", "remove"]),
         (["fleet"], ["status", "inventory", "upgrade"]),
         (["fleet", "status"], ["--json"]),
-        (["fleet", "routing"], ["ru-split", "full", "--dry-run", "--yes", "--json"]),
+        (["fleet", "routing"], ["set", "explain", "--json"]),
+        (["fleet", "routing", "set"], ["ru-split", "full", "--dry-run", "--yes", "--json"]),
         (["api"], ["commands", "schemas", "schema"]),
         (["doctor"], ["--ai"]),
         (["update"], []),
@@ -198,6 +229,40 @@ def test_subcommand_help(argv: list[str], expected: list[str]) -> None:
 @pytest.mark.parametrize("argv", [["apply", "--parallel", "0"]], ids=" ".join)
 def test_out_of_range_option_values_are_user_errors(argv: list[str]) -> None:
     assert runner.invoke(app, argv).exit_code == 2
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected_command"),
+    [
+        (["fleet", "refresh", "abc", "--json"], "fleet.refresh"),
+        (["fleet", "refresh", "0", "--json"], "fleet.refresh"),
+        (["fleet", "refresh", "999", "--json"], "fleet.refresh"),
+        (["token", "create", "ci", "--capability", "people.read", "--expires-days", "abc", "--json"], "token.create"),
+        (["token", "create", "ci", "--capability", "people.read", "--expires-days", "0", "--json"], "token.create"),
+        (["token", "create", "ci", "--capability", "people.read", "--expires-days", "9999", "--json"], "token.create"),
+        (["fleet", "routing", "explain", "example.com", "--port", "abc", "--json"], "fleet.routing.explain"),
+        (["fleet", "routing", "explain", "example.com", "--port", "0", "--json"], "fleet.routing.explain"),
+        (["fleet", "routing", "explain", "example.com", "--port", "70000", "--json"], "fleet.routing.explain"),
+        (["check", "--ssh-port", "abc", "--json"], "check"),
+        (["check", "--ssh-port", "0", "--json"], "check"),
+        (["check", "--ssh-port", "70000", "--json"], "check"),
+        (["deploy", "198.51.100.10", "--ssh-port", "abc", "--dry-run", "--json"], "deploy"),
+        (["deploy", "198.51.100.10", "--ssh-port", "0", "--dry-run", "--json"], "deploy"),
+        (["deploy", "198.51.100.10", "--ssh-port", "70000", "--dry-run", "--json"], "deploy"),
+    ],
+    ids=" ".join,
+)
+def test_invalid_bounded_integer_options_return_json_error_envelopes(
+    tmp_home, argv: list[str], expected_command: str
+) -> None:
+    result = runner.invoke(app, argv)
+    assert result.exit_code == 2, result.output
+    payload = json.loads(result.stdout)
+    assert payload["schema"] == "meridian.output/v1"
+    assert payload["command"] == expected_command
+    assert payload["status"] == "failed"
+    assert payload["errors"][0]["category"] == "user"
+    assert payload["errors"][0]["exit_code"] == 2
 
 
 @pytest.mark.parametrize(

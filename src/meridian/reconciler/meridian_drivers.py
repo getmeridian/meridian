@@ -482,7 +482,7 @@ class NodeWorkloadDriver:
             status = client.put_node(payload.workload_ref, spec)
             deadline = time.monotonic() + WORKLOAD_APPLY_TIMEOUT
             while not _applied(status):
-                if status.failed and status.applied is None:
+                if status.failed and status.applied is None and status.reported_current:
                     raise ResourceReconcileError(
                         f"The agent on {payload.server_ref} could not apply its workload: " + "; ".join(status.errors)
                     )

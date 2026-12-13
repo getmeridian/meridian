@@ -1,6 +1,8 @@
 ---
-title: Client Management
-description: Manage people from the web panel or CLI, share connection pages, and set limits and access keys.
+title: Manage VPN users, subscriptions and traffic limits
+description: Use the Meridian web panel or CLI to add people, share a QR code or subscription URL, set expiry dates and revoke access.
+sidebar:
+  label: Client Management
 ---
 
 Manage people from any browser in the built-in [web panel](#web-panel) (`meridian panel`) or from the terminal with `meridian client`. Both operate directly on the same service-owned accounts in SQLite — no `apply` or SSH is required.
@@ -334,8 +336,8 @@ Sets a one-line plain-text instruction (up to 120 characters) and an `https:`, `
 ## Notices from the owner
 
 ```bash
-meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --for person --yes
-meridian fleet notice show --for person --json
+meridian fleet notice set "Hello {name}: maintenance tonight" --until 2027-01-01T00:00:00Z --client person --yes
+meridian fleet notice show --client person --json
 meridian fleet notice clear --yes
 ```
 

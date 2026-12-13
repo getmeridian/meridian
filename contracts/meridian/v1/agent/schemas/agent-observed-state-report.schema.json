@@ -610,6 +610,8 @@
             "xray_config",
             "xray_users",
             "hysteria2_users",
+            "web_proxy_config",
+            "web_proxy_users",
             "realm_forwarder",
             "firewall_rule",
             "binary_pin",

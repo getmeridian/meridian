@@ -1,6 +1,8 @@
 ---
-title: 连接指南
-description: 你收到了一个 Meridian 链接。安装应用，添加连接，并在它失效时让它重新工作。
+title: 通过 Meridian 链接连接 VPN
+description: 收到了专属链接？为手机或电脑选择 VPN 应用，通过链接或二维码导入订阅，并排查连接问题。
+sidebar:
+  label: 连接指南
 ---
 
 运行 Meridian 服务器的人给你发来了一个链接。本页是写给你的：你不需要命令行，也不需要任何服务器知识。

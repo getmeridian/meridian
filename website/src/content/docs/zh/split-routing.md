@@ -50,9 +50,9 @@ flowchart LR
 
 ```bash
 meridian fleet routing
-meridian fleet routing full --dry-run
-meridian fleet routing full --yes
-meridian fleet routing ru-split --yes
+meridian fleet routing set full --dry-run
+meridian fleet routing set full --yes
+meridian fleet routing set ru-split --yes
 ```
 
 不带参数运行会显示当前策略。更改策略会编辑拓扑、展示审阅结果，并在确认后精确应用该审阅内容。无交互终端或带 `--json` 时传入 `--yes`；`--dry-run --json` 仅返回审阅结果。应用会在下次刷新订阅（默认每 6 小时，由 `delivery.update_interval_hours` 控制）或手动刷新后生效。`meridian setup` 默认使用 `ru-split`。
@@ -102,7 +102,7 @@ Xray JSON 通过 VPN 隧道解析未命中直连规则的域名，避免境外�
 
 ## 命名策略与 DNS
 
-在导出的配置中编辑 `delivery.delivery_policies`，并通过 `meridian fleet import` 审阅应用。设置 `delivery.default_policy` 或运行 `meridian fleet routing work --dry-run` 与 `meridian fleet routing work --yes`。内置预设名（`ru-split`、`full`）不可替换。
+在导出的配置中编辑 `delivery.delivery_policies`，并通过 `meridian fleet import` 审阅应用。设置 `delivery.default_policy` 或运行 `meridian fleet routing set work --dry-run` 与 `meridian fleet routing set work --yes`。内置预设名（`ru-split`、`full`）不可替换。
 
 ```json
 {
@@ -166,13 +166,13 @@ meridian client routing person --inherit --yes
 ```bash
 meridian client preview person --suffix singbox --json
 meridian fleet routing set work --dry-run --json
-meridian fleet routing explain chat.example.test:443 --person person --format singbox --json
+meridian fleet routing explain chat.example.test:443 --client person --format singbox --json
 meridian fleet routing explain 198.51.100.10 --format xray-json --port 443 --network tcp --protocol other --json
 ```
 
 `client preview` 与面板订阅预览会展示有效策略、来源、各格式的有序规则与 DNS、被省略的功能及原因，并支持输入目的地检查。Xray 预览会区分缺少指定出口的单连接配置和指纹配置。规则编号跨格式统一（局域网直连、自定义规则、预设尾部），即使单条策略规则会编译成多条客户端条目。
 
-`fleet routing explain` 依据服务当前已应用设置及可选个人覆盖计算首次命中的规则与动作（省略 `--person` 检查集群默认）。默认按 TCP 和普通流量计算（`--protocol bittorrent` 提供模拟协议证据），不发起 DNS、可达性或任何网络请求。地理数据仅从本地缓存且通过固定哈希校验的 Xray 压缩包读取；若更早规则需要缺失端口或未缓存地理数据，结果返回未知。Xray 使用 `IPIfNonMatch` 先匹配域名，未匹配域名直接进隧道而不走本地 DNS 路由；IP 规则匹配按 IP 发起的连接。实际运行时的应用可达性仍会影响自动组选路。
+`fleet routing explain` 依据服务当前已应用设置及可选个人覆盖计算首次命中的规则与动作（省略 `--client` 检查集群默认）。默认按 TCP 和普通流量计算（`--protocol bittorrent` 提供模拟协议证据），不发起 DNS、可达性或任何网络请求。地理数据仅从本地缓存且通过固定哈希校验的 Xray 压缩包读取；若更早规则需要缺失端口或未缓存地理数据，结果返回未知。Xray 使用 `IPIfNonMatch` 先匹配域名，未匹配域名直接进隧道而不走本地 DNS 路由；IP 规则匹配按 IP 发起的连接。实际运行时的应用可达性仍会影响自动组选路。
 
 | 格式 / 应用 | 目的地规则 | DNS | fake-IP | 指定出口 | BitTorrent |
 | --- | --- | --- | --- | --- | --- |
@@ -229,9 +229,9 @@ response_rules:
 
 ```bash
 meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --json
-meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --person person --suffix json --json
+meridian fleet response-rules test --user-agent "Hiddify/2" --accept "*/*" --client person --suffix json --json
 ```
 
-该命令直接读取已应用的服务设置，不拉取订阅、不查询 DNS、不写入任何状态，返回命中的自定义或内置规则、匹配运算符、格式或拒绝结果、有效策略与来源、脱敏后的响应头变更（空字符串表示移除）及原因。传入 `--person` 可纳入个人覆盖与访问配置。单行输入上限为 `User-Agent` 512 字符、`Accept` 256 字符。
+该命令直接读取已应用的服务设置，不拉取订阅、不查询 DNS、不写入任何状态，返回命中的自定义或内置规则、匹配运算符、格式或拒绝结果、有效策略与来源、脱敏后的响应头变更（空字符串表示移除）及原因。传入 `--client` 可纳入个人覆盖与访问配置。单行输入上限为 `User-Agent` 512 字符、`Accept` 256 字符。
 
 `POST /api/response-rules/test` 接收 `user_agent`、`accept`、`suffix` 及可选 `person`（需要 `delivery.test`；带 `person` 时额外需要 `people.read` 和 `people.private`）。面板**设置 / 高级**的订阅预览使用同一引擎：用户留空可测集群默认，填写用户可查看可用连接、省略项、路由及目的地检查（草稿仅留内存）。

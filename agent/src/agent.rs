@@ -511,6 +511,9 @@ impl<'a> Agent<'a> {
                 Spec::Hysteria2Users(spec) => {
                     users.extend(spec.users.iter().map(|u| u.user_id.clone()))
                 }
+                Spec::WebProxyUsers(spec) => {
+                    users.extend(spec.users.iter().map(|u| u.user_id.clone()))
+                }
                 _ => {}
             }
         }

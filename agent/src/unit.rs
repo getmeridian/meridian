@@ -8,6 +8,7 @@ use crate::fsutil::{self, host_path};
 use crate::info;
 use crate::model::{Resource, UnitSpec};
 use crate::state::LedgerEntry;
+use crate::web_proxy;
 use crate::xray_health;
 
 impl Engine<'_> {
@@ -65,6 +66,13 @@ impl Engine<'_> {
         if spec.name == xray_health::CORE_UNIT {
             ran.map_err(|_| format!("netcore could not {verb}"))?;
             return xray_health::wait_ready(&self.root, self.exec, resources)
+                .map_err(|reason| format!("{reason} after {verb}"));
+        }
+        if spec.name == web_proxy::WEB_PROXY_UNIT
+            && let Some((api_address, api_token)) = web_proxy::api(resources)
+        {
+            ran.map_err(|_| format!("netweb could not {verb}"))?;
+            return web_proxy::wait_ready(self.exec, &spec.name, api_address, api_token)
                 .map_err(|reason| format!("{reason} after {verb}"));
         }
         self.exec.sleep(self.settle);

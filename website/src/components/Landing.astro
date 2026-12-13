@@ -18,6 +18,7 @@ import CommandBuilder from './CommandBuilder.astro';
 import ArchitectureDiagram from './ArchitectureDiagram.astro';
 import Showcase from './Showcase.astro';
 import { LOCALES, LOCALE_INFO, homeOf, landingT, type LandingKey, type Locale } from '../i18n';
+import { PACKAGE, REPOSITORY, projectVersion } from '../lib/project.mjs';
 
 interface Props {
   locale: Locale;
@@ -57,13 +58,32 @@ const faq = {
     acceptedAnswer: { '@type': 'Answer', text: plain(item.body.replace(/<\/p><p>/g, ' ')) },
   })),
 };
-const organization = {
+const project = {
   '@context': 'https://schema.org',
-  '@type': 'Organization',
+  '@type': 'WebSite',
+  '@id': new URL('/#website', site).href,
   name: 'Meridian',
-  url: site.href.replace(/\/$/, ''),
-  logo: new URL('/img/logo-512.png', site).href,
-  sameAs: ['https://github.com/getmeridian/meridian'],
+  url: site.href,
+  publisher: {
+    '@type': 'Organization',
+    '@id': new URL('/#organization', site).href,
+    name: 'Meridian',
+    url: site.href,
+    logo: new URL('/img/logo-512.png', site).href,
+    sameAs: 'https://github.com/getmeridian',
+  },
+  about: {
+    '@type': 'SoftwareSourceCode',
+    '@id': new URL('/#software', site).href,
+    name: 'Meridian',
+    alternateName: 'meridian-vpn',
+    description: t('page.description'),
+    version: projectVersion(),
+    codeRepository: REPOSITORY,
+    sameAs: PACKAGE,
+    license: `${REPOSITORY}/blob/main/LICENSE`,
+    programmingLanguage: ['Python', 'Rust'],
+  },
 };
 ---
 
@@ -87,8 +107,9 @@ const organization = {
   <Fragment slot="head">
     <!-- Keep cold fragment visits aligned when WebKit applies the page styles. -->
     <link rel="expect" href="#main" blocking="render" />
-    <script type="application/ld+json" set:html={JSON.stringify(organization)} />
-    <script type="application/ld+json" set:html={JSON.stringify(faq)} />
+    <link rel="help" type="text/plain" href="/llms.txt" hreflang="en" title="Meridian documentation index" />
+    <script type="application/ld+json" set:html={JSON.stringify(project).replaceAll('<', '\\u003c')} />
+    <script type="application/ld+json" set:html={JSON.stringify(faq).replaceAll('<', '\\u003c')} />
   </Fragment>
 
   <main id="main">

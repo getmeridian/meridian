@@ -2,8 +2,8 @@
   "$schema": "https://context7.com/schema/context7.json",
   "url": "https://context7.com/getmeridian/meridian",
   "public_key": "pk_R58z5wZTxUVy0RZz9dL0f",
-  "projectTitle": "Meridian",
-  "description": "Meridian deploys a self-hosted VPN with a built-in owner panel, relays, and a connection page and QR code for each person.",
+  "projectTitle": "Meridian VPN",
+  "description": "Meridian 4 (meridian-vpn) is a self-hosted VPN panel and CLI for Xray. Set up VLESS Reality, XHTTP and Hysteria2 on a Debian or Ubuntu VPS without Docker, then share a private link and QR code with each person.",
   "folders": ["website/src/content/docs/en"],
   "excludeFiles": ["contributing.md"],
   "rules": [
