@@ -80,12 +80,21 @@ def test_release_workflow_ordering_and_guards() -> None:
     assert "VERSION" in wait_step.get("env", {})
 
     # 4. Stable git tag + GitHub Release run only after PyPI succeeds.
+    # always() + !cancelled() are required because publish-pypi depends on prerelease
+    # (skipped on workflow_run), and GitHub Actions skips jobs with a skipped transitive
+    # ancestor unless always() is present.
     release = jobs["release"]
     assert _needs_list(release) == ["check-release", "publish-pypi"]
     assert release["permissions"] == {"contents": "write"}
     release_if = release["if"]
-    assert "needs.check-release.outputs.should_release == 'true'" in release_if
-    assert "needs.publish-pypi.result == 'success'" in release_if
+    for required in (
+        "always()",
+        "!cancelled()",
+        "needs.check-release.result == 'success'",
+        "needs.check-release.outputs.should_release == 'true'",
+        "needs.publish-pypi.result == 'success'",
+    ):
+        assert required in release_if
 
     # 5. deploy-pages ships immediately for non-release main pushes, but waits for PyPI on releases.
     deploy = jobs["deploy-pages"]
