@@ -136,6 +136,10 @@ class NodeStatus(NodeTrafficAccounting):
     sha256: str | None
     spec_sha256: str | None = Field(description="Hash of the last `NodeSpec` the deployer stored.")
     applied: NodeStateRef | None
+    reported: NodeStateRef | None = Field(
+        default=None,
+        description="Document the last agent report evaluated (`target`), when known.",
+    )
     last_seen_at: Timestamp | None
     agent_version: Version | None
     failed: list[str] = Field(default_factory=list, description="Resource IDs the last report marked failed.")
@@ -163,6 +167,15 @@ class NodeStatus(NodeTrafficAccounting):
             self.applied.fleet_epoch,
             self.applied.revision,
             self.applied.sha256,
+        ) == (self.fleet_epoch, self.revision, self.sha256)
+
+    @property
+    def reported_current(self) -> bool:
+        """True when the last report evaluated the current document, or when no target was recorded."""
+        return self.reported is None or (
+            self.reported.fleet_epoch,
+            self.reported.revision,
+            self.reported.sha256,
         ) == (self.fleet_epoch, self.revision, self.sha256)
 
 

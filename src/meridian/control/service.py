@@ -357,6 +357,8 @@ class ControlService:
                 if item.get("status") == "failed":
                     failed.append(item["id"])
                     errors.append(f"{item['id']}: {(item.get('error') or {}).get('message', '')}")
+        target = report.get("target")
+        reported = NodeStateRef.model_validate(target) if isinstance(target, dict) else None
         return NodeStatus(
             node_id=node_id,
             fleet_epoch=self.fleet_epoch,
@@ -364,6 +366,7 @@ class ControlService:
             sha256=row["doc_sha256"],
             spec_sha256=row["spec_sha256"],
             applied=applied,
+            reported=reported,
             last_seen_at=row["last_seen_at"],
             agent_version=row["agent_version"],
             failed=failed,
