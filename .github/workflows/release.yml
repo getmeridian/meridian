@@ -220,7 +220,10 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-latest
     needs: [check-release, publish-pypi]
+    # always(): publish-pypi depends on prerelease, which is skipped on workflow_run;
+    # without always(), GitHub Actions skips jobs with a skipped transitive ancestor.
     if: >-
+      always() && !cancelled() &&
       needs.check-release.result == 'success' &&
       needs.check-release.outputs.should_release == 'true' &&
       needs.publish-pypi.result == 'success'
