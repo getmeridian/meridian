@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from meridian import __version__
 from meridian.control.enrollment import token_sha256
 from meridian.control.server import ControlServer
 from meridian.control.service import ControlService
@@ -37,7 +38,7 @@ class Fleet:
 @contextmanager
 def serve_tokens(tmp_path: Path) -> Iterator[Fleet]:
     clock = Clock()
-    service = ControlService(tmp_path / "control.db", fleet_id=FLEET_ID, version="4.0.0", clock=clock)
+    service = ControlService(tmp_path / "control.db", fleet_id=FLEET_ID, version=__version__, clock=clock)
     server = ControlServer(("127.0.0.1", 0), service, token_sha256(ADMIN_TOKEN))
     # A short poll keeps shutdown quick across the scope matrix's many servers.
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)

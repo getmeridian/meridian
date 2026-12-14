@@ -340,6 +340,7 @@ Manage exit servers. The first server is set up with `meridian setup` (or `merid
 ```
 meridian node add [USER@]IP[:PORT] [flags]
 meridian node list [--json]
+meridian node set EXIT [flags]
 meridian node restart NODE [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
@@ -354,7 +355,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--ssh-port PORT` | saved, else 22 | SSH port on the node (`node add`, `node replace`) |
 | `--sni`, `-s HOST` | (auto) | Reality camouflage target for this node (without it, prefers a site in the node's own subnet, else `www.google.com`) |
 | `--domain`, `-d DOMAIN` | (none) | Exit's domain: XHTTP moves onto it and WSS is added, both through Cloudflare's CDN; Hysteria2 uses its certificate |
-| `--self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni`: `NEW_SNI` is your own domain |
+| `--no-domain` | off | `node set`: clear the exit's domain and fall back to its IPv4 address (drops WSS) |
+| `--self-steal` / `--no-self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni` / `node set`: serve the Reality SNI from the exit itself (`--no-self-steal` switches back to a borrowed site) |
+| `--warp` / `--no-warp` | off | `node set`: route all exit traffic through Cloudflare WARP by default |
+| `--geo-block` / `--no-geo-block` | off | `node set`: block Russian destinations on this exit |
+| `--hysteria2` / `--no-hysteria2` | on | `node set`: enable or disable the Hysteria2 UDP path on this exit |
+| `--fingerprint FP` | chrome | `node set`: uTLS fingerprint (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `random`, `randomized`) |
+| `--dry-run` | off | `node set`: preview the diff and review hash without applying |
 | `--telegram-proxy-domain DOMAIN` | (none) | `node add`: dedicated DNS-only domain pointed at this exit for an optional [Telegram WEB proxy](/en/telegram-proxy/) (`telemt` WEB mode), or `auto` for a quick-test `sslip.io` address without a domain |
 | `--telegram-proxy-carrier MODE` | https | `node add`: transport carrier for the Telegram WEB proxy (`https`, `https-lanes`, `websocket`, `websocket-lanes`) |
 | `--auto` | off | `node telegram-proxy`: use an automatic `sslip.io` quick-test address without a domain (shared Let's Encrypt limits; tied to this server IP) |
@@ -364,11 +371,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--yes` | | Skip confirmation prompts |
 | `--forget-unreachable` | | `node remove`, `node replace`: Forget what was deployed on a removed server that doesn't answer over SSH (blocked or deleted) instead of failing its cleanup; it keeps serving its old users until you delete it |
 | `--force` | | `node remove`: also remove the relay chains that route to this exit |
-| `--json` | | Emit `node list` / `node restart` as a `meridian.output/v1` envelope |
+| `--json` | | Emit `node list` / `node set` / `node restart` as a `meridian.output/v1` envelope |
 
-**`node add`** — connects over SSH, adds the server as an exit in your topology, and applies the reviewed plan (hardening, the node agent and Xray, enrollment with the control service). Existing clients receive the new exit on their next subscription refresh.
+**`node add`** — connects over SSH, adds the server as an exit in your topology, and applies the reviewed plan (hardening, the node agent and Xray, enrollment with the control service). Re-running on an already-added server with `--name` or `--country` updates its display name or country in place. Existing clients receive the new exit on their next subscription refresh.
 
 **`node list`** — lists nodes with their agent's live status, version, and traffic. If the control service is unreachable, configured nodes are shown as `unknown` and the command exits `3`.
+
+**`node set`** — inspects or edits settings on a deployed exit without re-enrolling the node or rotating its Reality keys. Without options it shows current settings; omitted options keep their values. `--name` sets the human-facing display name (pass `""` to reset to the exit ID) shown in `node list`, the owner console, and subscription remarks, while keeping the internal `node_id` and traffic history intact. `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--hysteria2` / `--no-hysteria2`, and `--fingerprint` all go through the standard reviewed apply (preview first with `--dry-run`).
 
 **`node restart`** — sends a signed command to the node agent and waits for readiness. Default and `--core` restart Xray (`netcore`); `--all` restarts every running unit managed by the held node document, one at a time. Active connections drop while their unit restarts. `--core` and `--all` are exclusive; `--json` requires `--yes`. JSON preserves each command and the per-node outcome in `data.nodes[]`: `done`, `failed`, or `timed_out`. Failed restarts exit `4`; a five-minute timeout exits `3`. The Servers view in the web panel has a **Restart Xray** button with the same reconnect disclosure and results.
 

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from meridian import config
+from meridian import __version__, config
 from meridian.backup import BackupError
 from meridian.backup import restore as restore_steps
 from meridian.backup.keys import load_device_key
@@ -57,7 +57,7 @@ class NewServer:
 
     def install(self, plan: Any, cluster: ClusterConfig, entry: ServerEntry, conn: Any) -> None:
         assert cluster.panel.server_ip == entry.host == NEW
-        service = ControlService(self.root / "control.db", fleet_id=FLEET_ID, version="4.0.0")
+        service = ControlService(self.root / "control.db", fleet_id=FLEET_ID, version=__version__)
         self.server = ControlServer(("127.0.0.1", 0), service, token_sha256(cluster.panel.api_token))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         cluster.panel.url = f"http://127.0.0.1:{self.server.server_address[1]}"

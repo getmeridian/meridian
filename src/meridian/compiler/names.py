@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Sequence
 from typing import Annotated
 
 from pydantic import Field
@@ -126,22 +127,23 @@ def host_remark(protocol: str, *, fingerprint: str = "", place: str = "", via: s
     return f"{remark} via {via}" if via else remark
 
 
-def exit_places(exits: list[tuple[str, str]]) -> dict[str, str]:
-    """Name each exit in its subscription entries from ``(exit_id, region)`` pairs.
+def exit_places(exits: Sequence[tuple[str, str] | tuple[str, str, str]]) -> dict[str, str]:
+    """Name each exit in its subscription entries from ``(exit_id, region[, display_name])`` tuples.
 
     A known country reads ``🇩🇪 DE``; two exits in one country keep the flag and fall
-    back to their IDs (``🇩🇪 main``). Without a country an exit is named by its ID,
-    and only when the fleet has several.
+    back to their display names (``🇩🇪 main``). Without a country an exit is named by its
+    display name, and only when the fleet has several.
     """
-    regions = [region for _, region in exits if region]
+    normalized = [(item[0], item[1], item[2] if len(item) == 3 and item[2] else item[0]) for item in exits]
+    regions = [region for _, region, _ in normalized if region]
     places: dict[str, str] = {}
-    for exit_id, region in exits:
+    for exit_id, region, label in normalized:
         if region and regions.count(region) == 1:
             places[exit_id] = f"{country_flag(region)} {region}"
         elif region:
-            places[exit_id] = f"{country_flag(region)} {exit_id}"
+            places[exit_id] = f"{country_flag(region)} {label}"
         else:
-            places[exit_id] = exit_id if len(exits) > 1 else ""
+            places[exit_id] = label if len(normalized) > 1 else ""
     return places
 
 

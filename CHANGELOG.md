@@ -4,6 +4,17 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.0.1] - 2026-12-14
+
+### Added
+
+- **`meridian node set EXIT`** — inspect or edit settings on a deployed exit node without rotating Reality keys, losing traffic history, or re-enrolling `netagent`. Supports `--name`, `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--hysteria2` / `--no-hysteria2`, `--fingerprint`, `--dry-run`, `--yes`, and `--json` (`meridian.output/v1`).
+- **Exit display names (`ExitIntent.name`)** — human-facing display name decoupled from the immutable internal `node_id`, surfaced across `meridian node list`, subscription remarks, the owner console (`ServerView`), and CLI target lookup (`node set`, `node sni`, `node restart`, `node remove`, `server billing`).
+
+### Changed
+
+- Re-running `meridian node add SERVER --name NAME` on an already-deployed exit now updates its display name in place (matching `--country`), addressing [#167](https://github.com/getmeridian/meridian/issues/167); conflicting transport flags still point to `meridian node set`.
+
 ## [4.0.0] - 2026-12-13
 
 Meridian 4 replaces 3x-ui, Docker, and external panels with a native, self-contained stack that runs on a 1 GB RAM / 1 vCPU Debian or Ubuntu VPS. One reviewed topology in `~/.config/meridian/cluster.yml` describes your fleet, a small SQLite-backed control service (`ctld`) serves subscriptions and the built-in web panel, and an outbound-only Rust agent (`netagent`) reconciles every server.

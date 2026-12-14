@@ -18,6 +18,7 @@ from unittest.mock import patch
 import pytest
 import typer
 
+from meridian import __version__
 from meridian.cluster import ClusterConfig, ManagedResourceBinding, PanelConfig
 from meridian.commands.client import run_remove
 from meridian.console import set_json_mode
@@ -59,7 +60,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def service(tmp_path: Path, clock: Clock) -> Iterator[ControlService]:
-    service = ControlService(tmp_path / "control.db", fleet_id=FLEET_ID, version="4.0.0", clock=clock)
+    service = ControlService(tmp_path / "control.db", fleet_id=FLEET_ID, version=__version__, clock=clock)
     yield service
     service.close()
 

@@ -70,6 +70,12 @@
       "title": "Id",
       "type": "string"
     },
+    "name": {
+      "default": "",
+      "pattern": "^$|^[a-zA-Z0-9][a-zA-Z0-9_-]*$",
+      "title": "Name",
+      "type": "string"
+    },
     "region": {
       "default": "",
       "maxLength": 2,

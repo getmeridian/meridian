@@ -16,6 +16,7 @@ from meridian.core.delivery_policies import (
     delivery_exit_refs,
 )
 from meridian.core.inputs import (
+    NameValue,
     OptionalCountryCodeValue,
     OptionalHostnameValue,
     OptionalTopologyIdValue,
@@ -164,6 +165,7 @@ class ExitIntent(CoreModel):
     """One independent Xray exit workload and its public protocol paths."""
 
     id: TopologyIdValue
+    name: NameValue = Field(default="", exclude_if=lambda value: not value)
     server_ref: ServerReferenceValue
     region: OptionalCountryCodeValue = ""
     paths: list[ProtocolPathIntent] = Field(min_length=1)
@@ -174,6 +176,11 @@ class ExitIntent(CoreModel):
         default=None,
         exclude_if=lambda value: value is None,
     )
+
+    @property
+    def display_name(self) -> str:
+        """Human-facing name for this exit; falls back to its immutable topology ID."""
+        return self.name or self.id
 
     @property
     def needs_warp(self) -> bool:
@@ -426,6 +433,17 @@ class SetupIntent(CoreModel):
         ]
         if len(resources) != len(set(resources)):
             raise ValueError("Topology resource IDs must be globally unique.")
+        named_exits: dict[str, str] = {}
+        for exit_ in self.exits:
+            if not exit_.name:
+                continue
+            key = exit_.name.casefold()
+            if key in named_exits:
+                raise ValueError(f"Exit name {exit_.name!r} is used by more than one exit.")
+            for other_id in resources:
+                if other_id != exit_.id and other_id.casefold() == key:
+                    raise ValueError(f"Exit name {exit_.name!r} conflicts with topology ID {other_id!r}.")
+            named_exits[key] = exit_.id
 
         exits = {exit_.id: exit_ for exit_ in self.exits}
         pools = {pool.id: pool for pool in self.egress_pools}

@@ -177,7 +177,7 @@ def _v4_nodes(
             TopologyNode(
                 ip=server.host,
                 uuid=_node_ref(cluster, workload, exit_.id, exit_.server_ref),
-                name=exit_.id,
+                name=exit_.display_name,
                 ssh_user=server.user,
                 ssh_port=server.port,
                 sni=sni,

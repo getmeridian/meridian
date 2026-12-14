@@ -57,7 +57,7 @@ def run_add(
     )
     from meridian.config import DEFAULT_SNI
     from meridian.servers import ServerEntry, ServerRegistry
-    from meridian.setup.editor import add_exit_to_intent
+    from meridian.setup.editor import add_exit_to_intent, update_exit_in_intent
 
     registry = ServerRegistry(config.SERVER_PROFILES_FILE)
     target = resolve_server(registry, explicit_ip=ip, user=user, port=ssh_port)
@@ -166,27 +166,32 @@ def run_add(
             or proxy_conflict
         ):
             fail(
-                f"{resolved.ip} is already exit {existing.id} with different settings",
+                f"{resolved.ip} is already exit {existing.display_name} with different settings",
                 hint=(
-                    "Change an existing exit with `meridian node sni`, "
+                    "Change an existing exit with `meridian node set`, `meridian node sni`, "
                     "`meridian node telegram-proxy`, or `meridian setup`."
                 ),
                 hint_type="user",
             )
         updated = intent
-        if request.country and request.country != existing.region:
-            # Correcting the country of an existing exit is a naming edit, not a conflict.
-            updated = SetupIntent.model_validate(
-                {
-                    **intent.model_dump(mode="json"),
-                    "exits": [
-                        {**exit_.model_dump(mode="json"), "region": request.country}
-                        if exit_.id == existing.id
-                        else exit_.model_dump(mode="json")
-                        for exit_ in intent.exits
-                    ],
-                }
-            )
+        previous_server_name = saved.name if saved is not None else ""
+        desired_name = (
+            request.name
+            if name and request.name != existing.display_name and request.name != previous_server_name
+            else None
+        )
+        desired_country = request.country if request.country and request.country != existing.region else None
+        if desired_name is not None or desired_country is not None:
+            # Naming or correcting the country of an existing exit is a naming edit, not a conflict.
+            try:
+                updated = update_exit_in_intent(
+                    intent,
+                    existing.id,
+                    name=desired_name,
+                    region=desired_country,
+                )
+            except ValueError as exc:
+                fail(str(exc), hint="Check current exits with: meridian node list", hint_type="user")
     result = apply_reviewed_intent(
         cluster,
         registry,
@@ -194,7 +199,13 @@ def run_add(
         failure=f"Exit {request.name or resolved.ip} did not converge",
         hint="The exit stays in the topology; fix the cause and rerun this command or `meridian apply`.",
     )
-    ok(f"Exit {request.name or resolved.ip} {'added' if result.changed else 'already converged'}")
+    if existing is None:
+        outcome = "added" if result.changed else "already converged"
+    elif updated != intent or result.changed:
+        outcome = "updated"
+    else:
+        outcome = "already converged"
+    ok(f"Exit {request.name or resolved.ip} {outcome}")
 
 
 def run_list() -> None:
@@ -306,7 +317,7 @@ def _run_list(*, operation: OperationContext) -> None:
 
         row = [escape(node.ip), label, status_text, xray, traffic]
         if proxy_by_exit:
-            proxy = proxy_by_exit.get(node.name)
+            proxy = proxy_by_exit.get(node.uuid) or proxy_by_exit.get(node.name)
             row.append(escape(f"{proxy.hostname} ({proxy.carrier})") if proxy is not None else "-")
         table.add_row(*row)
 
@@ -338,7 +349,13 @@ def run_remove(ip_or_name: str, yes: bool = False, force: bool = False, forget_u
     server_ref = entry.id if entry is not None else ""
     label = (entry.name or entry.host) if entry is not None else request.ip_or_name
     exit_ = next(
-        (item for item in intent.exits if request.ip_or_name == item.id or item.server_ref == server_ref),
+        (
+            item
+            for item in intent.exits
+            if request.ip_or_name == item.id
+            or (item.name and request.ip_or_name == item.name)
+            or item.server_ref == server_ref
+        ),
         None,
     )
     gateway = next(

@@ -139,7 +139,7 @@ def compile_relays(
     camouflage: dict[str, RelayCamouflage],
 ) -> list[str]:
     exits = {exit_.id: exit_ for exit_ in intent.exits}
-    places = exit_places([(exit_.id, exit_.region) for exit_ in intent.exits])
+    places = exit_places([(exit_.id, exit_.region, exit_.display_name) for exit_ in intent.exits])
     host_ids: list[str] = []
     relay_listeners: set[tuple[str, int]] = set()
     for relay in sorted(intent.transparent_relays, key=lambda item: item.id):

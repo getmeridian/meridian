@@ -16,7 +16,7 @@ from meridian.cli_fleet_notice import notice_app
 from meridian.cli_fleet_response_rules import response_rules_app
 from meridian.cli_fleet_routing import routing_app
 from meridian.cli_fleet_usage import fleet_usage_cmd
-from meridian.cli_node_commands import node_restart_cmd
+from meridian.cli_node_commands import node_restart_cmd, node_set_cmd
 from meridian.cli_options import (
     ForgetUnreachable,
     Json,
@@ -35,7 +35,7 @@ from meridian.cli_server_metadata import server_billing_cmd
 
 server_app = typer.Typer(help="Save servers and review bandwidth allowances and payment dates", no_args_is_help=True)
 node_app = typer.Typer(
-    help="Add, list, restart, replace, or remove exit servers, or change their SNI", no_args_is_help=True
+    help="Add, list, edit, restart, replace, or remove exit servers, or change their SNI", no_args_is_help=True
 )
 relay_app = typer.Typer(
     help="Add, list, or remove relays that forward traffic to an exit, or change their SNI", no_args_is_help=True
@@ -47,6 +47,7 @@ fleet_app = typer.Typer(
 api_app = typer.Typer(help="Machine-readable contracts for scripts and UIs", no_args_is_help=True)
 dev_app = typer.Typer(help="Developer tools for testing and debugging", no_args_is_help=True)
 fleet_app.command("usage")(fleet_usage_cmd)
+node_app.command("set")(node_set_cmd)
 node_app.command("restart", rich_help_panel="Operations")(node_restart_cmd)
 fleet_app.add_typer(routing_app, name="routing", rich_help_panel="Routing")
 fleet_app.add_typer(response_rules_app, name="response-rules", rich_help_panel="Routing")

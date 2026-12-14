@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import NAMESPACE_OID, uuid5
 
+from meridian import __version__
 from meridian.control.enrollment import token_sha256
 from meridian.control.models import PrivacySettings, ServiceConfig
 from meridian.control.server import ControlServer
@@ -112,7 +113,11 @@ def drop_operations_schema(db: sqlite3.Connection) -> None:
 
 @contextmanager
 def serve_control(
-    state_dir: Path, *, public_path: str = "", clock: Callable[[], float] | None = None, version: str = "4.0.0"
+    state_dir: Path,
+    *,
+    public_path: str = "",
+    clock: Callable[[], float] | None = None,
+    version: str = __version__,
 ) -> Iterator[str]:
     """Run a control service whose state lives in `state_dir`; yields its base URL.
 
