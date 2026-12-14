@@ -418,7 +418,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--forget-unreachable` | | `relay remove`: 被移除的服务器无法通过 SSH 连接（被封锁或已删除）时，忘记其上部署的内容，而不是让清理失败；在你删除它之前，它会继续为原有用户提供服务 |
 | `--json` | | 将 `relay list`（`data.relays[]`）作为 `meridian.output/v1` 信封发出 |
 
-**`relay add`** — 添加单跳中继到拓扑并应用它。客户端在下次订阅刷新时接收它。对于多于一跳的链，使用 `meridian setup`。
+**`relay add`** — 添加单跳中继到拓扑并应用它。客户端在下次订阅刷新时接收它。若要让一台中继服务器同时服务多个出口，可为每个新增出口再次运行 `relay add` 并指定不同的 `--port`（Realm 直接转发原始 TCP、不读取 SNI，因此每台中继主机只有一个出口可使用 `443` 端口）。对于多于一跳的链，使用 `meridian setup`。
 
 **`relay remove`** — `RELAY` 是中继服务器的 IP 或保存的名称，或中继链 ID。删除通过该服务器的每条链（用 `--exit` 缩小范围），列出将删除的内容（Realm 单元、防火墙规则、出口端侦听器、客户端接入点），确认，并应用审查的删除。服务器留在保存的服务器中。
 

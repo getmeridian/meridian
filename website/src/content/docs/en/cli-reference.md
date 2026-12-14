@@ -418,7 +418,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--forget-unreachable` | | `relay remove`: Forget what was deployed on a removed server that doesn't answer over SSH (blocked or deleted) instead of failing its cleanup; it keeps serving its old users until you delete it |
 | `--json` | | Emit `relay list` (`data.relays[]`) as a `meridian.output/v1` envelope |
 
-**`relay add`** — adds a single-hop relay to your topology and applies it. Clients receive it on their next subscription refresh. For chains with more than one hop, use `meridian setup`.
+**`relay add`** — adds a single-hop relay to your topology and applies it. Clients receive it on their next subscription refresh. To share one relay server across multiple exits, run `relay add` again with a distinct `--port` per extra exit (Realm forwards raw TCP without reading SNI, so only one exit can use port `443` per relay). For chains with more than one hop, use `meridian setup`.
 
 **`relay remove`** — `RELAY` is a relay server's IP or saved name, or a relay chain ID. It drops every chain through that server (narrow it with `--exit`), lists what will be deleted (Realm units, firewall rules, the exit-side listener, client endpoints), confirms, and applies the reviewed removal. The servers stay in your saved servers.
 
