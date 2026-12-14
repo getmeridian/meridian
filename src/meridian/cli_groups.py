@@ -112,6 +112,7 @@ def relay_add_cmd(
     [dim]Examples:[/dim]
       [cyan]meridian relay add 203.0.113.10 --exit 198.51.100.10[/cyan]
       [cyan]meridian relay add 203.0.113.10 --exit myserver --name ru-moscow[/cyan]
+      [cyan]meridian relay add 203.0.113.10 --exit second-exit --port 8443 --name ru-moscow-nl[/cyan]
       [cyan]meridian relay add 203.0.113.10 --exit 198.51.100.10 --sni yandex.ru[/cyan]
     """
     from meridian.commands.relay import run_deploy

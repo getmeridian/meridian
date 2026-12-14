@@ -242,7 +242,31 @@ meridian route add exit-1 --preset ai
 
 ## 地理封锁
 
-默认情况下，服务器会拒绝经 VPN 访问俄罗斯域名（`geosite:category-ru`）和 IP 段（`geoip:ru`），避免 VPS IP 进入境内服务日志（参见[封锁机制原理](/zh/how-blocking-works/)）。如需关闭请传 `--no-geo-block`，或保持封锁并通过[分流路由](/zh/split-routing/)在设备上直连当地网站。
+默认情况下，服务器会拒绝经 VPN 访问俄罗斯域名（`geosite:category-ru`）和 IP 段（`geoip:ru`），避免 VPS IP 进入境内服务日志（参见[封锁机制原理](/zh/how-blocking-works/)）。如需关闭请传 `--no-geo-block`（部署后可用 `meridian node set EXIT --no-geo-block`），或保持封锁并通过[分流路由](/zh/split-routing/)在设备上直连当地网站。
+
+## 服务器端 BitTorrent 拦截
+
+为降低在严格执行 DMCA 的欧洲托管商（如 Hetzner）上遭遇投诉停机的风险，可以按出口开启 Xray 原生 BitTorrent 拦截：
+
+```bash
+meridian node set exit-1 --block-bittorrent --yes
+```
+
+传入 `--no-block-bittorrent` 可重新关闭。Meridian 将其编译为单条 Xray 路由规则（`protocol: ["bittorrent"]` → `block`），依赖 Xray 内置的仅路由嗅探在出站覆盖规则之前执行，不引入额外拦截守护进程。
+
+**局限性：** Xray 仅匹配标准明文 BitTorrent 协议握手；协议加密对等方（MSE/PE）、UDP DHT/uTP 以及 HTTPS Tracker 仍可能绕过。建议与默认的 `ru-split` 客户端策略配合使用（Xray 应用会尽力将识别到的 BitTorrent 对等连接从设备直连发出），并提醒用户不要通过 VPN 下载种子。
+
+## 自定义出站地址
+
+当出口服务器的网络接口上绑定了额外的 IPv4 或 IPv6 地址（例如浮动 IP 或独立出站 IP）时，可将 Xray 的 `direct` 出站绑定到该地址，使目标网站看到该地址而非服务器的入口 IP：
+
+```bash
+meridian node set exit-1 --egress-address 198.51.100.20 --yes
+# 恢复为主机默认出站地址：
+meridian node set exit-1 --no-egress-address --yes
+```
+
+Meridian 会将其渲染为 `direct` 出站的 `sendThrough`（并按地址族将 DNS `domainStrategy` 锁定为 `ForceIPv4` 或 `ForceIPv6`），在应用前检查和主机基线校验中确认该地址已配置在服务器网卡上（`ip -o addr show`），并让 `meridian test` 期望看到该出站 IP。如果出口默认开启了 `--warp`，`sendThrough` 仅对走 `direct` 出站的流量生效（例如 `--via direct` 覆盖规则）。
 
 ## 客户端地址
 
@@ -266,7 +290,17 @@ meridian relay add 203.0.113.10 --exit 198.51.100.10
 
 ## 升级
 
-`meridian update` 更新本地 CLI。`meridian fleet upgrade` 将控制服务和节点 agent 升级到当前已安装的 Meridian 版本并保留节点身份；Realm 和 `telemt` 保持在测试过或已选定的版本，除非指定 `--latest`（每个下载归档都会校验 SHA-256）。
+Meridian 无需 Docker 或 Watchtower 即可管理服务器上的全部二进制组件。更新分为三个清晰层级：
+
+1. **本地 CLI（`meridian update`）** — 仅升级你电脑上的 `meridian` 命令，不会触碰任何运行中的服务器。
+2. **集群组件（`meridian fleet upgrade`）** — 通过一次审核流程统一升级服务器，完整保留 Reality 密钥、节点身份与用户订阅链接：
+   - **`ctld`** 按 CLI 锁定的依赖约束在 `/opt/ctld` 中重新安装。
+   - **`netagent`** 通过 SSH 预置并原子替换；若新进程未恢复健康则自动回滚。
+   - **Xray（`netcore`）及 `geoip.dat` / `geosite.dat`** 通过签名期望状态文档（`binary_pin`）分发并校验 SHA-256（若出口无法直连 GitHub，`ctld` 会自动充当镜像分发）。
+   - **Realm（`netfwd`）与 `telemt`（`netweb`）** 默认保持在测试通过或已选定的版本；传入 `--latest` 会拉取 GitHub 最新版本并在应用前校验 SHA-256。
+3. **操作系统安全补丁** — 由 Debian/Ubuntu 的 `unattended-upgrades` 自动处理基础系统软件包。
+
+Meridian 刻意不在服务器端运行自动更新守护进程：每次集群升级均由运维人员主动发起，先展示审核计划再改动服务器，内建版本偏移保护以防误降级，并对每个下载归档校验 SHA-256。如需与其他服务共用同一台 VPS，请参阅[与其他服务共用一台 VPS](/zh/architecture/#与其他服务共用一台-vps)。
 
 ## 从 Remnawave 迁移
 

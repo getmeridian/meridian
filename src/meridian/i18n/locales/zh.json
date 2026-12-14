@@ -212,6 +212,7 @@
   "step.install_control_service": "安装控制服务",
   "step.install_web_proxy_runtime": "安装 WEB 代理服务",
   "step.check_disk_space": "检查磁盘空间",
+  "step.check_egress_addresses": "检查出站 IP 地址",
   "step.install_system_packages": "安装系统软件包",
   "step.enable_automatic_security_updates": "启用自动安全更新",
   "step.set_timezone_to_utc": "将时区设为 UTC",

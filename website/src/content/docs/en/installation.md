@@ -54,7 +54,7 @@ meridian update
 
 Meridian checks PyPI now and then before interactive commands and prints a notice when a newer version exists. It never installs updates on its own. `meridian update` upgrades through whichever package manager installed it and confirms that the active `meridian` command reports the new version. Set `MERIDIAN_DISABLE_UPDATE_CHECK=1` to turn off the background check in automation.
 
-Updating the CLI changes nothing on your servers. If a server works, there is no rush; read the [release notes](https://github.com/getmeridian/meridian/releases), then run the same `meridian deploy` command (or `meridian apply`) when you are ready to apply the new version.
+Updating the CLI changes nothing on your servers. If a server works, there is no rush; read the [release notes](https://github.com/getmeridian/meridian/releases), then run `meridian fleet upgrade` when you are ready to roll out the new `ctld`, `netagent`, Xray, Realm, or `telemt` versions (see [Upgrades](/en/deploy/#upgrades)).
 
 ## Upgrading from 3.x
 

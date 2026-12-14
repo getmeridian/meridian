@@ -164,6 +164,9 @@ export const en = {
   'tech.throttle': '16–24 KB throttling & IP blocks',
   'tech.throttle.body':
     '<p>Stateful DPI systems such as TSPU often let the TCP and TLS handshake succeed, pass roughly 16–24 KB, and silently drop every packet after that — leaving apps stuck on “connected”. Filters can also block a server IP, subnet, or entire hosting ASN.</p><p>Meridian responds in layers: add a domestic <strong>Realm relay</strong> when foreign IPs or ASNs are blocked, enable <strong>Domain Mode</strong> through Cloudflare as a fallback, or use <strong>Hysteria2</strong> on UDP 443. <a href="{base}/how-blocking-works/">How blocking works</a>.</p>',
+  'tech.exitIp': 'Protecting exit IPs (ru-split + relay)',
+  'tech.exitIp.body':
+    '<p>Russian apps and banks can log a foreign VPS IP and trigger bans when domestic traffic goes through an exit abroad. Meridian enables <strong><code>ru-split</code></strong> client routing and exit <strong><code>--geo-block</code></strong> by default so domestic destinations stay direct from the device and never touch the foreign exit.</p><p>Pair that with a domestic <strong>Realm relay</strong> and your exit IP is shielded from both sides: local ISPs only see connections to the domestic relay, and Russian services never see the foreign exit. <a href="{base}/split-routing/">Client routing</a> · <a href="{base}/relay/">Relay guide</a>.</p>',
   'tech.blockingDocs': 'How blocking works',
 
   // Showcase
@@ -185,6 +188,7 @@ export const en = {
   'arch.figure': 'View the server diagram',
   'arch.docs': 'Read the architecture guide',
   'arch.telegramDocs': 'Telegram WEB proxy guide',
+  'arch.agentsDocs': 'AI agent management',
   'arch.alt':
     'Meridian architecture: nginx routes TCP 443 by SNI to Xray Reality, XHTTP, optional netweb (Telegram WEB proxy), and the connection pages; Hysteria2 listens on UDP 443',
   'arch.standalone': 'Standalone mode (no domain)',
@@ -199,6 +203,9 @@ export const en = {
   'arch.telegram': 'Telegram WEB proxy (no VPN app)',
   'arch.telegram.body':
     '<p>Any exit can run an optional <strong>Telegram WEB proxy</strong> (<code>netweb</code> / <code>telemt</code> WEB mode) on port 443. People tap one <code>tg://webproxy</code> link on their connection page and official Telegram apps connect over HTTPS without installing a VPN app. Root requests and unauthenticated probes hit a loopback stock nginx 404 decoy.</p><p>Supply a dedicated DNS-only subdomain (recommended), a free DDNS hostname (<code>dynv6.net</code>, <code>dpdns.org</code>, or <code>duckdns.org</code>), or <code>--auto</code> for a quick test with zero DNS setup. <a href="{base}/telegram-proxy/">Telegram WEB proxy guide</a>.</p>',
+  'arch.sharedVps': 'Sharing a VPS & updates without Docker',
+  'arch.sharedVps.body':
+    '<p>No Docker does not mean a fragile server. Use <code>--no-harden</code> on a shared VPS to keep your SSH and firewall rules, co-host sites behind nginx SNI routing, and rely on systemd isolation (<code>ProtectSystem=strict</code> and a dedicated <code>ctld</code> user).</p><p>Updates stay reviewed and deterministic without Watchtower: <code>meridian update</code> updates your local CLI, and <code>meridian fleet upgrade</code> rolls out pinned, SHA-256-verified <code>ctld</code>, <code>netagent</code>, Xray, Realm, and <code>telemt</code> binaries while preserving every user link. <a href="{base}/architecture/#sharing-a-vps-with-other-services">Sharing a VPS</a> · <a href="{base}/deploy/#upgrades">How updates work</a>.</p>',
 } as const;
 
 export type LandingKey = keyof typeof en;

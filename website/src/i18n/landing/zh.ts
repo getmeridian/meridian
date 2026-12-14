@@ -159,6 +159,9 @@ export const zh: LandingStrings = {
   'tech.throttle': '16–24 KB 限速卡死与 IP 封锁',
   'tech.throttle.body':
     '<p>像 TSPU 这类有状态 DPI 系统常常放行 TCP 与 TLS 握手，让大约 16–24 KB 数据通过后静默丢弃后续数据包，导致客户端一直显示“已连接”却打不开网页。过滤系统也可能直接封锁服务器 IP、子网或整个主机商 ASN。</p><p>Meridian 提供多层应对：境外 IP 或 ASN 受阻时可添加境内 <strong>Realm 中继</strong>，启用经由 Cloudflare 的<strong>域名模式</strong>作为备用，或使用 UDP 443 上的 <strong>Hysteria2</strong>。<a href="{base}/how-blocking-works/">封锁如何工作</a>。</p>',
+  'tech.exitIp': '保护出口 IP（ru-split + 中继）',
+  'tech.exitIp.body':
+    '<p>境内应用和银行若通过境外出口访问，可能记录境外 VPS IP 并触发封禁。Meridian 默认开启客户端 <strong><code>ru-split</code></strong> 分流和出口 <strong><code>--geo-block</code></strong>，让境内目标从设备直连、不经过境外出口。</p><p>再搭配境内 <strong>Realm 中继</strong>，出口 IP 在双向均受保护：本地运营商只看到连向境内中继的流量，而境内服务不会看到境外出口 IP。<a href="{base}/split-routing/">客户端路由</a> · <a href="{base}/relay/">中继指南</a>。</p>',
   'tech.blockingDocs': '封锁如何工作',
 
   // Showcase
@@ -180,6 +183,7 @@ export const zh: LandingStrings = {
   'arch.figure': '查看服务器架构图',
   'arch.docs': '阅读架构指南',
   'arch.telegramDocs': 'Telegram WEB 代理指南',
+  'arch.agentsDocs': 'AI 智能体管理',
   'arch.alt':
     'Meridian 架构：nginx 按 SNI 将 TCP 443 路由到 Xray Reality、XHTTP、可选的 netweb（Telegram WEB 代理）和连接页面；Hysteria2 监听 UDP 443',
   'arch.standalone': '独立模式（无域名）',
@@ -194,4 +198,7 @@ export const zh: LandingStrings = {
   'arch.telegram': 'Telegram WEB 代理（无需 VPN 应用）',
   'arch.telegram.body':
     '<p>任意出口服务器都可以按需运行 <strong>Telegram WEB 代理</strong>（443 端口上的 <code>netweb</code> / <code>telemt</code> WEB 模式）。用户在连接页面点击一条 <code>tg://webproxy</code> 链接，官方 Telegram 即可通过 HTTPS 直连，无需安装 VPN 应用。根路径与未认证探测会落入返回 nginx 默认 404 的回环诱饵。</p><p>可使用仅 DNS 解析的专用子域名（推荐）、免费 DDNS 域名（<code>dynv6.net</code>、<code>dpdns.org</code> 或 <code>duckdns.org</code>），或使用 <code>--auto</code> 零 DNS 配置快速测试。<a href="{base}/telegram-proxy/">Telegram WEB 代理指南</a>。</p>',
+  'arch.sharedVps': '共用 VPS 与无 Docker 升级',
+  'arch.sharedVps.body':
+    '<p>不使用 Docker 并不意味着难以共存。在共用 VPS 上使用 <code>--no-harden</code> 保留现有 SSH 与防火墙规则，通过 nginx SNI 路由托管其他网站，并依托 systemd 隔离（<code>ProtectSystem=strict</code> 与独立 <code>ctld</code> 用户）。</p><p>升级无需 Watchtower 也能审核可控：<code>meridian update</code> 更新本地 CLI，<code>meridian fleet upgrade</code> 统一推送锁定且经 SHA-256 校验的 <code>ctld</code>、<code>netagent</code>、Xray、Realm 和 <code>telemt</code> 程序，同时保留所有用户链接。<a href="{base}/architecture/#与其他服务共用一台-vps">共用 VPS</a> · <a href="{base}/deploy/#升级">升级方式</a>。</p>',
 };

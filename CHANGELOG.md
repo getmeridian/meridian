@@ -4,6 +4,18 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.0.2] - 2026-12-14
+
+### Added
+
+- **Optional server-side BitTorrent block (`ExitIntent.block_bittorrent`)** — toggle per exit with `meridian node set EXIT --block-bittorrent` / `--no-block-bittorrent`, compiling strictly to Xray's native `protocol: ["bittorrent"]` → `block` routing rule ahead of egress overrides using route-only sniffing ([#171](https://github.com/getmeridian/meridian/issues/171)).
+- **Optional exit egress address (`ExitIntent.egress_address`)** — bind an exit's Xray `direct` outbound (`sendThrough`) to a secondary host IPv4 or IPv6 address with `meridian node set EXIT --egress-address IP` / `--no-egress-address` (locking DNS `domainStrategy` to `ForceIPv4` or `ForceIPv6`), checked on host interfaces during preflight and server-baseline reconciliation and expected by `meridian test` ([#33](https://github.com/getmeridian/meridian/issues/33)).
+- **Shared relay server across multiple exits (`meridian relay add --port`)** — a single domestic Realm relay VPS can now forward to multiple exits by assigning each extra exit a distinct `--port` (e.g. `443` for the primary exit, `8443` for the second), preserving the saved relay server's name, suggesting a free port on collision, and keeping each exit's Realm unit, firewall rule, and subscription endpoint isolated. Because Realm forwards raw L4 TCP without reading SNI, only one exit can listen on port `443` per relay; non-443 ports are easier for strict firewalls to filter ([#174](https://github.com/getmeridian/meridian/issues/174)).
+
+### Documentation
+
+- Added localized guides and landing-page pointers across `en`/`ru`/`fa`/`zh` covering sharing a VPS with other services (owned ports/paths, nginx SNI/vhost coexistence, `--no-harden`, systemd `ProtectSystem=strict` isolation), how `meridian update` and `meridian fleet upgrade` work without Docker/Watchtower, bidirectional exit IP protection with `ru-split` + exit `--geo-block` + domestic Realm relays, and AI agent CLI management ([#173](https://github.com/getmeridian/meridian/issues/173)).
+
 ## [4.0.1] - 2026-12-14
 
 ### Added

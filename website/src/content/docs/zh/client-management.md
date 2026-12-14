@@ -191,7 +191,7 @@ meridian client remove alice
 
 ### Xray 应用中的 BitTorrent
 
-Xray JSON 订阅会尽力将识别到的 BitTorrent 节点连接从设备直连发出（加密对等方及 UDP DHT/uTP 仍可能经过 VPN）。Mihomo、sing-box 和 Base64 不添加此规则。
+在默认 `ru-split` 策略下，Xray JSON 订阅会尽力将识别到的 BitTorrent 节点连接从设备直连发出（加密对等方及 UDP DHT/uTP 仍可能经过 VPN）；在 `full` 策略下，公共对等方会经由 VPN 传输。Mihomo、sing-box 和 Base64 不添加此规则。如需在出口服务器端拦截识别到的 BitTorrent 握手，请运行 `meridian node set EXIT --block-bittorrent`（见[服务器端 BitTorrent 拦截](/zh/deploy/#服务器端-bittorrent-拦截)）。
 
 ## 客户端数据存放在哪里
 

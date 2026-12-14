@@ -159,6 +159,9 @@ export const fa: LandingStrings = {
   'tech.throttle': 'توقف در ۱۶ تا ۲۴ کیلوبایت و مسدودسازی IP',
   'tech.throttle.body':
     '<p>سامانه‌های DPI حالت‌دار مانند TSPU اغلب اجازه می‌دهند دست‌دهی TCP و TLS کامل شود و حدود ۱۶ تا ۲۴ کیلوبایت داده عبور کند، اما بسته‌های بعدی را بی‌صدا رها می‌کنند و برنامه روی حالت «متصل» می‌ماند. فیلتر همچنین می‌تواند IP سرور، زیرشبکه یا کل ASN میزبان را ببندد.</p><p>Meridian در چند لایه پاسخ می‌دهد: هنگام مسدود شدن IP یا ASN خارجی، یک <strong>رلهٔ داخلی Realm</strong> اضافه کنید، از <strong>حالت دامنه</strong> روی Cloudflare به‌عنوان مسیر جایگزین بهره بگیرید، یا از <strong>Hysteria2</strong> روی UDP 443 استفاده کنید. <a href="{base}/how-blocking-works/">مسدودسازی چگونه کار می‌کند</a>.</p>',
+  'tech.exitIp': 'حفاظت از IP خروجی (ru-split + رله)',
+  'tech.exitIp.body':
+    '<p>برنامه‌ها و بانک‌های داخلی ممکن است IP خارجی VPS را ثبت کنند و باعث مسدود شدن آن شوند. Meridian به‌طور پیش‌فرض مسیریابی کلاینت <strong><code>ru-split</code></strong> و <strong><code>--geo-block</code></strong> خروجی را فعال می‌کند تا ترافیک داخلی مستقیم از دستگاه برود و به خروجی خارجی نرسد.</p><p>همراه با یک <strong>رلهٔ داخلی Realm</strong>، IP خروجی از هر دو سو محافظت می‌شود: ISP محلی فقط اتصال به رلهٔ داخلی را می‌بیند و سرویس‌های داخلی هرگز IP خارجی را نمی‌بینند. <a href="{base}/split-routing/">مسیریابی تفکیکی</a> · <a href="{base}/relay/">راهنمای رله</a>.</p>',
   'tech.blockingDocs': 'مسدودسازی چگونه کار می‌کند',
 
   // Showcase
@@ -180,6 +183,7 @@ export const fa: LandingStrings = {
   'arch.figure': 'مشاهدهٔ نمودار سرور',
   'arch.docs': 'راهنمای معماری',
   'arch.telegramDocs': 'راهنمای پروکسی WEB تلگرام',
+  'arch.agentsDocs': 'مدیریت با عامل هوش مصنوعی',
   'arch.alt':
     'معماری Meridian: nginx اتصال‌های TCP 443 را بر اساس SNI به Xray Reality، XHTTP، سرویس اختیاری netweb (پروکسی WEB تلگرام) و صفحه‌های اتصال هدایت می‌کند؛ Hysteria2 روی UDP 443 گوش می‌دهد',
   'arch.standalone': 'حالت مستقل (بدون دامنه)',
@@ -194,4 +198,7 @@ export const fa: LandingStrings = {
   'arch.telegram': 'پروکسی WEB تلگرام (بدون برنامهٔ VPN)',
   'arch.telegram.body':
     '<p>هر سرور خروجی می‌تواند یک <strong>پروکسی WEB تلگرام</strong> اختیاری (<code>netweb</code> / <code>telemt</code> در حالت WEB) روی پورت 443 اجرا کند. کاربران روی یک پیوند <code>tg://webproxy</code> در صفحهٔ اتصال خود می‌زنند و برنامهٔ رسمی تلگرام بدون نصب برنامهٔ VPN روی HTTPS وصل می‌شود. درخواست‌های ریشه و کاوش‌های بدون احراز هویت پاسخ استاندارد 404 nginx می‌گیرند.</p><p>از یک زیردامنهٔ اختصاصی در حالت DNS-only (پیشنهادی)، یک DDNS رایگان (<code>dynv6.net</code>، <code>dpdns.org</code> یا <code>duckdns.org</code>) یا گزینهٔ <code>--auto</code> برای آزمایش سریع بدون تنظیم DNS استفاده کنید. <a href="{base}/telegram-proxy/">راهنمای پروکسی WEB تلگرام</a>.</p>',
+  'arch.sharedVps': 'اشتراک VPS و به‌روزرسانی بدون Docker',
+  'arch.sharedVps.body':
+    '<p>نبود Docker به معنای سرور شکننده نیست. روی VPS مشترک با <code>--no-harden</code> تنظیمات SSH و فایروال خودتان را نگه دارید، سایت‌های دیگر را پشت مسیریابی SNI در nginx اجرا کنید و به قرنطینهٔ systemd (<code>ProtectSystem=strict</code> و کاربر اختصاصی <code>ctld</code>) تکیه کنید.</p><p>به‌روزرسانی‌ها بدون Watchtower کنترل‌شده و قابل پیش‌بینی‌اند: <code>meridian update</code> ابزار CLI محلی را به‌روزرسانی می‌کند و <code>meridian fleet upgrade</code> نسخه‌های قفل‌شده و تأییدشده با SHA-256 برای <code>ctld</code>، <code>netagent</code>، Xray، Realm و <code>telemt</code> را با حفظ همهٔ لینک‌های کاربران اعمال می‌کند. <a href="{base}/architecture/#اشتراکگذاری-vps-با-سرویسهای-دیگر">اشتراک VPS</a> · <a href="{base}/deploy/#ارتقا">نحوهٔ ارتقا</a>.</p>',
 };

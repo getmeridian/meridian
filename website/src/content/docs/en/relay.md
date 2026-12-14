@@ -109,6 +109,28 @@ meridian relay add 203.0.113.11 --exit 198.51.100.10 --name ru-spb
 
 Clients receive every relay in their subscription. For multi-hop relay chains, use `meridian setup`.
 
+## One relay for multiple exits
+
+A single domestic relay server can forward to several exits by assigning each additional exit its own `--port`:
+
+```bash
+meridian relay add 203.0.113.10 --exit 198.51.100.10 --name ru-moscow
+meridian relay add 203.0.113.10 --exit 198.51.100.11 --port 8443 --name ru-moscow-nl
+```
+
+Each exit gets an isolated Realm service and firewall rule on the relay and a separate endpoint in client subscriptions. Manage one exit's chain without affecting the others by passing `--exit` (or the chain ID from `meridian relay list`):
+
+```bash
+meridian relay sni 203.0.113.10 dl.google.com --exit 198.51.100.11
+meridian relay remove 203.0.113.10 --exit 198.51.100.11
+```
+
+### Trade-offs of sharing a relay
+
+- **Extra exits cannot use port 443.** Realm forwards raw TCP without inspecting TLS SNI, so only one exit can listen on port `443` per relay server; every additional exit needs a different `--port` (such as `8443`, `2053`, or `2083`).
+- **Non-443 ports are easier to filter.** Strict mobile, corporate, or hotel firewalls may block or throttle non-443 TCP, and traffic to high ports blends in less with normal HTTPS than port `443`. Put your primary exit on `443`, and use separate relay VPSes if every exit must listen on `443`.
+- **Single point of failure.** If the shared relay's IP is blocked or the VPS goes down, every exit routed through it loses that entry point at the same time.
+
 ## Mobile whitelists
 
 During strict mobile internet restrictions in Russia, operators sometimes allow only an approved list of sites and addresses. Rules vary by operator, region, and week, and no list is published. Meridian does not detect or track whitelists; this section covers what you can configure manually.

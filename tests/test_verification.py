@@ -392,3 +392,27 @@ def test_literal_ip_bound_on_this_machine_resolves_as_local_vantage(tmp_path: Pa
         target = resolve_verification_target("198.51.100.20", "", registry, allow_domain=True)
 
     assert target.local is True
+
+
+def test_v4_context_prefers_exit_egress_address_for_exit_and_relay(tmp_path: Path) -> None:
+    base = _intent()
+    with_egress = base.model_copy(
+        update={
+            "exits": [base.exits[0].model_copy(update={"egress_address": "198.51.100.99"})],
+        }
+    )
+    registry = _registry(tmp_path / "servers.json")
+
+    exit_ctx = deployment_verification_context(ClusterConfig(topology_intent=with_egress), registry, "198.51.100.11")
+    relay_ctx = deployment_verification_context(ClusterConfig(topology_intent=with_egress), registry, "198.51.100.12")
+    assert exit_ctx.expected_egress_ip == "198.51.100.99"
+    assert relay_ctx.expected_egress_ip == "198.51.100.99"
+
+    # WARP still makes default egress unknown even when egress_address is set on the direct outbound.
+    with_warp = base.model_copy(
+        update={
+            "exits": [base.exits[0].model_copy(update={"egress_address": "198.51.100.99", "warp": True})],
+        }
+    )
+    warp_ctx = deployment_verification_context(ClusterConfig(topology_intent=with_warp), registry, "198.51.100.11")
+    assert warp_ctx.expected_egress_ip == ""

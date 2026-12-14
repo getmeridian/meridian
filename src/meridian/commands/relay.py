@@ -32,6 +32,19 @@ if TYPE_CHECKING:
     from meridian.servers import ServerRegistry
 
 
+_SUGGESTED_RELAY_PORTS: tuple[int, ...] = (8443, 2053, 2083, 2087, 2096, 9443)
+
+
+def _suggest_relay_port(used_ports: set[int]) -> int:
+    for candidate in _SUGGESTED_RELAY_PORTS:
+        if candidate not in used_ports:
+            return candidate
+    port = 10443
+    while port in used_ports and port < 65535:
+        port += 1
+    return port
+
+
 def run_deploy(
     relay_ip: str,
     exit_arg: str,
@@ -88,7 +101,10 @@ def run_deploy(
             hint="Run `meridian setup` to review exit roles.",
             hint_type="user",
         )
-    if not request.yes and not confirm(f"Add {request.relay_name or request.relay_ip} as a relay to {exit_ref}?"):
+    confirm_port = f" on port {request.listen_port}" if request.listen_port != 443 else ""
+    if not request.yes and not confirm(
+        f"Add {request.relay_name or request.relay_ip} as a relay to {exit_ref}{confirm_port}?"
+    ):
         raise typer.Exit(1)
 
     connection = target.conn
@@ -97,11 +113,20 @@ def run_deploy(
     except SSHError as exc:
         fail(exc)
     try:
+        existing_entry = registry.find(request.relay_ip)
+    except LocalStateError as exc:
+        fail(exc)
+    saved_name = (
+        existing_entry.name
+        if existing_entry is not None and existing_entry.name and existing_entry.name != request.relay_ip
+        else (request.relay_name or request.relay_ip)
+    )
+    try:
         registry.add(
             ServerEntry(
                 host=request.relay_ip,
                 user=request.user,
-                name=request.relay_name or request.relay_ip,
+                name=saved_name,
                 port=request.ssh_port,
                 auth_state="validated",
                 machine_id=target.machine_id,
@@ -115,39 +140,76 @@ def run_deploy(
             hint=f"Check {config.HOME_DISPLAY} permissions and disk space, then retry.",
             hint_type="system",
         )
-    try:
-        entry = registry.find(request.relay_ip)
-    except LocalStateError as exc:
-        fail(exc)
+    entry = existing_entry
+    if entry is None:
+        try:
+            entry = registry.find(request.relay_ip)
+        except LocalStateError as exc:
+            fail(exc)
     if entry is None:
         raise RuntimeError("Validated relay server was not saved")
-    existing = next((relay for relay in intent.transparent_relays if relay.hop_server_refs[0] == entry.id), None)
-    if existing is None:
+
+    relays_on_server = [relay for relay in intent.transparent_relays if entry.id in relay.hop_server_refs]
+    label = request.relay_name or request.relay_ip
+    exact = next(
+        (
+            relay
+            for relay in relays_on_server
+            if relay.hop_server_refs == [entry.id]
+            and relay.exit_ref == exit_ref
+            and relay.listen_port == request.listen_port
+        ),
+        None,
+    )
+    if exact is not None:
+        if request.sni and request.sni != exact.reality_sni:
+            current = f"SNI {exact.reality_sni}" if exact.reality_sni else "its exit's SNI"
+            fail(
+                f"{label} already relays to {exact.exit_ref} with {current}.",
+                hint=f"Change its SNI with `meridian relay sni {exact.id} {request.sni}`.",
+                hint_type="user",
+            )
+        # A re-run after a failed or interrupted add resumes the declared relay.
+        updated = intent
+    else:
+        same_port = next((relay for relay in relays_on_server if relay.listen_port == request.listen_port), None)
+        if same_port is not None:
+            suggested = _suggest_relay_port({relay.listen_port for relay in relays_on_server})
+            fail(
+                f"{label} already relays to {same_port.exit_ref} on port {same_port.listen_port}.",
+                hint=(
+                    f"Use another port to share this relay with {exit_ref} "
+                    f"(e.g. `meridian relay add {request.relay_ip} --exit {exit_ref} --port {suggested}`), "
+                    f"or remove it first with `meridian relay remove {same_port.id}`."
+                ),
+                hint_type="user",
+            )
+        same_exit = next(
+            (relay for relay in relays_on_server if relay.hop_server_refs == [entry.id] and relay.exit_ref == exit_ref),
+            None,
+        )
+        if same_exit is not None:
+            fail(
+                f"{label} already relays to {same_exit.exit_ref} on port {same_exit.listen_port}.",
+                hint=(
+                    f"Remove it first with `meridian relay remove {same_exit.id}`, "
+                    f"then add it on port {request.listen_port}."
+                ),
+                hint_type="user",
+            )
+        default_title = (
+            f"{entry.name}-{exit_ref}"
+            if relays_on_server and entry.name and entry.name != entry.host
+            else f"relay-{len(intent.transparent_relays) + 1}"
+        )
         updated = add_relay_to_intent(
             intent,
             server_ref=entry.id,
-            title=(request.relay_name or f"relay-{len(intent.transparent_relays) + 1}"),
+            title=request.relay_name or default_title,
             exit_ref=exit_ref,
             listen_port=request.listen_port,
             reality_sni=request.sni,
         )
-    elif (existing.exit_ref, existing.listen_port) != (exit_ref, request.listen_port):
-        fail(
-            f"{request.relay_name or request.relay_ip} already relays to {existing.exit_ref} "
-            f"on port {existing.listen_port}.",
-            hint=f"Remove it first with `meridian relay remove {existing.id}`, then add it again.",
-            hint_type="user",
-        )
-    elif request.sni and request.sni != existing.reality_sni:
-        current = f"SNI {existing.reality_sni}" if existing.reality_sni else "its exit's SNI"
-        fail(
-            f"{request.relay_name or request.relay_ip} already relays to {existing.exit_ref} with {current}.",
-            hint=f"Change its SNI with `meridian relay sni {existing.id} {request.sni}`.",
-            hint_type="user",
-        )
-    else:
-        # A re-run after a failed or interrupted add resumes the declared relay.
-        updated = intent
     result = apply_reviewed_intent(
         cluster,
         registry,

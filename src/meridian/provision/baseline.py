@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import shlex
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from meridian.provision.common import (
@@ -13,6 +14,7 @@ from meridian.provision.common import (
     FAIL2BAN_PACKAGES,
     REQUIRED_PACKAGES,
     CheckDiskSpace,
+    CheckEgressAddresses,
     ConfigureBBR,
     ConfigureFail2ban,
     ConfigureFirewall,
@@ -37,10 +39,13 @@ def build_server_baseline_steps(
     ctx: ProvisionContext,
     *,
     install_docker: bool,
+    required_addresses: Sequence[str] = (),
 ) -> list[Step]:
     """Build the shared OS baseline in execution order, optionally including Docker."""
-    steps: list[Step] = [
-        CheckDiskSpace(),
+    steps: list[Step] = [CheckDiskSpace()]
+    if required_addresses:
+        steps.append(CheckEgressAddresses(required_addresses))
+    steps += [
         InstallPackages(REQUIRED_PACKAGES + (FAIL2BAN_PACKAGES if ctx.harden else [])),
         EnableAutoUpgrades(),
         SetTimezone(),
@@ -60,6 +65,7 @@ def build_server_baseline_checks(
     ctx: ProvisionContext,
     *,
     install_docker: bool,
+    required_addresses: Sequence[str] = (),
 ) -> list[BaselineCheck]:
     """Build read-only checks covering every durable baseline effect."""
     packages = [*REQUIRED_PACKAGES, *(FAIL2BAN_PACKAGES if ctx.harden else [])]
@@ -123,6 +129,15 @@ def build_server_baseline_checks(
                 # Absent Docker is drift to install (exit 1), not a missing inspection tool.
                 "command -v docker >/dev/null 2>&1 || exit 1; "
                 "docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1",
+            )
+        )
+    for address in required_addresses:
+        checks.append(
+            BaselineCheck(
+                f"egress_address:{address}",
+                "addrs=$(ip -o addr show) || exit $?; "
+                "printf '%s\\n' \"$addrs\" | awk '{split($4, a, \"/\"); print a[1]}' | "
+                f"grep -Fxq -- {shlex.quote(address)}",
             )
         )
     return checks

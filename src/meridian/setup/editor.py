@@ -222,6 +222,8 @@ def update_exit_in_intent(
     self_steal: bool | None = None,
     warp: bool | None = None,
     geo_block: bool | None = None,
+    block_bittorrent: bool | None = None,
+    egress_address: str | None = None,
     hysteria2: bool | None = None,
     fingerprint: TlsFingerprint | None = None,
 ) -> SetupIntent:
@@ -258,6 +260,16 @@ def update_exit_in_intent(
             exit_data["warp"] = warp
         if geo_block is not None:
             exit_data["geo_block"] = geo_block
+        if block_bittorrent is not None:
+            if block_bittorrent:
+                exit_data["block_bittorrent"] = True
+            else:
+                exit_data.pop("block_bittorrent", None)
+        if egress_address is not None:
+            if egress_address:
+                exit_data["egress_address"] = egress_address
+            else:
+                exit_data.pop("egress_address", None)
         if new_paths is not None:
             exit_data["paths"] = [path.model_dump(mode="json") for path in new_paths]
         break

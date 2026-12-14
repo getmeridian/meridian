@@ -725,6 +725,29 @@
       "additionalProperties": false,
       "description": "One independent Xray exit workload and its public protocol paths.",
       "properties": {
+        "block_bittorrent": {
+          "default": false,
+          "title": "Block Bittorrent",
+          "type": "boolean"
+        },
+        "egress_address": {
+          "anyOf": [
+            {
+              "const": "",
+              "type": "string"
+            },
+            {
+              "format": "ipv4",
+              "type": "string"
+            },
+            {
+              "format": "ipv6",
+              "type": "string"
+            }
+          ],
+          "default": "",
+          "title": "Egress Address"
+        },
         "egress_overrides": {
           "items": {
             "$ref": "#/$defs/EgressOverrideIntent"

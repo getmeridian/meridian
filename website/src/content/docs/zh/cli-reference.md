@@ -359,6 +359,9 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--self-steal` / `--no-self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni` / `node set`：由出口自身提供 Reality SNI（`--no-self-steal` 切回借用公开网站） |
 | `--warp` / `--no-warp` | 关 | `node set`：默认将出口全部流量经由 Cloudflare WARP 路由 |
 | `--geo-block` / `--no-geo-block` | 关 | `node set`：在此出口屏蔽俄罗斯目的地 |
+| `--block-bittorrent` / `--no-block-bittorrent` | 关 | `node set`：通过 Xray 原生协议嗅探在此出口拦截识别到的 BitTorrent 连接 |
+| `--egress-address IP` | (主机默认) | `node set`：出口主机上用于 Xray `direct` 出站（`sendThrough`）的源 IPv4/IPv6 地址；应用前会在主机接口上校验 |
+| `--no-egress-address` | 关 | `node set`：清除自定义出站地址，恢复使用主机默认出站地址 |
 | `--hysteria2` / `--no-hysteria2` | 开 | `node set`：启用或禁用此出口上的 Hysteria2 UDP 路径 |
 | `--fingerprint FP` | chrome | `node set`：uTLS 指纹（`chrome`、`firefox`、`safari`、`ios`、`android`、`edge`、`random`、`randomized`） |
 | `--dry-run` | 关 | `node set`：仅预览变更和审核哈希，不执行应用 |
@@ -377,7 +380,7 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 
 **`node list`** — 列出节点及其 agent 的实时状态、版本和流量。如果控制服务无法访问，已配置的节点会显示为 `unknown`，命令以退出码 `3` 结束。
 
-**`node set`** — 查看或修改已部署出口节点的设置，无需重新注册节点或轮换 Reality 密钥。不带选项时显示当前设置；省略的选项保持原值。`--name` 设置显示名称（传 `""` 重置为出口 ID），用于 `node list`、网页面板和订阅备注，同时保留内部 `node_id` 和流量历史。`--country`、`--domain` / `--no-domain`、`--sni`、`--self-steal` / `--no-self-steal`、`--warp` / `--no-warp`、`--geo-block` / `--no-geo-block`、`--hysteria2` / `--no-hysteria2` 和 `--fingerprint` 均通过标准审核流程应用（可用 `--dry-run` 预览）。
+**`node set`** — 查看或修改已部署出口节点的设置，无需重新注册节点或轮换 Reality 密钥。不带选项时显示当前设置；省略的选项保持原值。`--name` 设置显示名称（传 `""` 重置为出口 ID），用于 `node list`、网页面板和订阅备注，同时保留内部 `node_id` 和流量历史。`--country`、`--domain` / `--no-domain`、`--sni`、`--self-steal` / `--no-self-steal`、`--warp` / `--no-warp`、`--geo-block` / `--no-geo-block`、`--block-bittorrent` / `--no-block-bittorrent`、`--egress-address` / `--no-egress-address`、`--hysteria2` / `--no-hysteria2` 和 `--fingerprint` 均通过标准审核流程应用（可用 `--dry-run` 预览）。
 
 **`node restart`** — 向节点 agent 发送签名命令，并等待服务就绪。默认或 `--core` 重启 Xray（`netcore`）；`--all` 逐一重启当前节点文档管理的所有运行中服务。每个服务重启时，其现有连接都会中断。`--core` 和 `--all` 互斥；`--json` 需要 `--yes`。JSON 在 `data.nodes[]` 中保留各条命令及节点的 `done`、`failed` 或 `timed_out` 结果。失败退出码为 `4`，等待五分钟后超时的退出码为 `3`。网页面板的服务器视图提供 **重启 Xray** 按钮，并展示相同的重连提示和执行结果。
 
@@ -415,7 +418,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--forget-unreachable` | | `relay remove`: 被移除的服务器无法通过 SSH 连接（被封锁或已删除）时，忘记其上部署的内容，而不是让清理失败；在你删除它之前，它会继续为原有用户提供服务 |
 | `--json` | | 将 `relay list`（`data.relays[]`）作为 `meridian.output/v1` 信封发出 |
 
-**`relay add`** — 添加单跳中继到拓扑并应用它。客户端在下次订阅刷新时接收它。对于多于一跳的链，使用 `meridian setup`。
+**`relay add`** — 添加单跳中继到拓扑并应用它。客户端在下次订阅刷新时接收它。若要让一台中继服务器同时服务多个出口，可为每个新增出口再次运行 `relay add` 并指定不同的 `--port`（Realm 直接转发原始 TCP、不读取 SNI，因此每台中继主机只有一个出口可使用 `443` 端口）。对于多于一跳的链，使用 `meridian setup`。
 
 **`relay remove`** — `RELAY` 是中继服务器的 IP 或保存的名称，或中继链 ID。删除通过该服务器的每条链（用 `--exit` 缩小范围），列出将删除的内容（Realm 单元、防火墙规则、出口端侦听器、客户端接入点），确认，并应用审查的删除。服务器留在保存的服务器中。
 

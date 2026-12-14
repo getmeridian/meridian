@@ -5,7 +5,7 @@ sidebar:
   label: AI Agents
 ---
 
-Meridian is built to be driven by AI agents as well as people. An agent can deploy servers, add people, read health checks, and explain failures, using the same commands you would.
+Meridian is built to be driven by AI agents as well as people. An agent can deploy servers, add people, edit exit settings (`node set`), upgrade a fleet, read health checks, and explain failures using the same CLI you would — no separate MCP server or wrapper daemon is required for any agent with shell access.
 
 ## Point your agent at Meridian
 

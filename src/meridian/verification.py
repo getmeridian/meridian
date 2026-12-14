@@ -570,7 +570,7 @@ def _v4_expected_egress_ip(
             if exit_.warp:
                 unknown = True
             else:
-                candidates.add(addresses.get(exit_.server_ref, ""))
+                candidates.add(exit_.egress_address or addresses.get(exit_.server_ref, ""))
     for relay in intent.transparent_relays:
         if not relay.hop_server_refs or relay.hop_server_refs[0] not in matching_refs:
             continue
@@ -578,7 +578,7 @@ def _v4_expected_egress_ip(
         if exit_.warp:
             unknown = True
         else:
-            candidates.add(addresses.get(exit_.server_ref, ""))
+            candidates.add(exit_.egress_address or addresses.get(exit_.server_ref, ""))
     if any(gateway.server_ref in matching_refs for gateway in intent.routing_gateways):
         unknown = True
     candidates.discard("")

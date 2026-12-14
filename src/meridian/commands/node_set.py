@@ -30,10 +30,13 @@ from meridian.core.output import OperationContext, command_envelope
 from meridian.core.setup import SetupDraft
 from meridian.core.topology import ExitIntent, SetupIntent
 from meridian.i18n import t
+from meridian.provision.common import parse_host_interface_addresses
 from meridian.renderers import emit_json
 from meridian.servers import ServerEntry, ServerRegistry
 from meridian.setup.editor import update_exit_in_intent
 from meridian.setup.profile_review import profile_review_needed, review_profile_access
+from meridian.ssh import SSHError
+from meridian.ssh_ui import RichSSHUI
 
 COMMAND = "node.set"
 _CHANGE_STYLES = {"add": "green", "remove": "red", "change": "yellow"}
@@ -50,6 +53,9 @@ def run_node_set(
     self_steal: bool | None = None,
     warp: bool | None = None,
     geo_block: bool | None = None,
+    block_bittorrent: bool | None = None,
+    egress_address: str | None = None,
+    no_egress_address: bool = False,
     hysteria2: bool | None = None,
     fingerprint: str | None = None,
     dry_run: bool = False,
@@ -70,6 +76,9 @@ def run_node_set(
             self_steal=self_steal,
             warp=warp,
             geo_block=geo_block,
+            block_bittorrent=block_bittorrent,
+            egress_address=egress_address,
+            no_egress_address=no_egress_address,
             hysteria2=hysteria2,
             fingerprint=fingerprint,
             dry_run=dry_run,
@@ -108,6 +117,7 @@ def _run(request: NodeSetRequest, operation: OperationContext) -> None:
         return
 
     effective_domain = "" if request.no_domain else request.domain
+    effective_egress = "" if request.no_egress_address else request.egress_address
     address = entry.host if entry is not None else ""
     try:
         updated = update_exit_in_intent(
@@ -121,6 +131,8 @@ def _run(request: NodeSetRequest, operation: OperationContext) -> None:
             self_steal=request.self_steal,
             warp=request.warp,
             geo_block=request.geo_block,
+            block_bittorrent=request.block_bittorrent,
+            egress_address=effective_egress,
             hysteria2=request.hysteria2,
             fingerprint=request.fingerprint,
         )
@@ -215,6 +227,8 @@ def _run(request: NodeSetRequest, operation: OperationContext) -> None:
 
     if sni_changed:
         _verify_camouflage(registry, intent, exit_, new_sni=new_reality.reality_sni, self_steal=new_reality.self_steal)
+    if updated_exit.egress_address and updated_exit.egress_address != exit_.egress_address:
+        _verify_egress_address(registry, exit_, updated_exit.egress_address)
 
     apply_result = apply_reviewed_intent(
         cluster,
@@ -270,6 +284,8 @@ def _exit_settings(exit_: ExitIntent, entry: ServerEntry | None) -> NodeExitSett
         self_steal=reality.self_steal,
         warp=exit_.warp,
         geo_block=exit_.geo_block,
+        block_bittorrent=exit_.block_bittorrent,
+        egress_address=exit_.egress_address,
         hysteria2=any(path.protocol == "hysteria2" for path in exit_.paths),
         fingerprint=reality.fingerprint,
     )
@@ -311,7 +327,47 @@ def _advisory_notes(
             "WARP stays enabled on this exit because egress overrides still route through WARP "
             f"(check `meridian route list {after.display_name}`)."
         )
+    if after.egress_address and after.warp:
+        notes.append(
+            f"Egress address {after.egress_address} only applies to the direct outbound "
+            "(traffic routed through WARP still leaves from Cloudflare)."
+        )
     return notes
+
+
+def _verify_egress_address(registry: ServerRegistry, exit_: ExitIntent, egress_address: str) -> None:
+    """Confirm the requested egress IP is assigned to a network interface on the exit server."""
+    from meridian.resolve import connection_for_entry
+
+    try:
+        entry = registry.find(exit_.server_ref)
+    except LocalStateError as exc:
+        fail(exc)
+    if entry is None:
+        fail(
+            f"Saved server {exit_.server_ref!r} is missing.",
+            hint="Check: meridian server list",
+            hint_type="user",
+        )
+    conn = connection_for_entry(entry)
+    try:
+        conn.check_ssh(ui=RichSSHUI())
+    except SSHError as exc:
+        fail(exc)
+    result = conn.run("ip -o addr show", timeout=15)
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"ip exited with {result.returncode}"
+        fail(
+            f"Could not inspect network interfaces on {entry.name or entry.host}: {detail}",
+            hint="Check SSH access and that `ip` (iproute2) is installed on the server.",
+            hint_type="system",
+        )
+    if egress_address not in parse_host_interface_addresses(result.stdout):
+        fail(
+            f"Egress address {egress_address} is not assigned to any interface on {entry.name or entry.host}.",
+            hint="Assign the IP on the host first (check `ip -o addr show`), or omit `--egress-address`.",
+            hint_type="user",
+        )
 
 
 def _verify_camouflage(
@@ -385,6 +441,8 @@ def _print_settings(settings: NodeExitSettings) -> None:
     table.add_row("SNI", escape(f"{settings.sni} (self-steal)" if settings.self_steal else settings.sni))
     table.add_row("WARP", "on" if settings.warp else "off")
     table.add_row("Geo-block", "on" if settings.geo_block else "off")
+    table.add_row("BitTorrent block", "on" if settings.block_bittorrent else "off")
+    table.add_row("Egress address", escape(settings.egress_address or "-"))
     table.add_row("Hysteria2", "on" if settings.hysteria2 else "off")
     table.add_row("Fingerprint", escape(settings.fingerprint))
     err_console.print()

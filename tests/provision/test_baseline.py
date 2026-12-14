@@ -128,3 +128,89 @@ def test_firewall_check_reports_missing_ufw_as_drift_in_a_real_shell(tmp_path) -
 
     assert result.returncode == 1
     assert "not found" not in result.stderr
+
+
+def test_server_baseline_checks_egress_addresses_in_steps_and_real_shell(tmp_path) -> None:
+    import stat
+    import subprocess
+    from unittest.mock import MagicMock
+
+    from meridian.provision.common import CheckEgressAddresses, parse_host_interface_addresses
+    from meridian.reconciler.server_evidence import baseline_check_command
+    from meridian.ssh import CommandResult
+
+    ctx = ProvisionContext(ip="198.51.100.1", harden=False)
+    steps = build_server_baseline_steps(ctx, install_docker=False, required_addresses=["198.51.100.20"])
+    assert [step.name for step in steps[:2]] == ["Check disk space", "Check egress addresses"]
+
+    ip_output = (
+        "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n"
+        "2: eth0    inet 198.51.100.10/24 brd 198.51.100.255 scope global eth0\\       valid_lft forever\n"
+        "2: eth0    inet 198.51.100.20/32 scope global eth0\\       valid_lft forever\n"
+        "2: eth0    inet6 2001:0db8::2/64 scope global\\       valid_lft forever\n"
+    )
+    assert parse_host_interface_addresses(ip_output) == {"127.0.0.1", "198.51.100.10", "198.51.100.20", "2001:db8::2"}
+
+    conn = MagicMock()
+    conn.run.return_value = CommandResult(args="ip -o addr show", returncode=0, stdout=ip_output, stderr="")
+    assert CheckEgressAddresses(["198.51.100.20", "2001:db8::2"]).run(conn, ctx).status == "ok"
+    missing = CheckEgressAddresses(["198.51.100.99"]).run(conn, ctx)
+    assert missing.status == "failed"
+    assert "198.51.100.99" in missing.detail
+
+    # Real-shell read-only baseline check: present -> 0, absent -> 1 (drift), missing `ip` -> 127 (unavailable).
+    import shlex
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_ip = fake_bin / "ip"
+    fake_ip.write_text(f"#!/bin/sh\nprintf '%s' {shlex.quote(ip_output)}\n", encoding="utf-8")
+    fake_ip.chmod(fake_ip.stat().st_mode | stat.S_IXUSR)
+
+    checks = {
+        check.name: check
+        for check in build_server_baseline_checks(
+            ctx,
+            install_docker=False,
+            required_addresses=["198.51.100.20", "198.51.100.99"],
+        )
+    }
+    env_with_ip = {"PATH": f"{fake_bin}:/usr/bin:/bin"}
+    ok_res = subprocess.run(
+        [
+            "/bin/bash",
+            "-c",
+            baseline_check_command("egress_address:198.51.100.20", checks["egress_address:198.51.100.20"].command),
+        ],
+        env=env_with_ip,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok_res.returncode == 0
+
+    drift_res = subprocess.run(
+        [
+            "/bin/bash",
+            "-c",
+            baseline_check_command("egress_address:198.51.100.99", checks["egress_address:198.51.100.99"].command),
+        ],
+        env=env_with_ip,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert drift_res.returncode == 1
+
+    no_ip_res = subprocess.run(
+        [
+            "/bin/bash",
+            "-c",
+            baseline_check_command("egress_address:198.51.100.20", checks["egress_address:198.51.100.20"].command),
+        ],
+        env={"PATH": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert no_ip_res.returncode == 127

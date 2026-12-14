@@ -426,6 +426,11 @@
       "additionalProperties": false,
       "description": "Current editable settings of one deployed exit node.",
       "properties": {
+        "block_bittorrent": {
+          "default": false,
+          "title": "Block Bittorrent",
+          "type": "boolean"
+        },
         "country": {
           "default": "",
           "title": "Country",
@@ -438,6 +443,11 @@
         "domain": {
           "default": "",
           "title": "Domain",
+          "type": "string"
+        },
+        "egress_address": {
+          "default": "",
+          "title": "Egress Address",
           "type": "string"
         },
         "fingerprint": {

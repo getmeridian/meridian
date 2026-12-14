@@ -191,7 +191,7 @@ Apps ship their own engine updates, so a given release may run a slightly differ
 
 ### BitTorrent in Xray apps
 
-Xray JSON subscriptions send recognized BitTorrent peer traffic directly from the device (best effort; encrypted peers and UDP DHT/uTP may still traverse the VPN). Mihomo, sing-box, and Base64 formats do not add this rule.
+Under `ru-split` (the default policy), Xray JSON subscriptions send recognized BitTorrent peer traffic directly from the device (best effort; encrypted peers and UDP DHT/uTP may still traverse the VPN). Under `full`, public peers use the VPN. Mihomo, sing-box, and Base64 formats do not add this rule. To block recognized BitTorrent handshakes on an exit itself, run `meridian node set EXIT --block-bittorrent` (see [Server-side BitTorrent blocking](/en/deploy/#server-side-bittorrent-blocking)).
 
 ## Where client data lives
 

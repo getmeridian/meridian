@@ -47,7 +47,14 @@ class TestRelayCLI:
         assert exc_info.value.exit_code == 2
         registry.add.assert_called_once()
 
-    def _rerun(self, exit_arg: str, intent: SetupIntent) -> tuple[MagicMock, BaseException | None]:
+    def _rerun(
+        self,
+        exit_arg: str,
+        intent: SetupIntent,
+        *,
+        listen_port: int = 443,
+        relay_name: str = "relay-a",
+    ) -> tuple[MagicMock, MagicMock, BaseException | None]:
         from meridian.commands.relay import run_deploy
 
         servers = {
@@ -69,10 +76,10 @@ class TestRelayCLI:
             patch("meridian.setup.runtime.SetupRuntime.apply_intent", apply),
         ):
             try:
-                run_deploy("198.51.100.20", exit_arg, relay_name="relay-a", yes=True)
+                run_deploy("198.51.100.20", exit_arg, relay_name=relay_name, listen_port=listen_port, yes=True)
             except typer.Exit as exc:
                 error = exc
-        return apply, error
+        return apply, registry, error
 
     def _with_relay(self) -> SetupIntent:
         from meridian.setup.editor import add_relay_to_intent
@@ -81,27 +88,104 @@ class TestRelayCLI:
             single_exit_intent(), server_ref="srv-relay", title="relay-a", exit_ref="exit-a", listen_port=443
         )
 
-    def test_rerunning_relay_add_resumes_the_declared_relay(self) -> None:
-        intent = self._with_relay()
-
-        apply, error = self._rerun("exit-a", intent)
-
-        assert error is None
-        assert apply.call_args.args[0] == intent
-
-    def test_relay_add_refuses_to_repoint_an_existing_relay(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def _two_exit_intent_with_relay(self) -> SetupIntent:
         intent = self._with_relay()
         payload = intent.model_dump(mode="json")
         second = {**payload["exits"][0], "id": "exit-b", "server_ref": "srv-exit-b"}
         second["paths"] = [{**second["paths"][0], "id": "reality-b"}]
         payload["exits"].append(second)
-        intent = SetupIntent.model_validate(payload)
+        return SetupIntent.model_validate(payload)
 
-        apply, error = self._rerun("exit-b", intent)
+    def test_rerunning_relay_add_resumes_the_declared_relay(self) -> None:
+        intent = self._with_relay()
+
+        apply, _registry, error = self._rerun("exit-a", intent)
+
+        assert error is None
+        assert apply.call_args.args[0] == intent
+
+    def test_relay_add_refuses_port_collision_and_suggests_free_port(self, capsys: pytest.CaptureFixture[str]) -> None:
+        intent = self._two_exit_intent_with_relay()
+
+        apply, _registry, error = self._rerun("exit-b", intent, listen_port=443)
 
         assert isinstance(error, typer.Exit) and error.exit_code == 2
         apply.assert_not_called()
-        assert "relay remove relay-a" in capsys.readouterr().err
+        stderr = capsys.readouterr().err
+        assert "--port 8443" in stderr
+        assert "relay remove relay-a" in stderr
+
+    def test_relay_add_shares_one_server_across_multiple_exits_on_distinct_ports(self) -> None:
+        from meridian.compiler import compile_topology
+        from meridian.compiler.models import ClientEndpointPayload, FirewallRulePayload, RealmHopPayload
+
+        intent = self._two_exit_intent_with_relay()
+
+        apply, registry, error = self._rerun("exit-b", intent, listen_port=8443, relay_name="relay-b")
+
+        assert error is None
+        updated = apply.call_args.args[0]
+        assert isinstance(updated, SetupIntent)
+        assert [(r.id, r.exit_ref, r.listen_port, r.hop_server_refs) for r in updated.transparent_relays] == [
+            ("relay-a", "exit-a", 443, ["srv-relay"]),
+            ("relay-b", "exit-b", 8443, ["srv-relay"]),
+        ]
+        # Preserves the saved relay server's friendly name instead of overwriting it with the second chain's --name.
+        saved_entry = registry.add.call_args.args[0]
+        assert saved_entry.name == "relay-a"
+
+        # Compiling produces independent Realm hops, firewalls, and advertised endpoints on the shared host.
+        plan = compile_topology(updated)
+        hops = [r.payload for r in plan.resources if isinstance(r.payload, RealmHopPayload)]
+        assert sorted((h.chain_ref, h.server_ref, h.listen_port) for h in hops) == [
+            ("relay-a", "srv-relay", 443),
+            ("relay-b", "srv-relay", 8443),
+        ]
+        relay_fw_ports = sorted(
+            r.payload.port
+            for r in plan.resources
+            if isinstance(r.payload, FirewallRulePayload) and r.payload.server_ref == "srv-relay"
+        )
+        assert relay_fw_ports == [443, 8443]
+        relay_endpoints = [
+            r.payload
+            for r in plan.resources
+            if isinstance(r.payload, ClientEndpointPayload)
+            and r.payload.address_server_ref == "srv-relay"
+            and not r.payload.fingerprint_copy
+        ]
+        assert sorted((e.owner_ref, e.workload_ref, e.public_port) for e in relay_endpoints) == [
+            ("relay-a", "exit-a", 443),
+            ("relay-b", "exit-b", 8443),
+        ]
+
+        # Re-running the second chain add resumes idempotently.
+        rerun_apply, _rerun_registry, rerun_error = self._rerun(
+            "exit-b", updated, listen_port=8443, relay_name="relay-b"
+        )
+        assert rerun_error is None
+        assert rerun_apply.call_args.args[0] == updated
+
+    def test_relay_add_preserves_server_name_and_generates_distinct_chain_id_without_name(self) -> None:
+        intent = self._two_exit_intent_with_relay()
+
+        apply, registry, error = self._rerun("exit-b", intent, listen_port=8443, relay_name="")
+
+        assert error is None
+        updated = apply.call_args.args[0]
+        assert [r.id for r in updated.transparent_relays] == ["relay-a", "relay-a-exit-b"]
+        assert registry.add.call_args.args[0].name == "relay-a"
+
+    def test_relay_add_refuses_duplicate_exit_on_another_port(self, capsys: pytest.CaptureFixture[str]) -> None:
+        intent = self._two_exit_intent_with_relay()
+
+        apply, _registry, error = self._rerun("exit-a", intent, listen_port=8443)
+
+        assert isinstance(error, typer.Exit) and error.exit_code == 2
+        apply.assert_not_called()
+        stderr = capsys.readouterr().err
+        assert "already relays to exit-a on port 443" in stderr
+        assert "relay remove relay-a" in stderr
 
     def test_v4_deploy_persistence_error_warns_remote_state_may_have_changed(
         self,

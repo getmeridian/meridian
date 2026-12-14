@@ -242,7 +242,31 @@ The preset is a single route named `ai` covering `geosite:category-ai-!cn`, `ant
 
 ## Geo-blocking
 
-By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN so your VPS IP stays out of domestic service logs (see [How blocking works](/en/how-blocking-works/)). Turn it off with `--no-geo-block`, or keep the block and let devices reach local sites directly via [Split routing](/en/split-routing/).
+By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN so your VPS IP stays out of domestic service logs (see [How blocking works](/en/how-blocking-works/)). Turn it off with `--no-geo-block` (or later with `meridian node set EXIT --no-geo-block`), or keep the block and let devices reach local sites directly via [Split routing](/en/split-routing/).
+
+## Server-side BitTorrent blocking
+
+To reduce DMCA abuse complaints on exits hosted with strict providers (such as Hetzner in the EU), turn on Xray's native BitTorrent block per exit:
+
+```bash
+meridian node set exit-1 --block-bittorrent --yes
+```
+
+Turn it back off with `--no-block-bittorrent`. Meridian compiles this to a single Xray routing rule (`protocol: ["bittorrent"]` → `block`) evaluated before egress overrides using Xray's built-in route-only sniffing, with no extra blocker daemon.
+
+**Limits:** Xray matches standard plaintext BitTorrent protocol handshakes. Protocol-encrypted peers (MSE/PE), UDP DHT/uTP traffic, and HTTPS trackers can still slip through. Combine it with the default `ru-split` client policy (which sends recognized BitTorrent peer traffic directly from Xray apps) and remind users not to torrent over the VPN.
+
+## Custom egress address
+
+When an exit server has a secondary IPv4 or IPv6 address assigned to one of its network interfaces (for example, a floating IP or separate outbound address), you can bind Xray's `direct` outbound to it so destination sites see that address instead of the server's ingress IP:
+
+```bash
+meridian node set exit-1 --egress-address 198.51.100.20 --yes
+# Return to the host default:
+meridian node set exit-1 --no-egress-address --yes
+```
+
+Meridian renders the address as `sendThrough` on the exit's `direct` outbound (locking DNS `domainStrategy` to `ForceIPv4` or `ForceIPv6` to match the address family), checks during preflight and server-baseline reconciliation that the IP is assigned to a host interface (`ip -o addr show`), and expects that IP in `meridian test`. If `--warp` is the exit's default egress, `sendThrough` only affects traffic taking the `direct` outbound (such as `--via direct` overrides).
 
 ## Client addresses
 
@@ -266,7 +290,17 @@ Your first deploy prints a one-time `AGE-SECRET-KEY-1…` recovery key — write
 
 ## Upgrades
 
-`meridian update` updates the local CLI. `meridian fleet upgrade` upgrades the control service and node agents to match the installed Meridian version while keeping node identities; Realm and `telemt` stay on their tested/selected versions unless you pass `--latest` (every downloaded archive is SHA-256 verified).
+Meridian manages every server binary without Docker or Watchtower. Updates are split into three clear layers:
+
+1. **Local CLI (`meridian update`)** — upgrades only the `meridian` command on your computer. It never touches running servers.
+2. **Fleet components (`meridian fleet upgrade`)** — updates your servers in one reviewed pass while keeping Reality keys, node identities, and user subscription links intact:
+   - **`ctld`** is reinstalled in `/opt/ctld` from the CLI's pinned constraints.
+   - **`netagent`** is staged over SSH and swapped atomically with automatic rollback if it fails to come back healthy.
+   - **Xray (`netcore`) and `geoip.dat` / `geosite.dat`** roll out through signed desired-state documents (`binary_pin`), verified by SHA-256 (with `ctld` acting as a blob mirror if an exit cannot reach GitHub directly).
+   - **Realm (`netfwd`) and `telemt` (`netweb`)** stay on their tested/selected versions by default; pass `--latest` to fetch the newest GitHub release and verify its SHA-256 before applying.
+3. **OS security patches** — Debian/Ubuntu `unattended-upgrades` handles base system packages automatically.
+
+Meridian intentionally avoids server-side auto-update daemons: every fleet upgrade is operator-initiated, shows a plan before touching servers, refuses accidental downgrades (version-skew guard), and verifies every downloaded archive against SHA-256. For co-hosting Meridian with other services on the same VPS, see [Sharing a VPS with other services](/en/architecture/#sharing-a-vps-with-other-services).
 
 ## Moving from Remnawave
 

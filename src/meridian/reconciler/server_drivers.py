@@ -137,6 +137,7 @@ class ServerBaselineDriver:
         checks = build_server_baseline_checks(
             context,
             install_docker=payload.install_docker,
+            required_addresses=payload.required_addresses,
         )
         outcomes = {
             check.name: assertion_matches(
@@ -182,6 +183,7 @@ class ServerBaselineDriver:
             build_server_baseline_steps(
                 context,
                 install_docker=payload.install_docker,
+                required_addresses=payload.required_addresses,
             )
         ).run(
             conn,

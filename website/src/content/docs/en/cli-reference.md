@@ -359,6 +359,9 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--self-steal` / `--no-self-steal` | off | `node add`: camouflage with your own domain (`--sni`, else `--domain`) pointed at the node. `node sni` / `node set`: serve the Reality SNI from the exit itself (`--no-self-steal` switches back to a borrowed site) |
 | `--warp` / `--no-warp` | off | `node set`: route all exit traffic through Cloudflare WARP by default |
 | `--geo-block` / `--no-geo-block` | off | `node set`: block Russian destinations on this exit |
+| `--block-bittorrent` / `--no-block-bittorrent` | off | `node set`: block recognized BitTorrent protocol handshakes on this exit via Xray native sniffing |
+| `--egress-address IP` | (host default) | `node set`: source IPv4/IPv6 address on the exit host for Xray's `direct` outbound (`sendThrough`); checked on the host before apply |
+| `--no-egress-address` | off | `node set`: clear the custom egress address and return to the host's default outgoing address |
 | `--hysteria2` / `--no-hysteria2` | on | `node set`: enable or disable the Hysteria2 UDP path on this exit |
 | `--fingerprint FP` | chrome | `node set`: uTLS fingerprint (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `random`, `randomized`) |
 | `--dry-run` | off | `node set`: preview the diff and review hash without applying |
@@ -377,7 +380,7 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 
 **`node list`** — lists nodes with their agent's live status, version, and traffic. If the control service is unreachable, configured nodes are shown as `unknown` and the command exits `3`.
 
-**`node set`** — inspects or edits settings on a deployed exit without re-enrolling the node or rotating its Reality keys. Without options it shows current settings; omitted options keep their values. `--name` sets the human-facing display name (pass `""` to reset to the exit ID) shown in `node list`, the owner console, and subscription remarks, while keeping the internal `node_id` and traffic history intact. `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--hysteria2` / `--no-hysteria2`, and `--fingerprint` all go through the standard reviewed apply (preview first with `--dry-run`).
+**`node set`** — inspects or edits settings on a deployed exit without re-enrolling the node or rotating its Reality keys. Without options it shows current settings; omitted options keep their values. `--name` sets the human-facing display name (pass `""` to reset to the exit ID) shown in `node list`, the owner console, and subscription remarks, while keeping the internal `node_id` and traffic history intact. `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--block-bittorrent` / `--no-block-bittorrent`, `--egress-address` / `--no-egress-address`, `--hysteria2` / `--no-hysteria2`, and `--fingerprint` all go through the standard reviewed apply (preview first with `--dry-run`).
 
 **`node restart`** — sends a signed command to the node agent and waits for readiness. Default and `--core` restart Xray (`netcore`); `--all` restarts every running unit managed by the held node document, one at a time. Active connections drop while their unit restarts. `--core` and `--all` are exclusive; `--json` requires `--yes`. JSON preserves each command and the per-node outcome in `data.nodes[]`: `done`, `failed`, or `timed_out`. Failed restarts exit `4`; a five-minute timeout exits `3`. The Servers view in the web panel has a **Restart Xray** button with the same reconnect disclosure and results.
 
@@ -415,7 +418,7 @@ meridian relay sni RELAY NEW_SNI [--exit EXIT] [--yes]
 | `--forget-unreachable` | | `relay remove`: Forget what was deployed on a removed server that doesn't answer over SSH (blocked or deleted) instead of failing its cleanup; it keeps serving its old users until you delete it |
 | `--json` | | Emit `relay list` (`data.relays[]`) as a `meridian.output/v1` envelope |
 
-**`relay add`** — adds a single-hop relay to your topology and applies it. Clients receive it on their next subscription refresh. For chains with more than one hop, use `meridian setup`.
+**`relay add`** — adds a single-hop relay to your topology and applies it. Clients receive it on their next subscription refresh. To share one relay server across multiple exits, run `relay add` again with a distinct `--port` per extra exit (Realm forwards raw TCP without reading SNI, so only one exit can use port `443` per relay). For chains with more than one hop, use `meridian setup`.
 
 **`relay remove`** — `RELAY` is a relay server's IP or saved name, or a relay chain ID. It drops every chain through that server (narrow it with `--exit`), lists what will be deleted (Realm units, firewall rules, the exit-side listener, client endpoints), confirms, and applies the reviewed removal. The servers stay in your saved servers.
 

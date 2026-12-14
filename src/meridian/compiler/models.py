@@ -24,6 +24,7 @@ from meridian.core.inputs import (
     DisplayNameValue,
     IPAddressValue,
     OptionalCountryCodeValue,
+    OptionalEgressAddressValue,
     PortValue,
     ServerReferenceValue,
     SshUserValue,
@@ -119,6 +120,17 @@ class ServerBaselinePayload(CoreModel):
     server_ref: str
     install_docker: bool = False
     harden: bool = True
+    required_addresses: list[IPAddressValue] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+    )
+
+    @field_validator("required_addresses")
+    @classmethod
+    def validate_required_addresses(cls, values: list[str]) -> list[str]:
+        if values != sorted(set(values)):
+            raise ValueError("Server baseline required addresses must be sorted and unique.")
+        return values
 
 
 class ControlPlaneRuntimePayload(CoreModel):
@@ -214,6 +226,8 @@ class ConfigProfilePayload(CoreModel):
     inbounds: list[InboundPayload]
     outbound_tags: list[str] = Field(default_factory=list)
     geo_block: bool = False
+    block_bittorrent: bool = Field(default=False, exclude_if=lambda value: not value)
+    egress_address: OptionalEgressAddressValue = Field(default="", exclude_if=lambda value: not value)
     service_outbounds: list[ServiceOutboundSpec] = Field(default_factory=list)
     egress_balancers: list[EgressBalancerSpec] = Field(default_factory=list)
     routing_rules: list[WorkloadRouteSpec] = Field(default_factory=list)

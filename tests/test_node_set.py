@@ -406,3 +406,179 @@ def test_fleet_view_surfaces_exit_display_name(tmp_path: Path) -> None:
     server = next(item for item in fleet.servers if item.node_id == "exit-2")
     assert server.name == "nodexyz"
     assert server.role == "exit"
+
+
+def test_block_bittorrent_roundtrips_intent_compiler_and_node_set_cli(servers_file: Path) -> None:
+    from meridian.compiler import compile_topology
+    from meridian.compiler.models import NodeWorkloadPayload
+
+    saved = ServerRegistry(servers_file)
+    saved.add(ServerEntry(host="198.51.100.10", name="ctl", id="srv-a"))
+    saved.add(ServerEntry(host="198.51.100.11", name="edge", id="srv-b"))
+    intent = _two_exit_intent()
+
+    # False default is omitted from serialized intent so existing plan hashes stay stable.
+    assert "block_bittorrent" not in intent.exits[1].model_dump(mode="json")
+
+    enabled = update_exit_in_intent(intent, "exit-2", block_bittorrent=True)
+    assert enabled.exits[1].block_bittorrent is True
+    assert SetupDraft.from_intent(enabled).to_intent().exits[1].block_bittorrent is True
+
+    plan = compile_topology(enabled)
+    workloads = {
+        resource.payload.workload_ref: resource.payload
+        for resource in plan.resources
+        if isinstance(resource.payload, NodeWorkloadPayload)
+    }
+    assert workloads["main"].profile.block_bittorrent is False
+    assert workloads["exit-2"].profile.block_bittorrent is True
+
+    disabled = update_exit_in_intent(enabled, "exit-2", block_bittorrent=False)
+    assert disabled.exits[1].block_bittorrent is False
+    assert "block_bittorrent" not in disabled.exits[1].model_dump(mode="json")
+
+    cluster = ClusterConfig(topology_intent=intent)
+    runtime = _FakeRuntime()
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        res = runner.invoke(app, ["node", "set", "exit-2", "--block-bittorrent", "--yes", "--json"])
+        assert res.exit_code == 0, res.output
+        env = json.loads(res.stdout)
+        assert env["status"] == "changed"
+        assert env["data"]["settings"]["block_bittorrent"] is True
+        assert runtime.applied is not None
+        assert runtime.applied[0].exits[1].block_bittorrent is True
+
+        cluster_on = ClusterConfig(topology_intent=runtime.applied[0])
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster_on),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        off = runner.invoke(app, ["node", "set", "exit-2", "--no-block-bittorrent", "--yes", "--json"])
+        assert off.exit_code == 0, off.output
+        off_env = json.loads(off.stdout)
+        assert off_env["status"] == "changed"
+        assert off_env["data"]["settings"]["block_bittorrent"] is False
+
+
+def test_egress_address_validation_compiler_preflight_and_node_set_cli(
+    servers_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from meridian.compiler import compile_topology
+    from meridian.compiler.models import NodeWorkloadPayload, ServerBaselinePayload
+    from meridian.ssh import CommandResult
+
+    saved = ServerRegistry(servers_file)
+    saved.add(ServerEntry(host="198.51.100.10", name="ctl", id="srv-a"))
+    saved.add(ServerEntry(host="198.51.100.11", name="edge", id="srv-b"))
+    intent = _two_exit_intent()
+
+    # Empty default is omitted from serialized intent and baseline payloads.
+    assert "egress_address" not in intent.exits[1].model_dump(mode="json")
+
+    # Reject loopback, unspecified, link-local, and invalid strings.
+    for bad in ("127.0.0.1", "0.0.0.0", "::1", "fe80::1", "not-an-ip"):
+        with pytest.raises(ValueError):
+            update_exit_in_intent(intent, "exit-2", egress_address=bad)
+
+    # Canonicalizes IPv6 spelling and survives SetupDraft + compiler into both workload and baseline.
+    updated = update_exit_in_intent(intent, "exit-2", egress_address="2001:0DB8:0:0::2")
+    assert updated.exits[1].egress_address == "2001:db8::2"
+    assert SetupDraft.from_intent(updated).to_intent().exits[1].egress_address == "2001:db8::2"
+
+    plan = compile_topology(updated)
+    workloads = {
+        resource.payload.workload_ref: resource.payload
+        for resource in plan.resources
+        if isinstance(resource.payload, NodeWorkloadPayload)
+    }
+    baselines = {
+        resource.payload.server_ref: resource.payload
+        for resource in plan.resources
+        if isinstance(resource.payload, ServerBaselinePayload)
+    }
+    assert workloads["exit-2"].profile.egress_address == "2001:db8::2"
+    assert baselines["srv-b"].required_addresses == ["2001:db8::2"]
+    assert baselines["srv-a"].required_addresses == []
+    assert "required_addresses" not in baselines["srv-a"].model_dump(mode="json")
+
+    # Mutually exclusive flags fail with user exit code 2.
+    cluster = ClusterConfig(topology_intent=intent)
+    runtime = _FakeRuntime()
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        both = runner.invoke(
+            app, ["node", "set", "exit-2", "--egress-address", "198.51.100.20", "--no-egress-address", "--yes"]
+        )
+        assert both.exit_code == 2
+
+        # Dry-run succeeds locally without SSH and prints WARP advisory when --warp is also enabled.
+        dry = runner.invoke(
+            app,
+            ["node", "set", "exit-2", "--egress-address", "198.51.100.20", "--warp", "--dry-run"],
+        )
+        assert dry.exit_code == 0, dry.output
+        assert "only applies to the direct outbound" in dry.output
+
+    # Apply checks host interfaces over SSH: missing IP fails before apply; assigned IP succeeds.
+    missing_conn = MagicMock()
+    missing_conn.run.return_value = CommandResult(
+        args="ip -o addr show",
+        returncode=0,
+        stdout="2: eth0    inet 198.51.100.11/24 scope global eth0\n",
+        stderr="",
+    )
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+        patch("meridian.resolve.connection_for_entry", return_value=missing_conn),
+    ):
+        with pytest.raises(typer.Exit) as exc:
+            run_node_set("exit-2", egress_address="198.51.100.20", yes=True)
+        assert exc.value.exit_code == 2
+        assert runtime.applied is None
+        assert "not assigned to any interface" in capsys.readouterr().err
+
+    present_conn = MagicMock()
+    present_conn.run.return_value = CommandResult(
+        args="ip -o addr show",
+        returncode=0,
+        stdout=(
+            "2: eth0    inet 198.51.100.11/24 scope global eth0\n2: eth0    inet 198.51.100.20/32 scope global eth0\n"
+        ),
+        stderr="",
+    )
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+        patch("meridian.resolve.connection_for_entry", return_value=present_conn),
+    ):
+        res = runner.invoke(app, ["node", "set", "exit-2", "--egress-address", "198.51.100.20", "--yes", "--json"])
+        assert res.exit_code == 0, res.output
+        env = json.loads(res.stdout)
+        assert env["status"] == "changed"
+        assert env["data"]["settings"]["egress_address"] == "198.51.100.20"
+        assert runtime.applied is not None
+        assert runtime.applied[0].exits[1].egress_address == "198.51.100.20"
+        cluster_with_egress = ClusterConfig(topology_intent=runtime.applied[0])
+
+    # --no-egress-address clears it without needing interface inspection.
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster_with_egress),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        cleared = runner.invoke(app, ["node", "set", "exit-2", "--no-egress-address", "--yes", "--json"])
+        assert cleared.exit_code == 0, cleared.output
+        cleared_env = json.loads(cleared.stdout)
+        assert cleared_env["status"] == "changed"
+        assert cleared_env["data"]["settings"]["egress_address"] == ""
