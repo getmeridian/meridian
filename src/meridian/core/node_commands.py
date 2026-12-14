@@ -14,6 +14,7 @@ from meridian.core.inputs import (
     HostnameValue,
     NameValue,
     OptionalCountryCodeValue,
+    OptionalEgressAddressValue,
     SelectorValue,
     is_ip,
 )
@@ -46,6 +47,7 @@ class NodeExitSettings(CoreModel):
     warp: bool = False
     geo_block: bool = False
     block_bittorrent: bool = False
+    egress_address: str = ""
     hysteria2: bool = False
     fingerprint: TlsFingerprint = DEFAULT_TLS_FINGERPRINT
 
@@ -63,6 +65,8 @@ class NodeSetRequest(CoreModel):
     warp: bool | None = None
     geo_block: bool | None = None
     block_bittorrent: bool | None = None
+    egress_address: OptionalEgressAddressValue | None = None
+    no_egress_address: bool = False
     hysteria2: bool | None = None
     fingerprint: TlsFingerprint | None = None
     dry_run: bool = False
@@ -72,6 +76,8 @@ class NodeSetRequest(CoreModel):
     def validate_combinations(self) -> Self:
         if self.domain is not None and self.no_domain:
             raise ValueError("Pass either --domain or --no-domain, not both.")
+        if self.egress_address is not None and self.no_egress_address:
+            raise ValueError("Pass either --egress-address or --no-egress-address, not both.")
         if self.domain is not None and is_ip(self.domain):
             raise ValueError("Use a domain name for --domain, or --no-domain to fall back to the server IP.")
         if self.self_steal is True and self.sni is not None and is_ip(self.sni):
@@ -93,11 +99,13 @@ class NodeSetRequest(CoreModel):
                     self.warp,
                     self.geo_block,
                     self.block_bittorrent,
+                    self.egress_address,
                     self.hysteria2,
                     self.fingerprint,
                 )
             )
             or self.no_domain
+            or self.no_egress_address
         )
 
 

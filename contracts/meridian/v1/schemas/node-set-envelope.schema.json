@@ -508,6 +508,11 @@
           "title": "Domain",
           "type": "string"
         },
+        "egress_address": {
+          "default": "",
+          "title": "Egress Address",
+          "type": "string"
+        },
         "fingerprint": {
           "default": "chrome",
           "enum": [

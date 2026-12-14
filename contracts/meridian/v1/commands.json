@@ -3725,6 +3725,8 @@
         "--no-geo-block",
         "--block-bittorrent",
         "--no-block-bittorrent",
+        "--egress-address",
+        "--no-egress-address",
         "--hysteria2",
         "--no-hysteria2",
         "--fingerprint",

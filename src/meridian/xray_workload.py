@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -194,11 +195,22 @@ def _direct_outbound(profile: ConfigProfilePayload) -> dict[str, Any]:
 
     ForceIP refuses a name no resolver answers instead of handing it to plain DNS. IPv4 first,
     IPv6 only for names without an A record, so an IPv4-only exit never dials an IPv6 address.
+    When an exit pins ``egress_address`` (``sendThrough``), lock the strategy to that address
+    family so Xray never tries to bind an IPv4 socket to an IPv6 destination (or vice versa).
     A routing gateway's direct destinations are domestic, so they keep the host resolver.
     """
     if profile.workload_kind == "routing_gateway":
         return {"tag": "direct", "protocol": "freedom"}
-    return {"tag": "direct", "protocol": "freedom", "settings": {"domainStrategy": "ForceIPv4v6"}}
+    outbound: dict[str, Any] = {
+        "tag": "direct",
+        "protocol": "freedom",
+        "settings": {"domainStrategy": "ForceIPv4v6"},
+    }
+    if profile.egress_address:
+        outbound["sendThrough"] = profile.egress_address
+        address = ipaddress.ip_address(profile.egress_address)
+        outbound["settings"] = {"domainStrategy": "ForceIPv4" if address.version == 4 else "ForceIPv6"}
+    return outbound
 
 
 def _dns_config(profile: ConfigProfilePayload) -> dict[str, Any]:

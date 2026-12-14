@@ -43,6 +43,17 @@ def node_set_cmd(
         "--block-bittorrent/--no-block-bittorrent",
         help="Block recognized BitTorrent traffic on this exit (Xray native sniffing)",
     ),
+    egress_address: str | None = typer.Option(
+        None,
+        "--egress-address",
+        metavar="IP",
+        help="Source IPv4/IPv6 address on the exit host for direct outbound traffic (sendThrough)",
+    ),
+    no_egress_address: bool = typer.Option(
+        False,
+        "--no-egress-address",
+        help="Clear the custom egress address and use the host's default outgoing address",
+    ),
     hysteria2: bool | None = typer.Option(
         None, "--hysteria2/--no-hysteria2", help="Enable or disable the Hysteria2 UDP path on this exit"
     ),
@@ -61,8 +72,8 @@ def node_set_cmd(
     Without options, shows the exit's current settings. Omitted options keep
     their values. Display name and country updates keep Reality keys, node
     identity, and traffic history intact; domain, SNI, WARP, geo-block,
-    BitTorrent block, Hysteria2, and fingerprint changes go through the same
-    reviewed apply as `meridian apply`.
+    BitTorrent block, egress address, Hysteria2, and fingerprint changes go
+    through the same reviewed apply as `meridian apply`.
 
     [dim]Examples:[/dim]
       [cyan]meridian node set exit-2[/cyan]
@@ -84,6 +95,8 @@ def node_set_cmd(
         warp=warp,
         geo_block=geo_block,
         block_bittorrent=block_bittorrent,
+        egress_address=egress_address,
+        no_egress_address=no_egress_address,
         hysteria2=hysteria2,
         fingerprint=fingerprint,
         dry_run=dry_run,

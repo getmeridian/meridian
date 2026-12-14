@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ipaddress
 import shlex
+from collections.abc import Sequence
 from importlib.resources import files
 
 from meridian.facts import ServerFacts
@@ -87,6 +89,52 @@ class CheckDiskSpace:
             )
 
         return StepResult(name=self.name, status="ok", detail=f"{avail_mb}MB available")
+
+
+def parse_host_interface_addresses(output: str) -> set[str]:
+    """Return canonical IPv4/IPv6 addresses parsed from `ip -o addr show` output."""
+    addresses: set[str] = set()
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) < 4 or parts[2] not in {"inet", "inet6"}:
+            continue
+        raw = parts[3].split("/", 1)[0]
+        try:
+            addresses.add(str(ipaddress.ip_address(raw)))
+        except ValueError:
+            continue
+    return addresses
+
+
+class CheckEgressAddresses:
+    """Verify configured exit egress addresses are assigned to host interfaces."""
+
+    name = "Check egress addresses"
+
+    def __init__(self, addresses: Sequence[str]) -> None:
+        self._addresses = tuple(addresses)
+
+    def run(self, conn: ServerConnection, ctx: StepContext) -> StepResult:
+        if not self._addresses:
+            return StepResult(name=self.name, status="ok", detail="no custom egress addresses")
+        result = conn.run("ip -o addr show", timeout=15)
+        if result.returncode != 0:
+            detail = result.stderr.strip() or f"ip exited with {result.returncode}"
+            return StepResult(name=self.name, status="failed", detail=f"could not inspect host interfaces: {detail}")
+        assigned = parse_host_interface_addresses(result.stdout)
+        missing = [addr for addr in self._addresses if addr not in assigned]
+        if missing:
+            joined = ", ".join(missing)
+            return StepResult(
+                name=self.name,
+                status="failed",
+                detail=(
+                    f"egress address {joined} is not assigned to any interface on this host. "
+                    "Assign the address on the server first (check `ip -o addr show`), "
+                    "or clear it with `--no-egress-address`."
+                ),
+            )
+        return StepResult(name=self.name, status="ok", detail=", ".join(self._addresses))
 
 
 class InstallPackages:

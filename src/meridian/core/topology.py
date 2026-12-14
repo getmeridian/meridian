@@ -18,6 +18,7 @@ from meridian.core.delivery_policies import (
 from meridian.core.inputs import (
     NameValue,
     OptionalCountryCodeValue,
+    OptionalEgressAddressValue,
     OptionalHostnameValue,
     OptionalTopologyIdValue,
     OptionalTransportPathValue,
@@ -172,6 +173,7 @@ class ExitIntent(CoreModel):
     warp: bool = False
     geo_block: bool = False  # refuse Russian destinations (geosite:category-ru, geoip:ru)
     block_bittorrent: bool = Field(default=False, exclude_if=lambda value: not value)
+    egress_address: OptionalEgressAddressValue = Field(default="", exclude_if=lambda value: not value)
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
     telegram_web_proxy: TelegramWebProxyIntent | None = Field(
         default=None,

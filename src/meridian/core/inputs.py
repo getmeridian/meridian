@@ -12,6 +12,13 @@ from pydantic import AfterValidator, Field, WithJsonSchema
 _IP_ADDRESS_SCHEMA = {
     "anyOf": [{"type": "string", "format": "ipv4"}, {"type": "string", "format": "ipv6"}],
 }
+_OPTIONAL_IP_ADDRESS_SCHEMA = {
+    "anyOf": [
+        {"type": "string", "const": ""},
+        {"type": "string", "format": "ipv4"},
+        {"type": "string", "format": "ipv6"},
+    ],
+}
 _DEPLOY_IP_SCHEMA = {
     "anyOf": [
         {"type": "string", "format": "ipv4"},
@@ -77,6 +84,20 @@ def validate_ip_address_value(value: str) -> str:
     if is_ip(value):
         return value
     raise ValueError("Enter a valid IP address.")
+
+
+def validate_optional_egress_address_value(value: str) -> str:
+    """Validate an optional host source IPv4/IPv6 address for Xray outbound sendThrough."""
+    stripped = value.strip()
+    if not stripped:
+        return ""
+    try:
+        addr = ipaddress.ip_address(stripped)
+    except ValueError as exc:
+        raise ValueError("Enter a valid IPv4 or IPv6 address for the egress address.") from exc
+    if addr.is_unspecified or addr.is_loopback or addr.is_multicast or addr.is_link_local:
+        raise ValueError("Egress address cannot be loopback, unspecified, multicast, or link-local.")
+    return str(addr)
 
 
 def validate_deploy_ip_value(value: str) -> str:
@@ -319,6 +340,11 @@ IPAddressValue = Annotated[
     str,
     WithJsonSchema(_IP_ADDRESS_SCHEMA),
     AfterValidator(validate_ip_address_value),
+]
+OptionalEgressAddressValue = Annotated[
+    str,
+    WithJsonSchema(_OPTIONAL_IP_ADDRESS_SCHEMA),
+    AfterValidator(validate_optional_egress_address_value),
 ]
 DeployIpValue = Annotated[
     str,

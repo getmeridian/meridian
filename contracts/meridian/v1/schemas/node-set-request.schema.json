@@ -48,6 +48,27 @@
       "title": "Dry Run",
       "type": "boolean"
     },
+    "egress_address": {
+      "anyOf": [
+        {
+          "const": "",
+          "type": "string"
+        },
+        {
+          "format": "ipv4",
+          "type": "string"
+        },
+        {
+          "format": "ipv6",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Egress Address"
+    },
     "fingerprint": {
       "anyOf": [
         {
@@ -110,6 +131,11 @@
     "no_domain": {
       "default": false,
       "title": "No Domain",
+      "type": "boolean"
+    },
+    "no_egress_address": {
+      "default": false,
+      "title": "No Egress Address",
       "type": "boolean"
     },
     "self_steal": {

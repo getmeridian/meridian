@@ -256,6 +256,18 @@ Turn it back off with `--no-block-bittorrent`. Meridian compiles this to a singl
 
 **Limits:** Xray matches standard plaintext BitTorrent protocol handshakes. Protocol-encrypted peers (MSE/PE), UDP DHT/uTP traffic, and HTTPS trackers can still slip through. Combine it with the default `ru-split` client policy (which sends recognized BitTorrent peer traffic directly from Xray apps) and remind users not to torrent over the VPN.
 
+## Custom egress address
+
+When an exit server has a secondary IPv4 or IPv6 address assigned to one of its network interfaces (for example, a floating IP or separate outbound address), you can bind Xray's `direct` outbound to it so destination sites see that address instead of the server's ingress IP:
+
+```bash
+meridian node set exit-1 --egress-address 198.51.100.20 --yes
+# Return to the host default:
+meridian node set exit-1 --no-egress-address --yes
+```
+
+Meridian renders the address as `sendThrough` on the exit's `direct` outbound (locking DNS `domainStrategy` to `ForceIPv4` or `ForceIPv6` to match the address family), checks during preflight and server-baseline reconciliation that the IP is assigned to a host interface (`ip -o addr show`), and expects that IP in `meridian test`. If `--warp` is the exit's default egress, `sendThrough` only affects traffic taking the `direct` outbound (such as `--via direct` overrides).
+
 ## Client addresses
 
 The control service never stores client IP addresses or connection logs. By default it keeps only lifetime traffic totals and last seen; see [Privacy](/en/privacy/) for opt-in daily history and device limits.

@@ -42,6 +42,10 @@ def compile_server_baselines(
         *docker_servers,
         *(server_ref for relay in intent.transparent_relays for server_ref in relay.hop_server_refs),
     }
+    required_addresses_by_server: dict[str, set[str]] = {}
+    for exit_ in intent.exits:
+        if exit_.egress_address:
+            required_addresses_by_server.setdefault(exit_.server_ref, set()).add(exit_.egress_address)
     baseline_ids: dict[str, str] = {}
     for server_ref in sorted(all_servers):
         logical_id = f"baseline:{stable_token(server_ref)}"
@@ -51,6 +55,7 @@ def compile_server_baselines(
                 server_ref=server_ref,
                 install_docker=server_ref in docker_servers,
                 harden=intent.harden,
+                required_addresses=sorted(required_addresses_by_server.get(server_ref, ())),
             ),
         )
     return baseline_ids

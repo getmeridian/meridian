@@ -360,6 +360,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--warp` / `--no-warp` | 关 | `node set`：默认将出口全部流量经由 Cloudflare WARP 路由 |
 | `--geo-block` / `--no-geo-block` | 关 | `node set`：在此出口屏蔽俄罗斯目的地 |
 | `--block-bittorrent` / `--no-block-bittorrent` | 关 | `node set`：通过 Xray 原生协议嗅探在此出口拦截识别到的 BitTorrent 连接 |
+| `--egress-address IP` | (主机默认) | `node set`：出口主机上用于 Xray `direct` 出站（`sendThrough`）的源 IPv4/IPv6 地址；应用前会在主机接口上校验 |
+| `--no-egress-address` | 关 | `node set`：清除自定义出站地址，恢复使用主机默认出站地址 |
 | `--hysteria2` / `--no-hysteria2` | 开 | `node set`：启用或禁用此出口上的 Hysteria2 UDP 路径 |
 | `--fingerprint FP` | chrome | `node set`：uTLS 指纹（`chrome`、`firefox`、`safari`、`ios`、`android`、`edge`、`random`、`randomized`） |
 | `--dry-run` | 关 | `node set`：仅预览变更和审核哈希，不执行应用 |
@@ -378,7 +380,7 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 
 **`node list`** — 列出节点及其 agent 的实时状态、版本和流量。如果控制服务无法访问，已配置的节点会显示为 `unknown`，命令以退出码 `3` 结束。
 
-**`node set`** — 查看或修改已部署出口节点的设置，无需重新注册节点或轮换 Reality 密钥。不带选项时显示当前设置；省略的选项保持原值。`--name` 设置显示名称（传 `""` 重置为出口 ID），用于 `node list`、网页面板和订阅备注，同时保留内部 `node_id` 和流量历史。`--country`、`--domain` / `--no-domain`、`--sni`、`--self-steal` / `--no-self-steal`、`--warp` / `--no-warp`、`--geo-block` / `--no-geo-block`、`--block-bittorrent` / `--no-block-bittorrent`、`--hysteria2` / `--no-hysteria2` 和 `--fingerprint` 均通过标准审核流程应用（可用 `--dry-run` 预览）。
+**`node set`** — 查看或修改已部署出口节点的设置，无需重新注册节点或轮换 Reality 密钥。不带选项时显示当前设置；省略的选项保持原值。`--name` 设置显示名称（传 `""` 重置为出口 ID），用于 `node list`、网页面板和订阅备注，同时保留内部 `node_id` 和流量历史。`--country`、`--domain` / `--no-domain`、`--sni`、`--self-steal` / `--no-self-steal`、`--warp` / `--no-warp`、`--geo-block` / `--no-geo-block`、`--block-bittorrent` / `--no-block-bittorrent`、`--egress-address` / `--no-egress-address`、`--hysteria2` / `--no-hysteria2` 和 `--fingerprint` 均通过标准审核流程应用（可用 `--dry-run` 预览）。
 
 **`node restart`** — 向节点 agent 发送签名命令，并等待服务就绪。默认或 `--core` 重启 Xray（`netcore`）；`--all` 逐一重启当前节点文档管理的所有运行中服务。每个服务重启时，其现有连接都会中断。`--core` 和 `--all` 互斥；`--json` 需要 `--yes`。JSON 在 `data.nodes[]` 中保留各条命令及节点的 `done`、`failed` 或 `timed_out` 结果。失败退出码为 `4`，等待五分钟后超时的退出码为 `3`。网页面板的服务器视图提供 **重启 Xray** 按钮，并展示相同的重连提示和执行结果。
 

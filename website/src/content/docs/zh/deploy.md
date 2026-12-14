@@ -256,6 +256,18 @@ meridian node set exit-1 --block-bittorrent --yes
 
 **局限性：** Xray 仅匹配标准明文 BitTorrent 协议握手；协议加密对等方（MSE/PE）、UDP DHT/uTP 以及 HTTPS Tracker 仍可能绕过。建议与默认的 `ru-split` 客户端策略配合使用（Xray 应用会尽力将识别到的 BitTorrent 对等连接从设备直连发出），并提醒用户不要通过 VPN 下载种子。
 
+## 自定义出站地址
+
+当出口服务器的网络接口上绑定了额外的 IPv4 或 IPv6 地址（例如浮动 IP 或独立出站 IP）时，可将 Xray 的 `direct` 出站绑定到该地址，使目标网站看到该地址而非服务器的入口 IP：
+
+```bash
+meridian node set exit-1 --egress-address 198.51.100.20 --yes
+# 恢复为主机默认出站地址：
+meridian node set exit-1 --no-egress-address --yes
+```
+
+Meridian 会将其渲染为 `direct` 出站的 `sendThrough`（并按地址族将 DNS `domainStrategy` 锁定为 `ForceIPv4` 或 `ForceIPv6`），在应用前检查和主机基线校验中确认该地址已配置在服务器网卡上（`ip -o addr show`），并让 `meridian test` 期望看到该出站 IP。如果出口默认开启了 `--warp`，`sendThrough` 仅对走 `direct` 出站的流量生效（例如 `--via direct` 覆盖规则）。
+
 ## 客户端地址
 
 控制服务从不保存客户端 IP 地址或连接日志，默认只记录累计流量总量和最后活跃时间；可选的每日历史与设备上限见[隐私](/zh/privacy/)。

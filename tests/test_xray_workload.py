@@ -229,6 +229,52 @@ def test_direct_egress_resolves_through_doh_and_refuses_unresolved_names(warp: b
     # host's plain resolver; ForceIP* fails the connection instead. IPv4 first keeps an
     # IPv4-only exit from dialing an AAAA answer.
     assert direct["settings"] == {"domainStrategy": "ForceIPv4v6"}
+    assert "sendThrough" not in direct
+
+
+@pytest.mark.parametrize(
+    ("egress_address", "expected_strategy"),
+    [
+        ("198.51.100.20", "ForceIPv4"),
+        ("2001:db8::2", "ForceIPv6"),
+    ],
+)
+def test_egress_address_sets_send_through_and_locks_domain_strategy_family(
+    egress_address: str, expected_strategy: str
+) -> None:
+    profile = _profile().model_copy(update={"egress_address": egress_address})
+    outbounds = render_workload_config(profile, reality_keys=_keys())["outbounds"]
+    direct = next(outbound for outbound in outbounds if outbound["tag"] == "direct")
+
+    assert direct["sendThrough"] == egress_address
+    assert direct["settings"] == {"domainStrategy": expected_strategy}
+
+
+def test_egress_address_config_passes_real_xray_validation(xray_binary: Path, tmp_path: Path) -> None:
+    import base64
+
+    real_keys = RealityKeyBinding(
+        public_key=base64.urlsafe_b64encode(b"\x22" * 32).rstrip(b"=").decode(),
+        private_key=base64.urlsafe_b64encode(b"\x11" * 32).rstrip(b"=").decode(),
+        short_id="0123456789abcdef",
+    )
+    for egress in ("198.51.100.20", "2001:db8::2"):
+        config = render_workload_config(
+            _profile().model_copy(update={"egress_address": egress}),
+            reality_keys=real_keys,
+        )
+        # Drop Hysteria2 TLS file references so `xray run -test` validates without cert files on disk.
+        config["inbounds"] = [inbound for inbound in config["inbounds"] if inbound["protocol"] != "hysteria"]
+        cfg_path = tmp_path / f"egress-{egress.replace(':', '-')}.json"
+        cfg_path.write_text(json.dumps(config), encoding="utf-8")
+        result = subprocess.run(
+            [str(xray_binary), "run", "-test", "-c", str(cfg_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_warp_is_preferred_without_removing_direct_or_block() -> None:

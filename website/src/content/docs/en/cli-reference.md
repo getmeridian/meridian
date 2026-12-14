@@ -360,6 +360,8 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--warp` / `--no-warp` | off | `node set`: route all exit traffic through Cloudflare WARP by default |
 | `--geo-block` / `--no-geo-block` | off | `node set`: block Russian destinations on this exit |
 | `--block-bittorrent` / `--no-block-bittorrent` | off | `node set`: block recognized BitTorrent protocol handshakes on this exit via Xray native sniffing |
+| `--egress-address IP` | (host default) | `node set`: source IPv4/IPv6 address on the exit host for Xray's `direct` outbound (`sendThrough`); checked on the host before apply |
+| `--no-egress-address` | off | `node set`: clear the custom egress address and return to the host's default outgoing address |
 | `--hysteria2` / `--no-hysteria2` | on | `node set`: enable or disable the Hysteria2 UDP path on this exit |
 | `--fingerprint FP` | chrome | `node set`: uTLS fingerprint (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `random`, `randomized`) |
 | `--dry-run` | off | `node set`: preview the diff and review hash without applying |
@@ -378,7 +380,7 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 
 **`node list`** — lists nodes with their agent's live status, version, and traffic. If the control service is unreachable, configured nodes are shown as `unknown` and the command exits `3`.
 
-**`node set`** — inspects or edits settings on a deployed exit without re-enrolling the node or rotating its Reality keys. Without options it shows current settings; omitted options keep their values. `--name` sets the human-facing display name (pass `""` to reset to the exit ID) shown in `node list`, the owner console, and subscription remarks, while keeping the internal `node_id` and traffic history intact. `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--block-bittorrent` / `--no-block-bittorrent`, `--hysteria2` / `--no-hysteria2`, and `--fingerprint` all go through the standard reviewed apply (preview first with `--dry-run`).
+**`node set`** — inspects or edits settings on a deployed exit without re-enrolling the node or rotating its Reality keys. Without options it shows current settings; omitted options keep their values. `--name` sets the human-facing display name (pass `""` to reset to the exit ID) shown in `node list`, the owner console, and subscription remarks, while keeping the internal `node_id` and traffic history intact. `--country`, `--domain` / `--no-domain`, `--sni`, `--self-steal` / `--no-self-steal`, `--warp` / `--no-warp`, `--geo-block` / `--no-geo-block`, `--block-bittorrent` / `--no-block-bittorrent`, `--egress-address` / `--no-egress-address`, `--hysteria2` / `--no-hysteria2`, and `--fingerprint` all go through the standard reviewed apply (preview first with `--dry-run`).
 
 **`node restart`** — sends a signed command to the node agent and waits for readiness. Default and `--core` restart Xray (`netcore`); `--all` restarts every running unit managed by the held node document, one at a time. Active connections drop while their unit restarts. `--core` and `--all` are exclusive; `--json` requires `--yes`. JSON preserves each command and the per-node outcome in `data.nodes[]`: `done`, `failed`, or `timed_out`. Failed restarts exit `4`; a five-minute timeout exits `3`. The Servers view in the web panel has a **Restart Xray** button with the same reconnect disclosure and results.
 

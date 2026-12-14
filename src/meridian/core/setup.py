@@ -11,6 +11,7 @@ from meridian.core.delivery_policies import DeliveryPolicyResolutionError, resol
 from meridian.core.inputs import (
     NameValue,
     OptionalCountryCodeValue,
+    OptionalEgressAddressValue,
     OptionalHostnameValue,
     PortValue,
     ServerReferenceValue,
@@ -60,6 +61,7 @@ class SetupExitRole(CoreModel):
     warp: bool = False
     geo_block: bool = False
     block_bittorrent: bool = Field(default=False, exclude_if=lambda value: not value)
+    egress_address: OptionalEgressAddressValue = Field(default="", exclude_if=lambda value: not value)
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
 
 
@@ -215,6 +217,7 @@ class SetupDraft(CoreModel):
                     warp=exit_.warp,
                     geo_block=exit_.geo_block,
                     block_bittorrent=exit_.block_bittorrent,
+                    egress_address=exit_.egress_address,
                     egress_overrides=exit_.egress_overrides,
                 )
                 for exit_ in intent.exits
@@ -353,6 +356,7 @@ class SetupDraft(CoreModel):
                 warp=exit_.warp,
                 geo_block=exit_.geo_block,
                 block_bittorrent=exit_.block_bittorrent,
+                egress_address=exit_.egress_address,
                 egress_overrides=exit_.egress_overrides,
                 telegram_web_proxy=paths_by_exit[exit_.id].telegram_web_proxy,
             )

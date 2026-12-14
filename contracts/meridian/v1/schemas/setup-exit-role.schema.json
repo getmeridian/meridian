@@ -56,6 +56,24 @@
       "title": "Block Bittorrent",
       "type": "boolean"
     },
+    "egress_address": {
+      "anyOf": [
+        {
+          "const": "",
+          "type": "string"
+        },
+        {
+          "format": "ipv4",
+          "type": "string"
+        },
+        {
+          "format": "ipv6",
+          "type": "string"
+        }
+      ],
+      "default": "",
+      "title": "Egress Address"
+    },
     "egress_overrides": {
       "items": {
         "$ref": "#/$defs/EgressOverrideIntent"
