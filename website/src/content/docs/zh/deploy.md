@@ -290,7 +290,17 @@ meridian relay add 203.0.113.10 --exit 198.51.100.10
 
 ## 升级
 
-`meridian update` 更新本地 CLI。`meridian fleet upgrade` 将控制服务和节点 agent 升级到当前已安装的 Meridian 版本并保留节点身份；Realm 和 `telemt` 保持在测试过或已选定的版本，除非指定 `--latest`（每个下载归档都会校验 SHA-256）。
+Meridian 无需 Docker 或 Watchtower 即可管理服务器上的全部二进制组件。更新分为三个清晰层级：
+
+1. **本地 CLI（`meridian update`）** — 仅升级你电脑上的 `meridian` 命令，不会触碰任何运行中的服务器。
+2. **集群组件（`meridian fleet upgrade`）** — 通过一次审核流程统一升级服务器，完整保留 Reality 密钥、节点身份与用户订阅链接：
+   - **`ctld`** 按 CLI 锁定的依赖约束在 `/opt/ctld` 中重新安装。
+   - **`netagent`** 通过 SSH 预置并原子替换；若新进程未恢复健康则自动回滚。
+   - **Xray（`netcore`）及 `geoip.dat` / `geosite.dat`** 通过签名期望状态文档（`binary_pin`）分发并校验 SHA-256（若出口无法直连 GitHub，`ctld` 会自动充当镜像分发）。
+   - **Realm（`netfwd`）与 `telemt`（`netweb`）** 默认保持在测试通过或已选定的版本；传入 `--latest` 会拉取 GitHub 最新版本并在应用前校验 SHA-256。
+3. **操作系统安全补丁** — 由 Debian/Ubuntu 的 `unattended-upgrades` 自动处理基础系统软件包。
+
+Meridian 刻意不在服务器端运行自动更新守护进程：每次集群升级均由运维人员主动发起，先展示审核计划再改动服务器，内建版本偏移保护以防误降级，并对每个下载归档校验 SHA-256。如需与其他服务共用同一台 VPS，请参阅[与其他服务共用一台 VPS](/zh/architecture/#与其他服务共用一台-vps)。
 
 ## 从 Remnawave 迁移
 

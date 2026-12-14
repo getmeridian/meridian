@@ -69,10 +69,13 @@ The control service builds every structured subscription from one shared client 
 
 | Layer | What it does | Protects against |
 |-------|-------------|------------------|
-| **Server-side geo-block** | Drops Russia-bound traffic at the exit | VPS IP appearing in Russian service logs |
-| **Device split routing** | Sends matched Russian traffic directly | Broken domestic sites and needless VPN load |
+| **Server-side geo-block** | Drops Russia-bound traffic at the exit | Foreign VPS IP appearing in Russian app and service logs |
+| **Device split routing (`ru-split`)** | Sends matched Russian traffic directly from the device | Broken domestic apps, needless relay bandwidth, and RU-app IP reporting |
+| **Domestic Realm relay (multihop)** | Enters through a Russian relay IP and forwards encrypted TCP to the exit abroad | Local ISP/TSPU seeing direct connections to the foreign exit IP or ASN |
 
-`full` changes client routing only. To open Russian sites through an exit, deploy that exit with `--no-geo-block`.
+Together, **`ru-split` + exit `--geo-block` + a domestic [Relay](/en/relay/)** protect your foreign exit IP from both directions: domestic apps and banks never see the foreign VPS IP in their logs (avoiding correlation and IP bans), while the local ISP only sees traffic to the domestic relay rather than direct dials to the foreign exit.
+
+`full` changes client routing only. To open Russian sites through an exit, deploy that exit with `--no-geo-block` or update an existing exit with `meridian node set EXIT --no-geo-block`. To also reject recognized BitTorrent handshakes on the exit itself, see [Server-side BitTorrent blocking](/en/deploy/#server-side-bittorrent-blocking).
 
 ## Through a routing gateway
 

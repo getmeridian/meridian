@@ -165,6 +165,9 @@ export const ru: LandingStrings = {
   'tech.throttle': 'Зависание на 16–24 КБ и блокировки IP',
   'tech.throttle.body':
     '<p>Системы вроде ТСПУ часто пропускают TCP- и TLS-рукопожатие и первые 16–24 КБ данных, а затем молча отбрасывают пакеты — приложение показывает «подключено», но сайты не открываются. Фильтр также может заблокировать IP-адрес сервера, подсеть или весь ASN хостинга.</p><p>Meridian отвечает послойно: <strong>промежуточный сервер Realm</strong> внутри страны обходит блокировки зарубежных IP и ASN, <strong>доменный режим</strong> даёт резервный канал через Cloudflare, а <strong>Hysteria2</strong> работает по UDP 443. <a href="{base}/how-blocking-works/">Как работают блокировки</a>.</p>',
+  'tech.exitIp': 'Защита IP выхода (ru-split + релей)',
+  'tech.exitIp.body':
+    '<p>Российские приложения и банки могут фиксировать зарубежный IP VPS и провоцировать блокировки, если внутренний трафик идёт через зарубежный выход. По умолчанию Meridian включает клиентский режим <strong><code>ru-split</code></strong> и серверный <strong><code>--geo-block</code></strong>, чтобы российские сервисы открывались напрямую с устройства и не видели зарубежный сервер.</p><p>В паре с отечественным <strong>релеем Realm</strong> IP выхода защищён с обеих сторон: провайдер видит только соединение до российского релея, а внутренние сервисы не видят зарубежный VPS. <a href="{base}/split-routing/">Раздельная маршрутизация</a> · <a href="{base}/relay/">Промежуточные серверы</a>.</p>',
   'tech.blockingDocs': 'Как работают блокировки',
 
   // Showcase
@@ -186,6 +189,7 @@ export const ru: LandingStrings = {
   'arch.figure': 'Посмотреть схему сервера',
   'arch.docs': 'Подробнее об архитектуре',
   'arch.telegramDocs': 'Руководство по Telegram WEB-прокси',
+  'arch.agentsDocs': 'Управление через ИИ-агентов',
   'arch.alt':
     'Архитектура Meridian: nginx распределяет трафик на порту TCP 443 по SNI между Xray Reality, XHTTP, дополнительным netweb (Telegram WEB-прокси) и страницами подключения; Hysteria2 принимает соединения на порту UDP 443',
   'arch.standalone': 'Обычный режим (без домена)',
@@ -200,4 +204,7 @@ export const ru: LandingStrings = {
   'arch.telegram': 'Telegram WEB-прокси (без VPN-приложения)',
   'arch.telegram.body':
     '<p>На любом выходном сервере можно включить <strong>Telegram WEB-прокси</strong> (<code>netweb</code> / <code>telemt</code> в режиме WEB) на порту 443. Пользователь нажимает одну ссылку <code>tg://webproxy</code> на странице подключения, и официальный Telegram работает по HTTPS без установки VPN-приложения. Корень сайта и неавторизованные запросы отдают стандартную заглушку nginx 404.</p><p>Подойдёт выделенный поддомен в режиме DNS-only (рекомендуется), бесплатный DDNS (<code>dynv6.net</code>, <code>dpdns.org</code>, <code>duckdns.org</code>) или флаг <code>--auto</code> для быстрого теста без настройки DNS. <a href="{base}/telegram-proxy/">Руководство по Telegram WEB-прокси</a>.</p>',
+  'arch.sharedVps': 'Общий VPS и обновления без Docker',
+  'arch.sharedVps.body':
+    '<p>Отсутствие Docker не мешает соседству с другими проектами. Передайте <code>--no-harden</code> на общем VPS, чтобы не трогать SSH и файрвол, размещайте свои сайты за SNI-маршрутизацией nginx и опирайтесь на изоляцию systemd (<code>ProtectSystem=strict</code> и отдельный пользователь <code>ctld</code>).</p><p>Обновления предсказуемы без Watchtower: <code>meridian update</code> обновляет локальный CLI, а <code>meridian fleet upgrade</code> по проверенному плану раскатывает закреплённые и проверенные по SHA-256 сборки <code>ctld</code>, <code>netagent</code>, Xray, Realm и <code>telemt</code>, сохраняя все пользовательские ссылки. <a href="{base}/architecture/#совместная-работа-на-одном-vps-с-другими-сервисами">Совместный VPS</a> · <a href="{base}/deploy/#обновление-серверных-компонентов">Как работают обновления</a>.</p>',
 };

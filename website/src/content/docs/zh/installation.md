@@ -54,7 +54,7 @@ meridian update
 
 Meridian 会在交互式命令前定期检查 PyPI，并在有新版本时打印通知。它从不自动安装更新。`meridian update` 通过安装它的任何包管理器升级，并确认活跃的 `meridian` 命令报告新版本。设置 `MERIDIAN_DISABLE_UPDATE_CHECK=1` 在自动化中关闭后台检查。
 
-更新 CLI 不会改动你服务器上的任何内容。如果服务器运行正常，无需急于更新；先阅读[发行说明](https://github.com/getmeridian/meridian/releases)，准备好后再运行相同的 `meridian deploy` 命令（或 `meridian apply`）以应用新版本。
+更新 CLI 不会改动你服务器上的任何内容。如果服务器运行正常，无需急于更新；先阅读[发行说明](https://github.com/getmeridian/meridian/releases)，准备好后运行 `meridian fleet upgrade` 升级 `ctld`、`netagent`、Xray、Realm 或 `telemt`（见[升级](/zh/deploy/#升级)）。
 
 ## 从 3.x 升级
 

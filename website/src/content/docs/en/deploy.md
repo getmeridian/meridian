@@ -290,7 +290,17 @@ Your first deploy prints a one-time `AGE-SECRET-KEY-1…` recovery key — write
 
 ## Upgrades
 
-`meridian update` updates the local CLI. `meridian fleet upgrade` upgrades the control service and node agents to match the installed Meridian version while keeping node identities; Realm and `telemt` stay on their tested/selected versions unless you pass `--latest` (every downloaded archive is SHA-256 verified).
+Meridian manages every server binary without Docker or Watchtower. Updates are split into three clear layers:
+
+1. **Local CLI (`meridian update`)** — upgrades only the `meridian` command on your computer. It never touches running servers.
+2. **Fleet components (`meridian fleet upgrade`)** — updates your servers in one reviewed pass while keeping Reality keys, node identities, and user subscription links intact:
+   - **`ctld`** is reinstalled in `/opt/ctld` from the CLI's pinned constraints.
+   - **`netagent`** is staged over SSH and swapped atomically with automatic rollback if it fails to come back healthy.
+   - **Xray (`netcore`) and `geoip.dat` / `geosite.dat`** roll out through signed desired-state documents (`binary_pin`), verified by SHA-256 (with `ctld` acting as a blob mirror if an exit cannot reach GitHub directly).
+   - **Realm (`netfwd`) and `telemt` (`netweb`)** stay on their tested/selected versions by default; pass `--latest` to fetch the newest GitHub release and verify its SHA-256 before applying.
+3. **OS security patches** — Debian/Ubuntu `unattended-upgrades` handles base system packages automatically.
+
+Meridian intentionally avoids server-side auto-update daemons: every fleet upgrade is operator-initiated, shows a plan before touching servers, refuses accidental downgrades (version-skew guard), and verifies every downloaded archive against SHA-256. For co-hosting Meridian with other services on the same VPS, see [Sharing a VPS with other services](/en/architecture/#sharing-a-vps-with-other-services).
 
 ## Moving from Remnawave
 

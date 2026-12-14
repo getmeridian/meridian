@@ -167,6 +167,15 @@ Meridian 将拓扑编译为防火墙规则、nginx 路由、证书、Realm 服�
 
 agent 是适用于 x86-64 和 ARM64 服务器的静态程序。新版本带来新构建时，Meridian 会就地升级它，并保留节点的身份。
 
+## 与其他服务共用一台 VPS
+
+Meridian 无需 Docker 即可原生运行；只要清楚它占用的端口、路径和系统设置，就可以安全地与机器人、API 或现有网站共用同一台 VPS。
+
+- **在共用服务器上使用 `--no-harden`。** 默认情况下，Meridian 会加固 SSH（仅密钥登录）、安装 fail2ban 并启用默认拒绝入站的 UFW。在共用主机上传入 `--no-harden` 可保留你现有的 SSH 和防火墙规则（你需自行放行 TCP/UDP `443` 和 TCP `80`）。即使使用 `--no-harden`，主机基线仍会安装必需软件包、确保 `nginx` ≥ 1.25、将时区设为 `UTC`、开启 BBR（`fq`）并配置 APT `unattended-upgrades`。
+- **在 443 和 80 端口上共存。** `nginx` 通过 `stream` 模块（`ssl_preread on`）占用公网 `443/TCP`，因此其他守护进程不能直接监听 `443/TCP`。如需并存其他 HTTPS 网站或 Webhook，请将应用监听在空闲回环端口（例如 `127.0.0.1:8080`），放在你自己的 nginx 虚拟主机后面，并在 `/etc/nginx/stream.d/` 中按 SNI 转发该域名。Meridian 不会修改你在 `/etc/nginx/sites-enabled/` 中的配置，只会停用未经修改的 Debian/Ubuntu 原厂 `default` 站点（按软件包校验和确认）。不要改动 `meridian-v4-*.conf` 文件以及 80 端口的 `meridian-v4-acme.conf` 验证处理配置，以免影响 Let's Encrypt 证书续签。
+- **避开 Meridian 的内部端口与路径。** 不要占用 `127.0.0.1:3000`（`ctld`）、`8443`/`8444`（nginx 内部 TLS）、`10085`（Xray gRPC API）、`127.0.0.1:40000`（可选 WARP SOCKS5）以及上表列出的 `10000+` / `18000+` / `19000+` / `20000+` / `30000+` 端口段；也不要向 `/opt/ctld/`、`/etc/ctld/`、`/var/lib/ctld/`、`/etc/netagent/`、`/usr/local/lib/netagent/`、`/var/lib/netagent/`、`/var/lib/netweb/`、`/etc/netfwd/` 或 `/etc/ssl/meridian/` 写入其他程序的数据。
+- **systemd 单元隔离。** `ctld.service` 以独立的非特权用户 `ctld:ctld` 运行，启用 `ProtectSystem=strict`、`ProtectHome=yes`、`PrivateTmp=yes`、`NoNewPrivileges=yes` 与 `MemoryMax=256M`，仅允许写入 `/var/lib/ctld`。可选的 `netweb.service` 同样启用 `ProtectSystem=strict` / `ProtectHome=yes` / `PrivateTmp=yes`（仅可写 `/var/lib/netweb`）。`netagent.service` 在代码层强制白名单，只写入 `/etc/netagent/` 与 `/usr/local/lib/netagent/`，并且只管理 `net*.service` 单元。
+
 ## 卸载
 
 在最后一台控制服务器上，`meridian teardown IP` 会先验证异机备份，再删除正在使用的数据库。它仅删除经过验证的 Meridian 资源；共享资源归属不明时会停止，也不会删除 3.x 部署。

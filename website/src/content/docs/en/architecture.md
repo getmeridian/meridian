@@ -167,6 +167,15 @@ Unit and directory names are neutral, so a host reading `systemctl` or `/opt` se
 
 The agent is a static binary for x86-64 and ARM64 servers. Meridian upgrades it in place when a new release brings a new build, and keeps the node's identity.
 
+## Sharing a VPS with other services
+
+Meridian runs natively without Docker, and it is safe to share a VPS with bots, APIs, or existing websites once you know which ports, files, and system settings it owns.
+
+- **Use `--no-harden` on shared servers.** By default, Meridian hardens SSH (key-only login), installs fail2ban, and enables UFW with a default-deny incoming policy. Pass `--no-harden` on a shared host to leave your SSH config and firewall alone (you remain responsible for allowing TCP/UDP `443` and TCP `80`). Even with `--no-harden`, the baseline still installs required packages, ensures `nginx` ≥ 1.25, sets timezone `UTC`, enables BBR (`fq`), and configures APT `unattended-upgrades`.
+- **Coexisting on port 443 and port 80.** `nginx` owns public `443/TCP` via its `stream` module (`ssl_preread on`), so another daemon cannot bind `443/TCP` directly. Co-host another HTTPS site or webhook by running your app on a free loopback port (for example `127.0.0.1:8080`) behind your own nginx vhost and routing its hostname in `/etc/nginx/stream.d/`. Meridian leaves your own files in `/etc/nginx/sites-enabled/` untouched and only disables an unmodified stock Debian/Ubuntu `default` site (verified by package checksum). Keep `meridian-v4-*.conf` files and the port-80 `meridian-v4-acme.conf` challenge handler intact so Let's Encrypt renewals keep working.
+- **Avoid Meridian's internal ports and paths.** Do not bind services to `127.0.0.1:3000` (`ctld`), `8443`/`8444` (nginx internal TLS), `10085` (Xray gRPC API), `127.0.0.1:40000` (optional WARP SOCKS5), or the `10000+` / `18000+` / `19000+` / `20000+` / `30000+` ranges listed above. Keep other software out of `/opt/ctld/`, `/etc/ctld/`, `/var/lib/ctld/`, `/etc/netagent/`, `/usr/local/lib/netagent/`, `/var/lib/netagent/`, `/var/lib/netweb/`, `/etc/netfwd/`, and `/etc/ssl/meridian/`.
+- **Systemd unit isolation.** `ctld.service` runs as a dedicated unprivileged `ctld:ctld` user with `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`, `NoNewPrivileges=yes`, `MemoryMax=256M`, and write access restricted to `/var/lib/ctld`. Optional `netweb.service` uses the same `ProtectSystem=strict` / `ProtectHome=yes` / `PrivateTmp=yes` sandbox (writable only in `/var/lib/netweb`). `netagent.service` enforces a built-in allowlist that writes only under `/etc/netagent/` and `/usr/local/lib/netagent/` and manages only `net*.service` units.
+
 ## Teardown
 
 On the last controller, `meridian teardown IP` checks a confirmed off-server backup before deleting the live fleet database. It only removes verified Meridian resources and refuses ambiguous shared installations; it does not remove 3.x deployments.
