@@ -171,6 +171,7 @@ class ExitIntent(CoreModel):
     paths: list[ProtocolPathIntent] = Field(min_length=1)
     warp: bool = False
     geo_block: bool = False  # refuse Russian destinations (geosite:category-ru, geoip:ru)
+    block_bittorrent: bool = Field(default=False, exclude_if=lambda value: not value)
     egress_overrides: list[EgressOverrideIntent] = Field(default_factory=list)
     telegram_web_proxy: TelegramWebProxyIntent | None = Field(
         default=None,

@@ -158,6 +158,33 @@ def test_geo_block_refuses_russian_destinations_only_when_reviewed() -> None:
     assert all(rule in blocked["routing"]["rules"] for rule in geo_rules)
 
 
+def test_block_bittorrent_emits_protocol_rule_ahead_of_overrides_only_when_reviewed() -> None:
+    override = WorkloadRouteSpec(
+        route_id="override-direct",
+        priority=10,
+        match="domain",
+        match_values=["example.com"],
+        target_type="outbound",
+        target_tag="direct",
+    )
+    plain = render_workload_config(_profile().model_copy(update={"routing_rules": [override]}), reality_keys=_keys())
+    blocked = render_workload_config(
+        _profile().model_copy(update={"block_bittorrent": True, "routing_rules": [override]}),
+        reality_keys=_keys(),
+    )
+
+    bt_rule = {"type": "field", "protocol": ["bittorrent"], "outboundTag": "block"}
+    assert bt_rule not in plain["routing"]["rules"]
+    assert blocked["routing"]["rules"][0] == {"type": "field", "ip": ["geoip:private"], "outboundTag": "block"}
+    assert blocked["routing"]["rules"][1] == bt_rule
+    assert blocked["routing"]["rules"][2] == {
+        "type": "field",
+        "ruleTag": "override-direct",
+        "domain": ["domain:example.com"],
+        "outboundTag": "direct",
+    }
+
+
 def test_every_inbound_sniffs_route_only_so_torrent_blocker_can_see_bittorrent() -> None:
     config = render_workload_config(_profile(), reality_keys=_keys())
 
@@ -440,6 +467,62 @@ def test_named_destinations_reach_a_gateways_ip_rules_in_real_xray(xray_binary: 
 
     routes = dict(re.findall(r"accepted tcp:(\S+):80 \[in -> (\S+)\]", access.read_text(encoding="utf-8")))
     assert routes == {"domestic.test": "direct", "internal.test": "block"}
+
+
+def test_block_bittorrent_rejects_bittorrent_handshake_and_passes_http_in_real_xray(
+    xray_binary: Path, tmp_path: Path
+) -> None:
+    config = render_workload_config(
+        _profile().model_copy(update={"block_bittorrent": True}),
+        reality_keys=_keys(),
+    )
+    sniffing = config["inbounds"][0]["sniffing"]
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    access = tmp_path / "access.log"
+    config["log"] = {"loglevel": "warning", "access": str(access)}
+    # Keep DNS resolution local so the test never needs internet access in CI.
+    config["dns"]["hosts"] = {"example.com": "1.1.1.1"}
+    config["inbounds"] = [{"tag": "in", "listen": "127.0.0.1", "port": port, "protocol": "socks", "sniffing": sniffing}]
+    # Replace outbounds with blackholes so no external traffic leaves while access.log records the chosen tag.
+    config["outbounds"] = [{"tag": outbound["tag"], "protocol": "blackhole"} for outbound in config["outbounds"]]
+    (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    route_pattern = re.compile(r"accepted tcp:(\S+) \[in (?:->|>>) (\S+)\]")
+    process = subprocess.Popen(
+        [str(xray_binary), "run", "-c", str(tmp_path / "config.json")], stdout=subprocess.DEVNULL
+    )
+    try:
+        deadline = time.monotonic() + 10
+        bt_handshake = b"\x13BitTorrent protocol" + b"\x00" * 8 + b"\xaa" * 20 + b"-TR4000-0123456789ab"
+        http_request = b"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n"
+        # Two distinct non-private destinations: one carries a BitTorrent handshake, one carries HTTP.
+        cases = [(b"\x08\x08\x08\x08", 6881, bt_handshake), (b"\x01\x01\x01\x01", 80, http_request)]
+        for dst_ip, dst_port, payload in cases:
+            while True:
+                try:
+                    client = socket.create_connection(("127.0.0.1", port), timeout=1)
+                    break
+                except OSError:
+                    assert time.monotonic() < deadline, "Xray never listened"
+                    time.sleep(0.1)
+            with client:
+                client.sendall(b"\x05\x01\x00")
+                assert client.recv(2) == b"\x05\x00"
+                client.sendall(b"\x05\x01\x00\x01" + dst_ip + dst_port.to_bytes(2, "big"))
+                assert client.recv(10)[:2] == b"\x05\x00"
+                client.sendall(payload)
+                time.sleep(0.15)
+        while len(route_pattern.findall(access.read_text(encoding="utf-8") if access.exists() else "")) < 2:
+            assert time.monotonic() < deadline, "Xray never logged both requests"
+            time.sleep(0.1)
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+    log_text = access.read_text(encoding="utf-8")
+    routes = dict(route_pattern.findall(log_text))
+    assert routes == {"8.8.8.8:6881": "block", "1.1.1.1:80": "direct"}, log_text
 
 
 def test_gateway_refuses_to_guess_missing_service_credentials() -> None:

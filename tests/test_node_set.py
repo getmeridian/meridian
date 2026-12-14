@@ -406,3 +406,60 @@ def test_fleet_view_surfaces_exit_display_name(tmp_path: Path) -> None:
     server = next(item for item in fleet.servers if item.node_id == "exit-2")
     assert server.name == "nodexyz"
     assert server.role == "exit"
+
+
+def test_block_bittorrent_roundtrips_intent_compiler_and_node_set_cli(servers_file: Path) -> None:
+    from meridian.compiler import compile_topology
+    from meridian.compiler.models import NodeWorkloadPayload
+
+    saved = ServerRegistry(servers_file)
+    saved.add(ServerEntry(host="198.51.100.10", name="ctl", id="srv-a"))
+    saved.add(ServerEntry(host="198.51.100.11", name="edge", id="srv-b"))
+    intent = _two_exit_intent()
+
+    # False default is omitted from serialized intent so existing plan hashes stay stable.
+    assert "block_bittorrent" not in intent.exits[1].model_dump(mode="json")
+
+    enabled = update_exit_in_intent(intent, "exit-2", block_bittorrent=True)
+    assert enabled.exits[1].block_bittorrent is True
+    assert SetupDraft.from_intent(enabled).to_intent().exits[1].block_bittorrent is True
+
+    plan = compile_topology(enabled)
+    workloads = {
+        resource.payload.workload_ref: resource.payload
+        for resource in plan.resources
+        if isinstance(resource.payload, NodeWorkloadPayload)
+    }
+    assert workloads["main"].profile.block_bittorrent is False
+    assert workloads["exit-2"].profile.block_bittorrent is True
+
+    disabled = update_exit_in_intent(enabled, "exit-2", block_bittorrent=False)
+    assert disabled.exits[1].block_bittorrent is False
+    assert "block_bittorrent" not in disabled.exits[1].model_dump(mode="json")
+
+    cluster = ClusterConfig(topology_intent=intent)
+    runtime = _FakeRuntime()
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        res = runner.invoke(app, ["node", "set", "exit-2", "--block-bittorrent", "--yes", "--json"])
+        assert res.exit_code == 0, res.output
+        env = json.loads(res.stdout)
+        assert env["status"] == "changed"
+        assert env["data"]["settings"]["block_bittorrent"] is True
+        assert runtime.applied is not None
+        assert runtime.applied[0].exits[1].block_bittorrent is True
+
+        cluster_on = ClusterConfig(topology_intent=runtime.applied[0])
+    with (
+        patch("meridian.commands.node_set.load_topology_cluster", return_value=cluster_on),
+        patch("meridian.commands.node_set.profile_review_needed", return_value=False),
+        patch("meridian.setup.runtime.SetupRuntime", return_value=runtime),
+    ):
+        off = runner.invoke(app, ["node", "set", "exit-2", "--no-block-bittorrent", "--yes", "--json"])
+        assert off.exit_code == 0, off.output
+        off_env = json.loads(off.stdout)
+        assert off_env["status"] == "changed"
+        assert off_env["data"]["settings"]["block_bittorrent"] is False

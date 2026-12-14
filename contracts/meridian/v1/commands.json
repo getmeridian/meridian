@@ -3723,6 +3723,8 @@
         "--no-warp",
         "--geo-block",
         "--no-geo-block",
+        "--block-bittorrent",
+        "--no-block-bittorrent",
         "--hysteria2",
         "--no-hysteria2",
         "--fingerprint",

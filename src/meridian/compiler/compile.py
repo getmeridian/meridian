@@ -237,6 +237,7 @@ def compile_topology(
                 inbounds=inbound_specs,
                 outbound_tags=exit_outbound_tags(exit_),
                 geo_block=exit_.geo_block,
+                block_bittorrent=exit_.block_bittorrent,
                 routing_rules=exit_override_routes(exit_),
             ),
             dependencies=[control_id, *(item[2] for item in bridge_specs)],

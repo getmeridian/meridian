@@ -45,6 +45,7 @@ class NodeExitSettings(CoreModel):
     self_steal: bool = False
     warp: bool = False
     geo_block: bool = False
+    block_bittorrent: bool = False
     hysteria2: bool = False
     fingerprint: TlsFingerprint = DEFAULT_TLS_FINGERPRINT
 
@@ -61,6 +62,7 @@ class NodeSetRequest(CoreModel):
     self_steal: bool | None = None
     warp: bool | None = None
     geo_block: bool | None = None
+    block_bittorrent: bool | None = None
     hysteria2: bool | None = None
     fingerprint: TlsFingerprint | None = None
     dry_run: bool = False
@@ -90,6 +92,7 @@ class NodeSetRequest(CoreModel):
                     self.self_steal,
                     self.warp,
                     self.geo_block,
+                    self.block_bittorrent,
                     self.hysteria2,
                     self.fingerprint,
                 )

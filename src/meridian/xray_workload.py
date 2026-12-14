@@ -126,8 +126,16 @@ def render_workload_config(
             }
         ],
     }
+    if profile.block_bittorrent:
+        routing["rules"].append(
+            {
+                "type": "field",
+                "protocol": ["bittorrent"],
+                "outboundTag": "block",
+            }
+        )
     # Reviewed routes (gateway rules, exit egress overrides) are explicit operator choices, so
-    # they win over the blanket geo block; the private-range block above always comes first.
+    # they win over the blanket geo block; the private-range and BitTorrent blocks above come first.
     for rule in profile.routing_rules:
         routing["rules"].extend(_render_route(rule))
     if profile.geo_block:
@@ -223,7 +231,7 @@ def _render_inbound(
 ) -> dict[str, Any]:
     rendered = _render_inbound_body(inbound, reality_keys=reality_keys)
     # Server-side sniffing feeds the geo-block domain rules for IP-only requests and
-    # lets the panel's Torrent Blocker plugin see BitTorrent; it never rewrites targets.
+    # lets Xray's native protocol:["bittorrent"] rule see BitTorrent; it never rewrites targets.
     rendered["sniffing"] = {**ROUTE_ONLY_SNIFFING, "destOverride": list(ROUTE_ONLY_SNIFFING["destOverride"])}
     if inbound.trust_forwarded_ip:
         # Reality sits behind the 443 stream (PROXY protocol); XHTTP/WS behind an nginx TLS server.

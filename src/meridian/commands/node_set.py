@@ -50,6 +50,7 @@ def run_node_set(
     self_steal: bool | None = None,
     warp: bool | None = None,
     geo_block: bool | None = None,
+    block_bittorrent: bool | None = None,
     hysteria2: bool | None = None,
     fingerprint: str | None = None,
     dry_run: bool = False,
@@ -70,6 +71,7 @@ def run_node_set(
             self_steal=self_steal,
             warp=warp,
             geo_block=geo_block,
+            block_bittorrent=block_bittorrent,
             hysteria2=hysteria2,
             fingerprint=fingerprint,
             dry_run=dry_run,
@@ -121,6 +123,7 @@ def _run(request: NodeSetRequest, operation: OperationContext) -> None:
             self_steal=request.self_steal,
             warp=request.warp,
             geo_block=request.geo_block,
+            block_bittorrent=request.block_bittorrent,
             hysteria2=request.hysteria2,
             fingerprint=request.fingerprint,
         )
@@ -270,6 +273,7 @@ def _exit_settings(exit_: ExitIntent, entry: ServerEntry | None) -> NodeExitSett
         self_steal=reality.self_steal,
         warp=exit_.warp,
         geo_block=exit_.geo_block,
+        block_bittorrent=exit_.block_bittorrent,
         hysteria2=any(path.protocol == "hysteria2" for path in exit_.paths),
         fingerprint=reality.fingerprint,
     )
@@ -385,6 +389,7 @@ def _print_settings(settings: NodeExitSettings) -> None:
     table.add_row("SNI", escape(f"{settings.sni} (self-steal)" if settings.self_steal else settings.sni))
     table.add_row("WARP", "on" if settings.warp else "off")
     table.add_row("Geo-block", "on" if settings.geo_block else "off")
+    table.add_row("BitTorrent block", "on" if settings.block_bittorrent else "off")
     table.add_row("Hysteria2", "on" if settings.hysteria2 else "off")
     table.add_row("Fingerprint", escape(settings.fingerprint))
     err_console.print()

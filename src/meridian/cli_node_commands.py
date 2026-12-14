@@ -38,6 +38,11 @@ def node_set_cmd(
     geo_block: bool | None = typer.Option(
         None, "--geo-block/--no-geo-block", help="Block Russian destinations on this exit"
     ),
+    block_bittorrent: bool | None = typer.Option(
+        None,
+        "--block-bittorrent/--no-block-bittorrent",
+        help="Block recognized BitTorrent traffic on this exit (Xray native sniffing)",
+    ),
     hysteria2: bool | None = typer.Option(
         None, "--hysteria2/--no-hysteria2", help="Enable or disable the Hysteria2 UDP path on this exit"
     ),
@@ -56,8 +61,8 @@ def node_set_cmd(
     Without options, shows the exit's current settings. Omitted options keep
     their values. Display name and country updates keep Reality keys, node
     identity, and traffic history intact; domain, SNI, WARP, geo-block,
-    Hysteria2, and fingerprint changes go through the same reviewed apply as
-    `meridian apply`.
+    BitTorrent block, Hysteria2, and fingerprint changes go through the same
+    reviewed apply as `meridian apply`.
 
     [dim]Examples:[/dim]
       [cyan]meridian node set exit-2[/cyan]
@@ -78,6 +83,7 @@ def node_set_cmd(
         self_steal=self_steal,
         warp=warp,
         geo_block=geo_block,
+        block_bittorrent=block_bittorrent,
         hysteria2=hysteria2,
         fingerprint=fingerprint,
         dry_run=dry_run,

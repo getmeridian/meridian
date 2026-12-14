@@ -214,6 +214,7 @@ class ConfigProfilePayload(CoreModel):
     inbounds: list[InboundPayload]
     outbound_tags: list[str] = Field(default_factory=list)
     geo_block: bool = False
+    block_bittorrent: bool = Field(default=False, exclude_if=lambda value: not value)
     service_outbounds: list[ServiceOutboundSpec] = Field(default_factory=list)
     egress_balancers: list[EgressBalancerSpec] = Field(default_factory=list)
     routing_rules: list[WorkloadRouteSpec] = Field(default_factory=list)

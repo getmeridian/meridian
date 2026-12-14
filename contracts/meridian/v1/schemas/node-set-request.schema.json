@@ -2,6 +2,18 @@
   "additionalProperties": false,
   "description": "Validated request for `meridian node set`: omitted fields keep their current value.",
   "properties": {
+    "block_bittorrent": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Block Bittorrent"
+    },
     "country": {
       "anyOf": [
         {

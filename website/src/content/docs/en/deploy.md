@@ -242,7 +242,19 @@ The preset is a single route named `ai` covering `geosite:category-ai-!cn`, `ant
 
 ## Geo-blocking
 
-By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN so your VPS IP stays out of domestic service logs (see [How blocking works](/en/how-blocking-works/)). Turn it off with `--no-geo-block`, or keep the block and let devices reach local sites directly via [Split routing](/en/split-routing/).
+By default, the server blocks Russian domains (`geosite:category-ru`) and Russian IP ranges (`geoip:ru`) through the VPN so your VPS IP stays out of domestic service logs (see [How blocking works](/en/how-blocking-works/)). Turn it off with `--no-geo-block` (or later with `meridian node set EXIT --no-geo-block`), or keep the block and let devices reach local sites directly via [Split routing](/en/split-routing/).
+
+## Server-side BitTorrent blocking
+
+To reduce DMCA abuse complaints on exits hosted with strict providers (such as Hetzner in the EU), turn on Xray's native BitTorrent block per exit:
+
+```bash
+meridian node set exit-1 --block-bittorrent --yes
+```
+
+Turn it back off with `--no-block-bittorrent`. Meridian compiles this to a single Xray routing rule (`protocol: ["bittorrent"]` → `block`) evaluated before egress overrides using Xray's built-in route-only sniffing, with no extra blocker daemon.
+
+**Limits:** Xray matches standard plaintext BitTorrent protocol handshakes. Protocol-encrypted peers (MSE/PE), UDP DHT/uTP traffic, and HTTPS trackers can still slip through. Combine it with the default `ru-split` client policy (which sends recognized BitTorrent peer traffic directly from Xray apps) and remind users not to torrent over the VPN.
 
 ## Client addresses
 

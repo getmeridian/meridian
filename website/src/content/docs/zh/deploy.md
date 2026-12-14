@@ -242,7 +242,19 @@ meridian route add exit-1 --preset ai
 
 ## 地理封锁
 
-默认情况下，服务器会拒绝经 VPN 访问俄罗斯域名（`geosite:category-ru`）和 IP 段（`geoip:ru`），避免 VPS IP 进入境内服务日志（参见[封锁机制原理](/zh/how-blocking-works/)）。如需关闭请传 `--no-geo-block`，或保持封锁并通过[分流路由](/zh/split-routing/)在设备上直连当地网站。
+默认情况下，服务器会拒绝经 VPN 访问俄罗斯域名（`geosite:category-ru`）和 IP 段（`geoip:ru`），避免 VPS IP 进入境内服务日志（参见[封锁机制原理](/zh/how-blocking-works/)）。如需关闭请传 `--no-geo-block`（部署后可用 `meridian node set EXIT --no-geo-block`），或保持封锁并通过[分流路由](/zh/split-routing/)在设备上直连当地网站。
+
+## 服务器端 BitTorrent 拦截
+
+为降低在严格执行 DMCA 的欧洲托管商（如 Hetzner）上遭遇投诉停机的风险，可以按出口开启 Xray 原生 BitTorrent 拦截：
+
+```bash
+meridian node set exit-1 --block-bittorrent --yes
+```
+
+传入 `--no-block-bittorrent` 可重新关闭。Meridian 将其编译为单条 Xray 路由规则（`protocol: ["bittorrent"]` → `block`），依赖 Xray 内置的仅路由嗅探在出站覆盖规则之前执行，不引入额外拦截守护进程。
+
+**局限性：** Xray 仅匹配标准明文 BitTorrent 协议握手；协议加密对等方（MSE/PE）、UDP DHT/uTP 以及 HTTPS Tracker 仍可能绕过。建议与默认的 `ru-split` 客户端策略配合使用（Xray 应用会尽力将识别到的 BitTorrent 对等连接从设备直连发出），并提醒用户不要通过 VPN 下载种子。
 
 ## 客户端地址
 
