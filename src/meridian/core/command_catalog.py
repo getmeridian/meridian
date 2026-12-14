@@ -305,6 +305,16 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
         stability="stable",
     ),
     "node.sni": None,
+    "node.set": CommandOutput(
+        data_schema="node-set",
+        outcomes=[
+            _ok("exit settings were read or previewed"),
+            _ok("exit settings were updated and applied", status="changed"),
+            _ok("exit settings are unchanged", status="no_changes"),
+            *_FAILURES,
+        ],
+        stability="stable",
+    ),
     "node.telegram-proxy": None,
     "node.remove": None,
     "relay.add": None,

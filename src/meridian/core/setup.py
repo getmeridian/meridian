@@ -9,6 +9,7 @@ from pydantic import Field, field_validator, model_validator
 from meridian.core.access_profiles import DEFAULT_ACCESS_PROFILE, AccessProfileIntent
 from meridian.core.delivery_policies import DeliveryPolicyResolutionError, resolve_delivery_policy
 from meridian.core.inputs import (
+    NameValue,
     OptionalCountryCodeValue,
     OptionalHostnameValue,
     PortValue,
@@ -53,6 +54,7 @@ class SetupExitRole(CoreModel):
     """One saved server assigned an exit workload ID."""
 
     id: TopologyIdValue
+    name: NameValue = Field(default="", exclude_if=lambda value: not value)
     server_ref: ServerReferenceValue
     region: OptionalCountryCodeValue = ""
     warp: bool = False
@@ -206,6 +208,7 @@ class SetupDraft(CoreModel):
             exits=[
                 SetupExitRole(
                     id=exit_.id,
+                    name=exit_.name,
                     server_ref=exit_.server_ref,
                     region=exit_.region,
                     warp=exit_.warp,
@@ -341,6 +344,7 @@ class SetupDraft(CoreModel):
         exits = [
             ExitIntent(
                 id=exit_.id,
+                name=exit_.name,
                 server_ref=exit_.server_ref,
                 region=exit_.region,
                 paths=paths_by_exit[exit_.id].paths,

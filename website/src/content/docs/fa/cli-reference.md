@@ -340,6 +340,7 @@ meridian server billing edge --allowance none --pay-on none --yes
 ```
 meridian node add [USER@]IP[:PORT] [flags]
 meridian node list [--json]
+meridian node set EXIT [flags]
 meridian node restart NODE [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
@@ -354,7 +355,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--ssh-port PORT` | ذخیره‌شده، وگرنه 22 | پورت SSH روی گره (`node add`, `node replace`) |
 | `--sni`, `-s HOST` | (خودکار) | هدف استتار Reality برای این گره (بدون آن، ابتدا سایتی در زیرشبکهٔ خود گره ترجیح داده می‌شود، وگرنه `www.google.com`) |
 | `--domain`, `-d DOMAIN` | (هیچ) | دامنه گره: XHTTP به آن منتقل می‌شود و WSS اضافه می‌شود، هر دو از طریق CDN Cloudflare؛ Hysteria2 از گواهینامه آن استفاده می‌کند |
-| `--self-steal` | خاموش | `node add`: استتار با دامنه خودتان (`--sni`، وگرنه `--domain`) که به گره اشاره می‌کند. `node sni`: `NEW_SNI` دامنه خود شماست |
+| `--no-domain` | خاموش | `node set`: حذف دامنهٔ خروجی و بازگشت به نشانی IPv4 آن (مسیر WSS حذف می‌شود) |
+| `--self-steal` / `--no-self-steal` | خاموش | `node add`: استتار با دامنه خودتان (`--sni`، وگرنه `--domain`) که به گره اشاره می‌کند. `node sni` / `node set`: پاسخ‌دهی به SNI Reality توسط خود خروجی (`--no-self-steal` به سایت عمومی بازمی‌گرداند) |
+| `--warp` / `--no-warp` | خاموش | `node set`: مسیریابی پیش‌فرض تمام ترافیک خروجی از طریق Cloudflare WARP |
+| `--geo-block` / `--no-geo-block` | خاموش | `node set`: مسدودسازی مقصدهای روسیه روی این خروجی |
+| `--hysteria2` / `--no-hysteria2` | روشن | `node set`: فعال یا غیرفعال‌سازی مسیر UDP Hysteria2 روی این خروجی |
+| `--fingerprint FP` | chrome | `node set`: اثرانگشت uTLS (`chrome`، `firefox`، `safari`، `ios`، `android`، `edge`، `random`، `randomized`) |
+| `--dry-run` | خاموش | `node set`: پیش‌نمایش تغییرات و هش بازبینی بدون اعمال |
 | `--telegram-proxy-domain DOMAIN` | (هیچ) | `node add`: دامنهٔ اختصاصی فقط-DNS برای [پروکسی WEB تلگرام](/fa/telegram-proxy/) اختیاری (`telemt` WEB mode)، یا `auto` برای نشانی آزمایشی سریع `sslip.io` بدون دامنه |
 | `--telegram-proxy-carrier MODE` | https | `node add`: حامل انتقال WEB-پروکسی تلگرام (`https`، `https-lanes`، `websocket`، `websocket-lanes`) |
 | `--auto` | خاموش | `node telegram-proxy`: استفاده از نشانی خودکار آزمایشی سریع `sslip.io` بدون دامنه (سقف مشترک Let's Encrypt؛ وابسته به IP این سرور) |
@@ -364,11 +371,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--yes` | | پرسش تأیید را رد کنید |
 | `--forget-unreachable` | | `node remove`, `node replace`: آنچه روی سرورِ حذف‌شده مستقر شده را فراموش کن اگر از طریق SSH پاسخ نمی‌دهد (مسدود یا حذف شده)، به جای شکست در پاک‌سازی؛ تا وقتی حذفش نکنید به کاربران قبلی‌اش سرویس می‌دهد |
 | `--force` | | `node remove`: همچنین زنجیرهای relay که به این exit مسیریابی می‌کنند را بردارید |
-| `--json` | | `node list` / `node restart` را به عنوان پاکت `meridian.output/v1` ارسال کنید |
+| `--json` | | `node list` / `node set` / `node restart` را به عنوان پاکت `meridian.output/v1` ارسال کنید |
 
-**`node add`** — از طریق SSH متصل شده، سرور را به عنوان exit در topology شما اضافه کرده و برنامه بررسی‌شده را اعمال می‌کند (hardening، agent گره و Xray، ثبت در سرویس کنترل). کلاینت‌های موجود exit جدید را در تازه‌سازی بعدی اشتراک دریافت می‌کنند.
+**`node add`** — از طریق SSH متصل شده، سرور را به عنوان exit در topology شما اضافه کرده و برنامه بررسی‌شده را اعمال می‌کند (hardening، agent گره و Xray، ثبت در سرویس کنترل). اجرای دوباره روی سرور اضافه‌شده با `--name` یا `--country` نام نمایشی یا کشور آن را درجا به‌روزرسانی می‌کند. کلاینت‌های موجود exit جدید را در تازه‌سازی بعدی اشتراک دریافت می‌کنند.
 
 **`node list`** — گره‌ها را با وضعیت لحظه‌ای agent آن‌ها، نسخه و ترافیک فهرست می‌کند. اگر سرویس کنترل در دسترس نباشد، گره‌های پیکربندی‌شده به عنوان `unknown` نشان داده می‌شوند و دستور با کد `3` خارج می‌شود.
+
+**`node set`** — تنظیمات یک خروجی مستقرشده را بدون ثبت مجدد عامل یا تغییر کلیدهای Reality نمایش یا ویرایش می‌کند. بدون پرچم، تنظیمات فعلی را نشان می‌دهد و پرچم‌های داده‌نشده مقدار قبلی خود را نگه می‌دارند. `--name` نام نمایشی را در `node list`، پنل وب و برچسب اشتراک‌ها تنظیم می‌کند (با `""` به شناسهٔ خروجی بازمی‌گردد) بدون اینکه `node_id` یا تاریخچهٔ ترافیک تغییر کند. `--country`، `--domain` / `--no-domain`، `--sni`، `--self-steal` / `--no-self-steal`، `--warp` / `--no-warp`، `--geo-block` / `--no-geo-block`، `--hysteria2` / `--no-hysteria2` و `--fingerprint` از طریق بازبینی استاندارد اعمال می‌شوند (پیش‌نمایش با `--dry-run`).
 
 **`node restart`** — فرمانی امضاشده به عامل سرور می‌فرستد و منتظر آماده شدن سرویس می‌ماند. به‌صورت پیش‌فرض و با `--core`، Xray (`netcore`) راه‌اندازی مجدد می‌شود؛ `--all` همهٔ سرویس‌های فعالِ تحت مدیریت سند فعلی سرور را یکی‌یکی راه‌اندازی مجدد می‌کند. هنگام راه‌اندازی مجدد هر سرویس، اتصال‌های فعال آن قطع می‌شوند. `--core` و `--all` هم‌زمان قابل استفاده نیستند؛ `--json` به `--yes` نیاز دارد. JSON فرمان‌ها و نتیجهٔ هر سرور را در `data.nodes[]` با وضعیت `done`، `failed` یا `timed_out` نگه می‌دارد. شکست با کد `4` و پایان پنج دقیقه انتظار با کد `3` گزارش می‌شود. در بخش سرورهای پنل وب، دکمهٔ **راه‌اندازی مجدد Xray** با همان توضیحِ اتصال مجدد و نمایش نتایج وجود دارد.
 

@@ -236,9 +236,10 @@
     var rows = [];
     (fleet.servers || []).forEach(function (server) {
       var reason = serverReason(server);
+      var display = server.name || server.node_id;
       if (reason) rows.push({ href: "#/servers/" + encodeURIComponent(server.node_id), kind: !server.live || reason.indexOf("servers.") === 0 ? "danger" : "warn",
-        label: reason.indexOf("servers.") === 0 ? "\u2068" + server.node_id + "\u2069 · " + M.t(reason)
-          : M.t(reason, { name: "\u2068" + server.node_id + "\u2069" }) });
+        label: reason.indexOf("servers.") === 0 ? "\u2068" + display + "\u2069 · " + M.t(reason)
+          : M.t(reason, { name: "\u2068" + display + "\u2069" }) });
     });
     (fleet.server_attention || []).forEach(function (finding) {
       var usage = (fleet.server_usage || []).find(function (item) { return item.server_ref === finding.server_ref; });

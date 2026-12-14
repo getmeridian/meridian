@@ -20,7 +20,9 @@ from meridian.core.topology import (
     EgressOverrideIntent,
     EgressOverrideMatch,
     ExitIntent,
+    ProtocolPathIntent,
     SetupIntent,
+    TlsFingerprint,
     TransparentRelayIntent,
 )
 from meridian.setup.default_paths import default_exit_paths
@@ -205,15 +207,159 @@ def set_exit_reality_sni(intent: SetupIntent, exit_id: str, sni: str, *, self_st
     ``self_steal`` marks the name as the operator's own, served by the exit itself.
     Relays without their own SNI and routing gateways built on the path follow it.
     """
-    _exit(intent, exit_id)
+    return update_exit_in_intent(intent, exit_id, reality_sni=sni, self_steal=self_steal)
+
+
+def update_exit_in_intent(
+    intent: SetupIntent,
+    exit_id: str,
+    *,
+    address: str = "",
+    name: str | None = None,
+    region: str | None = None,
+    domain: str | None = None,
+    reality_sni: str | None = None,
+    self_steal: bool | None = None,
+    warp: bool | None = None,
+    geo_block: bool | None = None,
+    hysteria2: bool | None = None,
+    fingerprint: TlsFingerprint | None = None,
+) -> SetupIntent:
+    """Return validated intent with selected fields updated on one existing exit.
+
+    Omitted (``None``) parameters keep their current values. Passing ``domain=""``
+    clears the exit's domain and falls back to its IPv4 address. Passing ``name=""``
+    (or the exit's own ``id``) clears the custom display name.
+    """
+    current = _exit(intent, exit_id)
+    new_paths = _updated_exit_paths(
+        intent,
+        current,
+        address=address,
+        domain=domain,
+        reality_sni=reality_sni,
+        self_steal=self_steal,
+        hysteria2=hysteria2,
+        fingerprint=fingerprint,
+    )
     payload = intent.model_dump(mode="json")
-    for exit_ in payload["exits"]:
-        if exit_["id"] == exit_id:
-            for path in exit_["paths"]:
-                if path["protocol"] == "reality":
-                    path["reality_sni"] = sni
-                    path["self_steal"] = self_steal
+    for exit_data in payload["exits"]:
+        if exit_data["id"] != exit_id:
+            continue
+        if name is not None:
+            normalized_name = "" if name == exit_id else name
+            if normalized_name:
+                exit_data["name"] = normalized_name
+            else:
+                exit_data.pop("name", None)
+        if region is not None:
+            exit_data["region"] = region
+        if warp is not None:
+            exit_data["warp"] = warp
+        if geo_block is not None:
+            exit_data["geo_block"] = geo_block
+        if new_paths is not None:
+            exit_data["paths"] = [path.model_dump(mode="json") for path in new_paths]
+        break
     return _validated(payload)
+
+
+def _updated_exit_paths(
+    intent: SetupIntent,
+    current: ExitIntent,
+    *,
+    address: str,
+    domain: str | None,
+    reality_sni: str | None,
+    self_steal: bool | None,
+    hysteria2: bool | None,
+    fingerprint: TlsFingerprint | None,
+) -> list[ProtocolPathIntent] | None:
+    """Rebuild or update one exit's protocol paths, preserving ports and transport tokens."""
+    if all(value is None for value in (domain, reality_sni, self_steal, hysteria2, fingerprint)):
+        return None
+    current_reality = next(path for path in current.paths if path.protocol == "reality")
+    current_tls = next((path for path in current.paths if path.tls_sni), None)
+    current_domain = current_tls.tls_sni if (current_tls is not None and not is_ip(current_tls.tls_sni)) else ""
+    target_domain = current_domain if domain is None else domain
+    target_self_steal = current_reality.self_steal if self_steal is None else self_steal
+    if reality_sni is not None:
+        target_sni = reality_sni
+    elif self_steal is True and not current_reality.self_steal and target_domain:
+        target_sni = target_domain
+    else:
+        target_sni = current_reality.reality_sni
+    target_fingerprint = current_reality.fingerprint if fingerprint is None else fingerprint
+
+    if domain is None and hysteria2 is None:
+        updated_paths: list[ProtocolPathIntent] = []
+        for path in current.paths:
+            updates: dict[str, Any] = {}
+            if path.protocol == "reality":
+                updates["reality_sni"] = target_sni
+                updates["self_steal"] = target_self_steal
+            if path.protocol != "hysteria2" and fingerprint is not None:
+                updates["fingerprint"] = target_fingerprint
+            updated_paths.append(ProtocolPathIntent.model_validate({**path.model_dump(mode="json"), **updates}))
+        return updated_paths
+
+    effective_address = address or (
+        current_tls.tls_sni if current_tls is not None and is_ip(current_tls.tls_sni) else ""
+    )
+    target_hysteria2 = any(path.protocol == "hysteria2" for path in current.paths) if hysteria2 is None else hysteria2
+    prior_by_protocol = {path.protocol: path for path in current.paths}
+    rebuilt = default_exit_paths(
+        current.id,
+        address=effective_address,
+        reality_sni=target_sni,
+        domain=target_domain,
+        fingerprint=target_fingerprint,
+        hysteria2=target_hysteria2,
+        self_steal=target_self_steal,
+        previous=current.paths,
+    )
+    if target_hysteria2 and not any(path.protocol == "hysteria2" for path in rebuilt):
+        raise ValueError("Hysteria2 requires a domain or an IPv4 exit address.")
+    merged: list[ProtocolPathIntent] = []
+    for path in rebuilt:
+        saved = prior_by_protocol.get(path.protocol)
+        if saved is not None and (saved.listen_port != path.listen_port or saved.public_port != path.public_port):
+            merged.append(
+                ProtocolPathIntent.model_validate(
+                    {
+                        **path.model_dump(mode="json"),
+                        "listen_port": saved.listen_port,
+                        "public_port": saved.public_port,
+                    }
+                )
+            )
+        else:
+            merged.append(path)
+    removed_ids = {path.id for path in current.paths} - {path.id for path in merged}
+    if removed_ids:
+        _reject_removed_path_grants(intent, current.id, removed_ids)
+    return merged
+
+
+def _reject_removed_path_grants(intent: SetupIntent, exit_id: str, removed_ids: set[str]) -> None:
+    """Refuse removing protocol paths that named access profiles explicitly grant."""
+    blocking: list[str] = []
+    for profile in intent.access_profiles:
+        hits = [
+            grant
+            for grant in profile.grants
+            if any(
+                grant == f"inbound:{exit_id}:{pid}" or grant.startswith(f"endpoint:{exit_id}:{pid}:")
+                for pid in removed_ids
+            )
+        ]
+        if hits:
+            blocking.append(f"{profile.id} ({', '.join(hits)})")
+    if blocking:
+        raise ValueError(
+            f"Access profile grants still reference removed paths on exit {exit_id}: {'; '.join(blocking)}. "
+            "Update those profiles with `meridian profile set` first."
+        )
 
 
 def set_relay_reality_sni(intent: SetupIntent, relay_ids: set[str], sni: str) -> SetupIntent:

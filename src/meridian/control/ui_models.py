@@ -88,6 +88,7 @@ class ServerView(NodeTrafficEvidence):
     """One agent node as the Servers screen shows it; read-only (topology changes stay in the CLI)."""
 
     node_id: str
+    name: str = Field(default="", exclude_if=lambda value: not value)
     role: Literal["exit", "gateway", "node"]
     region: str = ""
     live: bool

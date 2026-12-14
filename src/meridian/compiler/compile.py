@@ -188,7 +188,7 @@ def compile_topology(
             "can activate only one config profile."
         )
 
-    places = exit_places([(exit_.id, exit_.region) for exit_ in intent.exits])
+    places = exit_places([(exit_.id, exit_.region, exit_.display_name) for exit_ in intent.exits])
     camouflage = plan_relay_camouflage(intent, ports)
     for exit_ in sorted(intent.exits, key=lambda item: item.id):
         profile_id = f"profile:{exit_.id}"

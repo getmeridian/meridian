@@ -39,7 +39,7 @@
 - JSON fleet exports reveal reviewed delivery containers verbatim while still masking credential fields.
 - Tokens issue the reviewed permissions and absolute expiry; only the producing result reveals the new token.
 - Reach Click only through `meridian.cli_types`; newly public commands need help layout and output-catalog entries.
-- Re-running node or relay add resumes the declared server, while conflicting SNI, domain, target or port is refused.
+- Re-running node or relay add resumes the declared server (honoring `--name`/`--country` on an existing exit), while conflicting SNI, domain, target or port is refused; `node set` owns all post-deploy exit edits.
 - Omitted options preserve saved choices; role names resolve through the same server vocabulary fleet status prints.
 
 ## Coupled changes

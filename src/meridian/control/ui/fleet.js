@@ -173,7 +173,7 @@
       h("div", { class: "card-head" },
         h("div", { class: "server-name" },
           h("span", { class: "dot " + (server.live ? "dot-ok" : "dot-err"), "aria-hidden": "true" }),
-          h("h2", { class: "mono", text: server.node_id })),
+          h("h2", { class: "mono", text: server.name || server.node_id })),
         h("span", { class: "title-row" }, M.pill("muted", M.t("role." + server.role)), M.tip(M.t("role." + server.role), M.t("tip.server_role")))),
       h("div", { class: "server-badges" },
         M.pill(server.live ? "ok" : "muted", M.t(server.live ? "servers.online" : "servers.offline")),

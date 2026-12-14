@@ -340,6 +340,7 @@ meridian server billing edge --allowance none --pay-on none --yes
 ```
 meridian node add [USER@]IP[:PORT] [flags]
 meridian node list [--json]
+meridian node set EXIT [flags]
 meridian node restart NODE [--core|--all] [--yes] [--json]
 meridian node remove NAME_OR_IP [--yes] [--force] [--forget-unreachable]
 meridian node replace EXIT [USER@]NEW_IP[:PORT] [--name NAME] [--yes] [--forget-unreachable]
@@ -354,7 +355,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--ssh-port PORT` | 已保存或 22 | 节点的 SSH 端口（`node add`、`node replace`） |
 | `--sni`, `-s HOST` | (自动) | 此节点的 Reality 伪装目标（不指定时优先选择节点同子网内的网站，否则为 `www.google.com`） |
 | `--domain`, `-d DOMAIN` | (无) | 节点域名：XHTTP 迁移到该域名上并新增 WSS，二者都经由 Cloudflare CDN；Hysteria2 使用其证书 |
-| `--self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni`：`NEW_SNI` 是你自己的域名 |
+| `--no-domain` | 关 | `node set`：清除出口域名并回退到其 IPv4 地址（移除 WSS） |
+| `--self-steal` / `--no-self-steal` | 关 | `node add`：用指向该节点的你自己的域名（`--sni`，否则 `--domain`）伪装。`node sni` / `node set`：由出口自身提供 Reality SNI（`--no-self-steal` 切回借用公开网站） |
+| `--warp` / `--no-warp` | 关 | `node set`：默认将出口全部流量经由 Cloudflare WARP 路由 |
+| `--geo-block` / `--no-geo-block` | 关 | `node set`：在此出口屏蔽俄罗斯目的地 |
+| `--hysteria2` / `--no-hysteria2` | 开 | `node set`：启用或禁用此出口上的 Hysteria2 UDP 路径 |
+| `--fingerprint FP` | chrome | `node set`：uTLS 指纹（`chrome`、`firefox`、`safari`、`ios`、`android`、`edge`、`random`、`randomized`） |
+| `--dry-run` | 关 | `node set`：仅预览变更和审核哈希，不执行应用 |
 | `--telegram-proxy-domain DOMAIN` | (无) | `node add`：指向此出口的专用仅 DNS 域名，用于可选的 [Telegram WEB 代理](/zh/telegram-proxy/)（`telemt` WEB 模式），或填 `auto` 使用无需域名的快速测试 `sslip.io` 地址 |
 | `--telegram-proxy-carrier MODE` | https | `node add`：Telegram WEB 代理传输载体（`https`、`https-lanes`、`websocket`、`websocket-lanes`） |
 | `--auto` | 关 | `node telegram-proxy`：无需域名，自动使用 `sslip.io` 快速测试地址（共享 Let's Encrypt 限额，且绑定当前服务器 IP） |
@@ -364,11 +371,13 @@ meridian node telegram-proxy EXIT [DOMAIN] [--auto] [--carrier MODE] [--remove] 
 | `--yes` | | 跳过确认提示 |
 | `--forget-unreachable` | | `node remove`, `node replace`: 被移除的服务器无法通过 SSH 连接（被封锁或已删除）时，忘记其上部署的内容，而不是让清理失败；在你删除它之前，它会继续为原有用户提供服务 |
 | `--force` | | `node remove`：同时删除指向此出口的中继链 |
-| `--json` | | 将 `node list` / `node restart` 作为 `meridian.output/v1` 信封发出 |
+| `--json` | | 将 `node list` / `node set` / `node restart` 作为 `meridian.output/v1` 信封发出 |
 
-**`node add`** — 通过 SSH 连接，将服务器作为出口加入拓扑，并应用已审核的计划（系统加固、节点 agent 和 Xray、向控制服务注册）。现有客户端会在下次订阅刷新时收到新出口。
+**`node add`** — 通过 SSH 连接，将服务器作为出口加入拓扑，并应用已审核的计划（系统加固、节点 agent 和 Xray、向控制服务注册）。对已添加的服务器再次运行并传入 `--name` 或 `--country` 可原地更新其显示名称或国家代码。现有客户端会在下次订阅刷新时收到新出口。
 
 **`node list`** — 列出节点及其 agent 的实时状态、版本和流量。如果控制服务无法访问，已配置的节点会显示为 `unknown`，命令以退出码 `3` 结束。
+
+**`node set`** — 查看或修改已部署出口节点的设置，无需重新注册节点或轮换 Reality 密钥。不带选项时显示当前设置；省略的选项保持原值。`--name` 设置显示名称（传 `""` 重置为出口 ID），用于 `node list`、网页面板和订阅备注，同时保留内部 `node_id` 和流量历史。`--country`、`--domain` / `--no-domain`、`--sni`、`--self-steal` / `--no-self-steal`、`--warp` / `--no-warp`、`--geo-block` / `--no-geo-block`、`--hysteria2` / `--no-hysteria2` 和 `--fingerprint` 均通过标准审核流程应用（可用 `--dry-run` 预览）。
 
 **`node restart`** — 向节点 agent 发送签名命令，并等待服务就绪。默认或 `--core` 重启 Xray（`netcore`）；`--all` 逐一重启当前节点文档管理的所有运行中服务。每个服务重启时，其现有连接都会中断。`--core` 和 `--all` 互斥；`--json` 需要 `--yes`。JSON 在 `data.nodes[]` 中保留各条命令及节点的 `done`、`failed` 或 `timed_out` 结果。失败退出码为 `4`，等待五分钟后超时的退出码为 `3`。网页面板的服务器视图提供 **重启 Xray** 按钮，并展示相同的重连提示和执行结果。
 

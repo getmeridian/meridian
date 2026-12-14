@@ -34,11 +34,11 @@ def applied_intent(service: ControlService) -> tuple[int | None, dict[str, Any]]
 
 def fleet_view(service: ControlService) -> FleetView:
     number, intent = applied_intent(service)
-    roles: dict[str, tuple[Literal["exit", "gateway", "node"], str]] = {}
+    roles: dict[str, tuple[Literal["exit", "gateway", "node"], str, str]] = {}
     for exit_ in _items(intent, "exits"):
-        roles[str(exit_.get("id", ""))] = ("exit", str(exit_.get("region") or ""))
+        roles[str(exit_.get("id", ""))] = ("exit", str(exit_.get("region") or ""), str(exit_.get("name") or ""))
     for gateway in _items(intent, "routing_gateways"):
-        roles[str(gateway.get("id", ""))] = ("gateway", str(gateway.get("region") or ""))
+        roles[str(gateway.get("id", ""))] = ("gateway", str(gateway.get("region") or ""), "")
     display_names = service.display_names()
     traffic = service.traffic.node_totals()
     settings = service.settings()
@@ -53,11 +53,12 @@ def fleet_view(service: ControlService) -> FleetView:
     servers: list[ServerView] = []
     moment = datetime.fromisoformat(service.now())
     for status in service.list_nodes():
-        role, region = roles.get(status.node_id, ("node", ""))
+        role, region, display_name = roles.get(status.node_id, ("node", "", ""))
         applied = status.applied.revision if status.applied else None
         servers.append(
             ServerView(
                 node_id=status.node_id,
+                name=display_name,
                 role=role,
                 region=region,
                 live=status.is_live(moment),

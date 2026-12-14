@@ -106,7 +106,7 @@ def require_intent(cluster: ClusterConfig) -> SetupIntent:
 
 
 def resolve_exit(intent: SetupIntent, query: str) -> ExitIntent:
-    """Match an exit by ID, saved server ID, saved name, or address."""
+    """Match an exit by ID, display name, saved server ID, saved name, or address."""
     from meridian.servers import ServerRegistry
 
     try:
@@ -115,7 +115,7 @@ def resolve_exit(intent: SetupIntent, query: str) -> ExitIntent:
         fail(exc)
     server_ref = entry.id if entry is not None else query
     for exit_ in intent.exits:
-        if query == exit_.id or server_ref == exit_.server_ref:
+        if query == exit_.id or (exit_.name and query == exit_.name) or server_ref == exit_.server_ref:
             return exit_
     fail(f"Exit {query} not found in the topology", hint="Check: meridian node list", hint_type="user")
 
