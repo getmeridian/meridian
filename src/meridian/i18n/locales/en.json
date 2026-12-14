@@ -212,6 +212,7 @@
   "step.install_control_service": "Install control service",
   "step.install_web_proxy_runtime": "Install WEB proxy runtime",
   "step.check_disk_space": "Check disk space",
+  "step.check_egress_addresses": "Check egress addresses",
   "step.install_system_packages": "Install system packages",
   "step.enable_automatic_security_updates": "Enable automatic security updates",
   "step.set_timezone_to_utc": "Set timezone to UTC",

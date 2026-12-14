@@ -212,6 +212,7 @@
   "step.install_control_service": "Установка сервиса управления",
   "step.install_web_proxy_runtime": "Установка службы WEB-прокси",
   "step.check_disk_space": "Проверка свободного места на диске",
+  "step.check_egress_addresses": "Проверка исходящих IP-адресов",
   "step.install_system_packages": "Установка системных пакетов",
   "step.enable_automatic_security_updates": "Включение автоматических обновлений безопасности",
   "step.set_timezone_to_utc": "Установка часового пояса UTC",

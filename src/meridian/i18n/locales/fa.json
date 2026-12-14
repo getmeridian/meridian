@@ -212,6 +212,7 @@
   "step.install_control_service": "نصب سرویس کنترل",
   "step.install_web_proxy_runtime": "نصب سرویس WEB-پروکسی",
   "step.check_disk_space": "بررسی فضای دیسک",
+  "step.check_egress_addresses": "بررسی آدرس‌های خروجی",
   "step.install_system_packages": "نصب بسته‌های سیستمی",
   "step.enable_automatic_security_updates": "فعال‌سازی به‌روزرسانی خودکار امنیتی",
   "step.set_timezone_to_utc": "تنظیم منطقه زمانی روی UTC",
