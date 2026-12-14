@@ -37,11 +37,11 @@ def test_admin_openapi_is_served_to_any_valid_token(tmp_path: Path, scope: str) 
     assert response.status_code == 200, response.text
     document = response.json()
     assert document["openapi"] == "3.1.0"
-    assert document["info"]["version"] == "4.0.0"
+    assert document["info"]["version"] == __version__
     assert "/api/users" in document["paths"]
     assert response.headers["Cache-Control"] == "no-store"
     assert issued.json()["token"] not in response.text
-    assert document == openapi_document("4.0.0").to_data()
+    assert document == openapi_document(__version__).to_data()
 
 
 def test_admin_contract_refuses_missing_invalid_and_revoked_tokens(tmp_path: Path) -> None:
