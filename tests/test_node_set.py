@@ -385,6 +385,46 @@ def test_node_add_rerun_renames_existing_exit_issue_167(servers_file: Path) -> N
     assert applied_intents[0].exits[2].name == ""
 
 
+def test_node_add_rerun_renames_when_server_profile_already_has_name(servers_file: Path) -> None:
+    # A pre-4.0.1 `node add --name nodexyz` saved the name into servers.json while leaving
+    # the exit's display_name as `exit-2`. Re-running with `--name nodexyz` must still update it.
+    saved = ServerRegistry(servers_file)
+    saved.add(ServerEntry(host="198.51.100.10", name="ctl", id="srv-a"))
+    saved.add(ServerEntry(host="198.51.100.11", name="nodexyz", id="srv-b"))
+    intent = _two_exit_intent()
+    cluster = ClusterConfig(topology_intent=intent)
+    applied_intents: list[SetupIntent] = []
+
+    def fake_apply(
+        _cluster: object,
+        _registry: object,
+        updated: SetupIntent,
+        **_kwargs: object,
+    ) -> ResourceExecutionResult:
+        applied_intents.append(updated)
+        return ResourceExecutionResult(plan_hash="sha256:plan", generation=2)
+
+    resolved = SimpleNamespace(
+        ip="198.51.100.11",
+        user="root",
+        port=22,
+        machine_id="",
+        conn=MagicMock(),
+    )
+
+    with (
+        patch("meridian.commands.node.load_topology_cluster", return_value=cluster),
+        patch("meridian.commands.resolve.ensure_server_connection", return_value=resolved),
+        patch("meridian.commands.node.apply_reviewed_intent", side_effect=fake_apply),
+    ):
+        run_add("198.51.100.11", domain="mydomain.tld", name="nodexyz", yes=True)
+
+    assert len(applied_intents) == 1
+    assert applied_intents[0].exits[1].id == "exit-2"
+    assert applied_intents[0].exits[1].name == "nodexyz"
+    assert applied_intents[0].exits[1].display_name == "nodexyz"
+
+
 def test_fleet_view_surfaces_exit_display_name(tmp_path: Path) -> None:
     from meridian.control.models import NodeSpec, RevisionResult
     from meridian.control.service import ControlService
