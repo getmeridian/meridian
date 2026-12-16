@@ -174,12 +174,7 @@ def run_add(
                 hint_type="user",
             )
         updated = intent
-        previous_server_name = saved.name if saved is not None else ""
-        desired_name = (
-            request.name
-            if name and request.name != existing.display_name and request.name != previous_server_name
-            else None
-        )
+        desired_name = request.name if name.strip() and request.name and request.name != existing.display_name else None
         desired_country = request.country if request.country and request.country != existing.region else None
         if desired_name is not None or desired_country is not None:
             # Naming or correcting the country of an existing exit is a naming edit, not a conflict.
