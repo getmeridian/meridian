@@ -174,9 +174,25 @@ class TestNodeAdd:
             patch("meridian.commands.node._neighbor_sni", return_value=""),
             patch("meridian.setup.runtime.SetupRuntime.apply_intent", applied),
         ):
-            run_add(ip="198.51.100.5", name="exit", yes=True)
+            run_add(ip="198.51.100.5", yes=True)
 
         assert applied.call_args.args[0] == cluster.topology_intent
+
+        applied.reset_mock()
+        with (
+            patch("meridian.commands.node.load_topology_cluster", return_value=cluster),
+            patch("meridian.servers.ServerRegistry", return_value=registry),
+            patch("meridian.commands.resolve.resolve_server", return_value=resolved),
+            patch("meridian.commands.resolve.ensure_server_connection", return_value=resolved),
+            patch("meridian.commands.node._neighbor_sni", return_value=""),
+            patch("meridian.setup.runtime.SetupRuntime.apply_intent", applied),
+        ):
+            run_add(ip="198.51.100.5", name="exit", yes=True)
+
+        applied_intent = applied.call_args.args[0]
+        assert len(applied_intent.exits) == 1
+        assert applied_intent.exits[0].id == pending.id
+        assert applied_intent.exits[0].display_name == "exit"
 
     def test_rerunning_add_with_a_country_sets_it_on_the_existing_exit(self) -> None:
         cluster = ClusterConfig(topology_intent=_minimal_v4_intent())
