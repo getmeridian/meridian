@@ -4,6 +4,16 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [4.0.3] - 2026-12-15
+
+### Fixed
+
+- Re-running `meridian node add SERVER --name NAME` now updates an existing exit's display name even when `NAME` was already saved on the local server profile (e.g. from a pre-4.0.1 `node add --name` run or a pre-named server profile), completing [#167](https://github.com/getmeridian/meridian/issues/167) ([#178](https://github.com/getmeridian/meridian/pull/178)).
+
+### Changed
+
+- Updated pinned `acme.sh` release from `3.1.7` to `3.1.8` with refreshed SHA-256 checksum ([#177](https://github.com/getmeridian/meridian/pull/177)).
+
 ## [4.0.2] - 2026-12-14
 
 ### Added
