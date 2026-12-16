@@ -148,8 +148,8 @@ APT_KEY_FINGERPRINTS: dict[str, frozenset[str]] = {
 }
 
 # acme.sh (TLS certificates) — the script is pinned and checksum-verified before it runs as root
-ACME_SH_VERSION = "3.1.7"
-ACME_SH_SHA256 = "35bf6b947478666be137f938f77c5089954f120798220e6fff390949c5ea5692"
+ACME_SH_VERSION = "3.1.8"
+ACME_SH_SHA256 = "b605e8d65db2002d4c54d1f065d67c3317b7758cf1fe2ebb61bbefc5635d2c7b"
 
 # Relay (Realm TCP relay)
 REALM_VERSION = "2.9.6"
