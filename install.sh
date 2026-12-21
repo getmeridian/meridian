@@ -2,7 +2,7 @@
 # =============================================================================
 # Meridian CLI Installer
 #
-# Installs `meridian` from PyPI via uv (preferred) or pipx (fallback).
+# Installs `meridian` from PyPI via uv (preferred), pipx, or pip3 --user.
 #
 # Usage:
 #   curl -sSf https://getmeridian.org/install.sh | bash
@@ -45,13 +45,14 @@ printf "\n"
 install_uv() {
   info "Installing uv $UV_VERSION (Python package manager)..."
   local url="https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-installer.sh"
-  local script actual
-  script=$(mktemp)
+  local script actual output
+  script=$(mktemp) || return 1
   if command -v curl &>/dev/null; then
     curl -fLsS "$url" -o "$script" </dev/null || { rm -f "$script"; return 1; }
   elif command -v wget &>/dev/null; then
-    wget -qO "$script" "$url" </dev/null || { rm -f "$script"; return 1; }
+    wget -nv -O "$script" "$url" </dev/null || { rm -f "$script"; return 1; }
   else
+    printf "Cannot download uv without curl or wget.\n" >&2
     rm -f "$script"
     return 1
   fi
@@ -64,7 +65,11 @@ install_uv() {
     rm -f "$script"
     fail "uv installer checksum mismatch (expected $UV_INSTALLER_SHA256, got $actual)"
   fi
-  sh "$script" </dev/null >/dev/null 2>&1
+  if ! output=$(sh "$script" </dev/null 2>&1); then
+    rm -f "$script"
+    printf 'uv installer failed:\n%s\n' "$output" >&2
+    return 1
+  fi
   rm -f "$script"
   # Source uv's env to get it on PATH
   # shellcheck disable=SC1091
@@ -85,6 +90,8 @@ if command -v uv &>/dev/null || install_uv; then
       INSTALLED=true
       ok "Installed via uv"
     fi
+  else
+    printf "uv installer finished but uv is missing from PATH.\n" >&2
   fi
 fi
 
@@ -101,9 +108,6 @@ fi
 if [[ "$INSTALLED" != true ]] && command -v pip3 &>/dev/null; then
   info "Installing meridian via pip3..."
   if pip3 install --user --upgrade "$PYPI_PACKAGE" </dev/null 2>&1; then
-    INSTALLED=true
-    ok "Installed via pip3"
-  elif pip3 install --user --break-system-packages "$PYPI_PACKAGE" </dev/null 2>&1; then
     INSTALLED=true
     ok "Installed via pip3"
   fi
@@ -143,10 +147,17 @@ ensure_path() {
   if [[ -n "$PROFILE" ]] && ! grep -qF "$MARKER" "$PROFILE" 2>/dev/null; then
     if [[ "$SHELL_NAME" == "bash" ]] && grep -q 'case \$- in' "$PROFILE" 2>/dev/null; then
       # Prepend before interactivity guard so non-interactive SSH works
-      TMPFILE=$(mktemp)
-      printf '%s\n%s\n\n' "$MARKER" "$EXPORT_LINE" > "$TMPFILE"
-      cat "$PROFILE" >> "$TMPFILE"
-      mv "$TMPFILE" "$PROFILE"
+      # Write through symlinks and keep the existing file's permissions.
+      local backup
+      backup=$(mktemp)
+      if ! cat "$PROFILE" > "$backup"; then
+        rm -f "$backup"
+        fail "Could not back up $PROFILE"
+      fi
+      if ! { printf '%s\n%s\n\n' "$MARKER" "$EXPORT_LINE" && cat "$backup"; } > "$PROFILE"; then
+        fail "Could not update $PROFILE. Original saved at $backup"
+      fi
+      rm -f "$backup"
     else
       # No guard (zsh, bash_profile, etc.) — append is fine
       printf '\n%s\n%s\n' "$MARKER" "$EXPORT_LINE" >> "$PROFILE"

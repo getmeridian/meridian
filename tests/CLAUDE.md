@@ -12,6 +12,7 @@
 - Real service pages supply people-query and browser fixtures, so API changes reach the console scenarios.
 - Privacy tests include negative evidence: lower scopes read no private values, previews write nothing, events stay content-free and snapshots preserve permitted state.
 ## Pitfalls
+- Isolate PATH when testing installer fallbacks so a host uv cannot skip the bootstrap or a real pip modify the developer’s environment.
 - Pin every clock the scenario reads: service, ledgers, registry, settings and receipt time. Due schedules otherwise make results depend on the real date.
 - `tmp_home` patches both environment and `meridian.config` attributes; read config values at call time.
 - Reset JSON, quiet and requested/current language modes between tests; leaked modes hide stderr, force confirmation or change translated expectations.

@@ -4,6 +4,12 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- The installer now shows uv installer errors, respects system Python protections, and preserves symlinks and permissions when updating `.bashrc` ([#180](https://github.com/getmeridian/meridian/issues/180)).
+
 ## [4.0.3] - 2026-12-15
 
 ### Fixed
