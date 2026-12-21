@@ -58,9 +58,9 @@ def _run_install_with_stub_uv(
     extra_env: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     home = tmp_path / "home"
-    (home / ".local" / "bin").mkdir(parents=True)
+    (home / ".local" / "bin").mkdir(parents=True, exist_ok=True)
     bin_dir = tmp_path / "stub-bin"
-    bin_dir.mkdir()
+    bin_dir.mkdir(exist_ok=True)
     uv_log = tmp_path / "uv-args.txt"
 
     _make_executable(
@@ -157,3 +157,62 @@ def test_install_script_rejects_invalid_version(tmp_path: Path, bad_version: str
     assert result.returncode != 0
     assert "MERIDIAN_VERSION must look like 4.0.0" in result.stderr
     assert uv_args == []
+
+
+@pytest.mark.parametrize("fallback", ["pipx", "pip3"])
+def test_failed_uv_bootstrap_reports_output_and_respects_pip_refusal(tmp_path: Path, fallback: str) -> None:
+    # Limit PATH so no real installer or sudo can run.
+    commands = tmp_path / "bin"
+    commands.mkdir()
+    for name in ("sh", "awk", "mktemp", "rm", "basename", "cat"):
+        (commands / name).symlink_to(shutil.which(name) or pytest.fail(name))
+    checksum = "sha256sum" if shutil.which("sha256sum") else "shasum"
+    (commands / checksum).symlink_to(shutil.which(checksum) or pytest.fail(checksum))
+    _make_executable(commands / "curl", '#!/bin/sh\ncat "$HOME/bootstrap" > "$4"\n')
+    bootstrap = b"echo bootstrap-output\necho bootstrap-error >&2\nexit 42\n"
+    (tmp_path / "bootstrap").write_bytes(bootstrap)
+    source = INSTALL_SH.read_text()
+    pin = source.split('UV_INSTALLER_SHA256="')[1].split('"')[0]
+    script = tmp_path / "install.sh"
+    script.write_text(source.replace(pin, hashlib.sha256(bootstrap).hexdigest()))
+    status = 0 if fallback == "pipx" else 1
+    _make_executable(commands / fallback, f'#!/bin/sh\necho "$@" >> "$HOME/calls"\nexit {status}\n')
+    result = subprocess.run(
+        ["/bin/bash", str(script)],
+        env={"HOME": str(tmp_path), "PATH": str(commands), "TMPDIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "uv installer failed" in result.stderr
+    assert "bootstrap-output" in result.stderr and "bootstrap-error" in result.stderr
+    assert not list(tmp_path.glob("tmp.*"))
+    assert result.returncode == status
+    expected = (
+        "install meridian-vpn>=4,<5 --force" if fallback == "pipx" else "install --user --upgrade meridian-vpn>=4,<5"
+    )
+    assert (tmp_path / "calls").read_text().splitlines() == [expected]
+
+
+def test_guarded_bashrc_keeps_symlink_mode_and_noninteractive_path(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    target = tmp_path / "dotfiles bashrc"
+    original = "case $- in *i*) ;; *) return ;; esac\necho interactive\n"
+    target.write_text(original)
+    target.chmod(0o640)
+    profile = home / ".bashrc"
+    profile.symlink_to(target)
+    for _ in range(2):
+        result, _ = _run_install_with_stub_uv(tmp_path, INSTALL_SH)
+        assert result.returncode == 0, result.stderr
+    assert profile.is_symlink()
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+    assert target.read_text().endswith(original)
+    assert target.read_text().count("# Meridian CLI") == 1
+    path = subprocess.check_output(
+        ["bash", "-c", 'source "$HOME/.bashrc"; echo "$PATH"'],
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
+        text=True,
+    )
+    assert path.strip() == f"{home}/.local/bin:/usr/bin:/bin"
