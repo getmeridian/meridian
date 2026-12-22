@@ -4,7 +4,7 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [4.0.4] - 2026-12-22
 
 ### Fixed
 
