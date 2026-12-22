@@ -357,7 +357,7 @@ def test_documents_pass_the_client_parsers(topology: str, status: UserStatus) ->
 
 @pytest.mark.parametrize("topology", ["single", "fleet", "domain"])
 @pytest.mark.parametrize("routing", ["ru-split", "full"])
-def test_xray_offers_one_named_profile_per_primary_with_the_shared_routing(topology: str, routing: str) -> None:
+def test_xray_individual_profiles_keep_split_and_block_rules_without_health_checks(topology: str, routing: str) -> None:
     endpoints = ALL_FLEETS[topology].endpoints
     configs = xray_json_document(endpoints, UUID, client_routing=routing)
     primary_endpoints = primaries(presentation_endpoints(endpoints))
@@ -365,11 +365,32 @@ def test_xray_offers_one_named_profile_per_primary_with_the_shared_routing(topol
     assert [config["remarks"] for config in configs[1 : 1 + len(primary_endpoints)]] == [
         endpoint.remark for endpoint in primary_endpoints
     ]
+    template = xray_json_template(client_routing=routing)
+    assert configs[0]["routing"] == template["routing"]
+    assert configs[0]["burstObservatory"] == template["burstObservatory"]
     automatic = proxy_outbounds(configs[0])
     for profile, outbound in zip(configs[1:], automatic, strict=False):
         assert proxy_outbounds(profile) == [{**outbound, "tag": "MERIDIAN_PROXY"}]
-        assert profile["routing"] == xray_json_template(client_routing=routing)["routing"]
-        assert profile["burstObservatory"] == configs[0]["burstObservatory"]
+        assert "burstObservatory" not in profile
+        assert profile["routing"] == {
+            "domainStrategy": "IPIfNonMatch",
+            "rules": [
+                *template["routing"]["rules"][:-1],
+                {"type": "field", "network": "tcp,udp", "outboundTag": "MERIDIAN_PROXY"},
+            ],
+        }
+
+
+def test_only_the_individual_profile_skips_probes_when_each_group_has_one_proxy() -> None:
+    endpoints = DOMAIN_FLEET.endpoints[:2]  # Reality primary and its Firefox copy
+    automatic, individual, copy, notice = xray_json_document(endpoints, UUID, notices=("Update your app",))
+    assert "burstObservatory" not in individual
+    assert "balancers" not in individual["routing"]
+    assert not proxy_outbounds(notice)
+    for config in (automatic, copy, notice):
+        assert config["burstObservatory"]["subjectSelector"] == ["MERIDIAN_PROXY"]
+        assert config["routing"]["balancers"][0]["fallbackTag"] == "BLOCK"
+        assert config["routing"]["rules"][-1]["balancerTag"] == "MERIDIAN_AUTO"
 
 
 @pytest.mark.parametrize("status", ["disabled", "limited", "expired"])

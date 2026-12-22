@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Individual Xray JSON profiles now send tunnel traffic to the selected proxy even when the health probe would fail. Automatic groups keep their health checks ([#182](https://github.com/getmeridian/meridian/issues/182)).
 - The installer now shows uv installer errors, respects system Python protections, and preserves symlinks and permissions when updating `.bashrc` ([#180](https://github.com/getmeridian/meridian/issues/180)).
 
 ## [4.0.3] - 2026-12-15
