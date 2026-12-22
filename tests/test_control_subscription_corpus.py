@@ -233,8 +233,8 @@ _AS_SINGBOX = (
 )
 _AS_BASE64 = "Remnawave refused a missing or empty User-Agent with 403; Meridian serves Base64 like any unknown app."
 _AS_INDIVIDUAL_XRAY = (
-    "Meridian keeps Automatic first and adds one named profile per primary endpoint with shared routing; "
-    "fingerprint-copy groups stay isolated."
+    "Meridian keeps Automatic first and adds one probe-free profile per primary endpoint. "
+    "Fingerprint-copy groups stay isolated."
 )
 
 DEVIATIONS: dict[str, Deviation] = {
@@ -278,6 +278,9 @@ def _individual_xray_profiles(text: str, endpoints: list[ClientEndpoint]) -> str
         profile = copy.deepcopy(automatic)
         profile["remarks"] = endpoint.remark
         profile["outbounds"] = [{**outbound, "tag": "MERIDIAN_PROXY"}, *local]
+        del profile["burstObservatory"]
+        del profile["routing"]["balancers"]
+        profile["routing"]["rules"][-1] = {"type": "field", "network": "tcp,udp", "outboundTag": "MERIDIAN_PROXY"}
         individuals.append(profile)
     return json.dumps([automatic, *individuals, *configs[1:]])
 

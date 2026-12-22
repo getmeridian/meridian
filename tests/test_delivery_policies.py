@@ -263,24 +263,23 @@ def test_via_exit_targets_only_eligible_members_and_fails_closed_when_unavailabl
     response = render_subscription(user, endpoints, document, profile_title="Meridian", delivery_policy=policy)
     if document == "xray-json":
         configs = json.loads(response.body)
+        individual_exits = {ep.remark: ep.exit_ref for ep in endpoints if not ep.fingerprint_copy}
         for config in configs:
-            rule = next(rule for rule in config["routing"]["rules"] if rule.get("domain") == ["domain:example.test"])
-            balancer = next(
-                (balancer for balancer in config["routing"]["balancers"] if balancer["tag"] == rule.get("balancerTag")),
-                None,
-            )
-            if balancer is None:
-                assert rule["outboundTag"] == "BLOCK"
-            else:
-                assert len(balancer["selector"]) == 1
+            rules = config["routing"]["rules"]
+            rule = next(rule for rule in rules if rule.get("domain") == ["domain:example.test"])
+            if config["remarks"] in individual_exits:
+                tag = config["outbounds"][0]["tag"]
+                assert "balancers" not in config["routing"] and "burstObservatory" not in config
+                assert all("balancerTag" not in route for route in rules)
+                assert rule["outboundTag"] == (tag if individual_exits[config["remarks"]] == "west" else "BLOCK")
+                assert rules[1] == {"type": "field", "inboundTag": ["MERIDIAN_DNS"], "outboundTag": tag}
+                assert rules[-1] == {"type": "field", "network": "tcp,udp", "outboundTag": tag}
+            elif config["remarks"] == "Automatic":
+                balancer = next(b for b in config["routing"]["balancers"] if b["tag"] == rule["balancerTag"])
+                assert balancer["selector"] == [config["outbounds"][0]["tag"]]
                 assert balancer["fallbackTag"] == "BLOCK"
-        assert any(
-            any(
-                rule.get("outboundTag") == "BLOCK" and rule.get("domain") == ["domain:example.test"]
-                for rule in config["routing"]["rules"]
-            )
-            for config in configs[1:]
-        )
+            else:
+                assert rule["outboundTag"] == "BLOCK"  # No west endpoint in the fingerprint copies.
     elif document in ("mihomo", "stash"):
         config = yaml.safe_load(response.body)
         group = next(group for group in config["proxy-groups"] if group["name"].startswith("Meridian exit west"))

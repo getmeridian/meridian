@@ -131,14 +131,18 @@ def test_service_subscriptions_follow_the_policy_in_every_automatic_group(
     if document == "json":
         configs = json.loads(response.body)
         assert len(configs) > 1  # Every fingerprint's automatic group must use the same policy.
+        individual_names = {ep.remark for ep in FLEETS["fleet"].endpoints if not ep.fingerprint_copy}
         for config in configs:
             rules = config["routing"]["rules"]
             assert {"type": "field", "ip": ["geoip:private"], "outboundTag": "DIRECT"} in rules
             assert ({"type": "field", "ip": ["geoip:ru"], "outboundTag": "DIRECT"} in rules) == split
             assert any("domain:ru" in rule.get("domain", []) for rule in rules) == split
             assert ({"type": "field", "protocol": ["bittorrent"], "outboundTag": "DIRECT"} in rules[:-1]) == split
-            assert config["routing"]["balancers"][0]["fallbackTag"] == "BLOCK"
-            assert rules[-1] == {"type": "field", "network": "tcp,udp", "balancerTag": "MERIDIAN_AUTO"}
+            if config["remarks"] not in individual_names:
+                assert config["routing"]["balancers"][0]["fallbackTag"] == "BLOCK"
+                assert rules[-1] == {"type": "field", "network": "tcp,udp", "balancerTag": "MERIDIAN_AUTO"}
+            else:
+                assert rules[-1] == {"type": "field", "network": "tcp,udp", "outboundTag": "MERIDIAN_PROXY"}
     elif document in ("mihomo", "stash"):
         rules = yaml.safe_load(response.body)["rules"]
         private = "LAN" if document == "stash" else "private"

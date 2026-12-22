@@ -1,11 +1,12 @@
 """Xray JSON: a list of full client configs, as Happ, v2rayNG, Streisand, and others import it.
 
 The first config, "Automatic", puts every primary entry behind the health-checked
-`MERIDIAN_AUTO` balancer (`compiler.delivery.xray_json_template`); each primary then gets
-its own named config with one eligible proxy and the same routing. Fingerprint copies get
-one "Automatic · <fingerprint>" config per fingerprint, so no balancer ever mixes fingerprints. A
-suspended user gets one config per placeholder with no proxy at all (the balancer falls
-back to BLOCK). `meridian test` reads the first config (`xray_client.parse_xray_subscription`).
+`MERIDIAN_AUTO` balancer (`compiler.delivery.xray_json_template`). Each primary then gets
+its own named config that sends tunnel traffic to the selected proxy without probing it.
+Fingerprint copies get one "Automatic · <fingerprint>" config per fingerprint so no balancer
+ever mixes fingerprints. A suspended user gets one config per placeholder with no proxy
+at all (the balancer falls back to BLOCK).
+`meridian test` reads the first config (`xray_client.parse_xray_subscription`).
 """
 
 from __future__ import annotations
@@ -55,7 +56,10 @@ def xray_json_document(
         return [_config([], uuid, remark, client_routing, delivery_policy) for remark in placeholders]
     primary = primaries(endpoints)
     configs = [_config(primary, uuid, AUTOMATIC, client_routing, delivery_policy)]
-    configs += [_config([endpoint], uuid, endpoint.remark, client_routing, delivery_policy) for endpoint in primary]
+    configs += [
+        _config([endpoint], uuid, endpoint.remark, client_routing, delivery_policy, individual=True)
+        for endpoint in primary
+    ]
     configs += [
         _config(members, uuid, remark, client_routing, delivery_policy) for remark, members in copy_groups(endpoints)
     ]
@@ -70,6 +74,8 @@ def _config(
     remark: str,
     client_routing: ClientRoutingPolicy,
     delivery_policy: ResolvedDeliveryPolicy | None,
+    *,
+    individual: bool = False,
 ) -> dict[str, Any]:
     config = {
         key: value
@@ -93,6 +99,15 @@ def _config(
             endpoints,
             {id(endpoint): proxy["tag"] for endpoint, proxy in zip(endpoints, proxies, strict=True)},
         )
+    if individual:
+        # Policy binding has already blocked unavailable exits. Every remaining
+        # balancer (including DNS and eligible exit routes) selects this one proxy.
+        (proxy,) = proxies
+        del config["burstObservatory"]
+        del config["routing"]["balancers"]
+        for rule in config["routing"]["rules"]:
+            if rule.pop("balancerTag", None) is not None:
+                rule["outboundTag"] = proxy["tag"]
     config["remarks"] = remark
     return config
 
