@@ -58,26 +58,38 @@ def _socks_request(sock: socket.socket, command: int, address: bytes, port: int)
 
 @contextmanager
 def _running_xray(
-    binary: Path, tmp_path: Path, kind: socket.SocketKind, *, policy: ResolvedDeliveryPolicy | None = None
+    binary: Path,
+    tmp_path: Path,
+    kind: socket.SocketKind,
+    *,
+    policy: ResolvedDeliveryPolicy | None = None,
+    individual: bool = False,
 ) -> Iterator[tuple[dict, list, Path]]:
     with ExitStack() as stack:
         peers = [stack.enter_context(_bound_socket(kind)) for _ in range(2)]
-        config = (
-            xray_json_document(FLEETS["fleet"].endpoints[:1], UUID, delivery_policy=policy)[0]
-            if policy is not None
-            else copy.deepcopy(xray_json_template())
-        )
-        config.pop("remnawave", None)
-        config.pop("burstObservatory")  # Never probe external destinations.
-        # Keep every generated rule, including the final balancer rule. Replace
-        # only health-based selection: the sole local stand-in needs no probe.
-        config["routing"]["balancers"][0]["strategy"] = {"type": "random"}
-        config["routing"]["balancers"][0].pop("fallbackTag")
+        if individual:
+            # Exercise the delivered routing unchanged. Never start an external probe.
+            config = xray_json_document(FLEETS["fleet"].endpoints[:1], UUID, delivery_policy=policy)[1]
+            assert "burstObservatory" not in config and "observatory" not in config
+            assert "balancers" not in config["routing"]
+            proxy_tag = config["outbounds"][0]["tag"]
+        else:
+            config = (
+                xray_json_document(FLEETS["fleet"].endpoints[:1], UUID, delivery_policy=policy)[0]
+                if policy is not None
+                else copy.deepcopy(xray_json_template())
+            )
+            config.pop("remnawave", None)
+            config.pop("burstObservatory")
+            # Keep Automatic rules but disable external health checks for the local stand-in.
+            config["routing"]["balancers"][0]["strategy"] = {"type": "random"}
+            config["routing"]["balancers"][0].pop("fallbackTag")
+            proxy_tag = "MERIDIAN_PROXY_TEST"
         config["outbounds"] = [outbound for outbound in config["outbounds"] if outbound["tag"] in ("DIRECT", "BLOCK")]
         config["outbounds"][0]["settings"] = {"redirect": f"127.0.0.1:{peers[0].getsockname()[1]}"}
         config["outbounds"].append(
             {
-                "tag": "MERIDIAN_PROXY_TEST",
+                "tag": proxy_tag,
                 "protocol": "freedom",
                 "settings": {"redirect": f"127.0.0.1:{peers[1].getsockname()[1]}"},
             }
@@ -160,6 +172,27 @@ def test_public_peer_and_ordinary_tcp_follow_preset(xray_binary, tmp_path, inbou
                 assert _read_exact(remote, len(payload)) == payload
                 remote.sendall(b"received")
             assert _read_exact(client, 8) == b"received"
+
+
+@pytest.mark.parametrize("available", [True, False], ids=["reachable", "unreachable"])
+def test_individual_tcp_443_uses_only_the_selected_proxy(xray_binary, tmp_path, available):
+    with _running_xray(xray_binary, tmp_path, socket.SOCK_STREAM, individual=True) as (ports, peers, access):
+        direct, proxy = peers
+        if not available:
+            proxy.close()
+        with socket.create_connection(("127.0.0.1", ports["SOCKS"]), timeout=5) as client:
+            _socks_request(client, 1, b"\x03\x10news.example.com", 443)
+            payload = b"ordinary TCP payload"
+            client.sendall(payload)
+            if available:
+                assert select.select(peers, [], [], 3)[0] == [proxy]
+                with proxy.accept()[0] as remote:
+                    remote.settimeout(3)
+                    assert _read_exact(remote, len(payload)) == payload
+            else:
+                assert client.recv(1) == b""
+                assert not select.select([direct], [], [], 0)[0]
+        assert "[SOCKS -> MERIDIAN_PROXY]" in access.read_text()
 
 
 @pytest.mark.parametrize("packet,port,blocked", [("dht", 6881, False), ("utp", 6881, False), ("dht", 443, True)])
