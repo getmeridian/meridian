@@ -358,7 +358,7 @@ Precedence: saved browser choice → person override (`--language`) → fleet de
 
 ```bash
 meridian client preview person --user-agent "Hiddify/2" --accept application/json --json
-meridian client preview person --user-agent "Hiddify/2" --suffix json --json
+meridian client preview person --suffix xray-json --json
 ```
 
 Explains the chosen format, first matched rule, included protocols, omitted endpoints (including `stale_client` update prompts for v2rayNG < 1.9.17 and abandoned NekoRay), and redacted headers — without exposing keys, URIs, or notes and without storing inputs or registering devices. Available via CLI, **Settings → Advanced**, or `POST /api/subscription/preview`. For custom `delivery.response_rules`, see [Response rules by app](/en/split-routing/#response-rules-by-app).

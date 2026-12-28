@@ -7,6 +7,7 @@ import json
 import pytest
 
 from meridian.control.ui_routes import UI_DIR
+from meridian.core.subscription_formats import SUFFIX_FORMATS
 from tests.support.console_dom import needs_console_dom, run_console
 
 pytestmark = needs_console_dom
@@ -93,6 +94,7 @@ def test_settings_format_preview_is_localized_plain_text_and_transient(locale: s
         },
     )
     catalog = json.loads((UI_DIR / f"locales/{locale}.json").read_text())
+    assert result["suffixes"] == ["", *SUFFIX_FORMATS]
     assert catalog["preview.reason_unsupported_format"] in result["text"]
     assert '<img src=x onerror="window.pwned=1"> Reality' in result["text"]
     assert result["writes"] == [

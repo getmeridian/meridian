@@ -358,7 +358,7 @@ meridian client set person --language default --json
 
 ```bash
 meridian client preview person --user-agent "Hiddify/2" --accept application/json --json
-meridian client preview person --user-agent "Hiddify/2" --suffix json --json
+meridian client preview person --suffix xray-json --json
 ```
 
 说明选定格式、首个匹配规则、包含协议、省略端点（含面向 v2rayNG < 1.9.17 与停更 NekoRay 的 `stale_client` 更新提示）及脱敏响应头——不泄露密钥、URI 或备注，不保存输入也不登记设备。可通过 CLI、**设置 → 高级**或 `POST /api/subscription/preview` 调用。自定义 `delivery.response_rules` 详见[分流路由](/zh/split-routing/#按应用选择订阅响应)。

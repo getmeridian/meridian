@@ -358,7 +358,7 @@ meridian client set person --language default --json
 
 ```bash
 meridian client preview person --user-agent "Hiddify/2" --accept application/json --json
-meridian client preview person --user-agent "Hiddify/2" --suffix json --json
+meridian client preview person --suffix xray-json --json
 ```
 
 قالب انتخاب‌شده، نخستین قانون منطبق، پروتکل‌های شامل‌شده، نقطه‌های حذف‌شده (از جمله اعلان `stale_client` برای v2rayNG < 1.9.17 و NekoRay متوقف‌شده) و سرآیندهای پوشانده‌شده را توضیح می‌دهد — بدون افشای کلیدها، URI یا یادداشت‌ها و بدون ذخیرهٔ ورودی یا ثبت دستگاه. در CLI، **تنظیمات ← پیشرفته** یا `POST /api/subscription/preview` در دسترس است. برای قوانین سفارشی `delivery.response_rules`، [مسیریابی تفکیکی](/fa/split-routing/) را ببینید.

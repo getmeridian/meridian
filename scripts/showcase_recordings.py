@@ -16,6 +16,7 @@ from meridian.core.people_query import PeoplePerson
 from meridian.core.person_delivery_policy import PersonDeliveryPolicyWrite
 from meridian.core.person_metadata import MAX_NOTE_CHARACTERS
 from meridian.core.response_rule_test import ResponseRuleTestRequest
+from meridian.core.subscription_formats import SUFFIX_FORMATS
 from meridian.core.subscription_preview import SubscriptionPreviewRequest
 from meridian.core.topology import PROTOCOL_PRIORITY
 from scripts.showcase_seed import PAGE_PERSON, PROFILES
@@ -37,7 +38,6 @@ FORMAT_INPUTS = {
     "demo-clash": {"user_agent": "DemoClash/1"},
     "demo-blocked": {"user_agent": "DemoBlocked/1"},
 }
-SUFFIXES = ("", "info", "json", "v2ray-json", "mihomo", "clash", "stash", "singbox")
 
 
 def record_people_queries(record: Recorder) -> None:
@@ -90,7 +90,7 @@ def record_interactive_templates(record: Recorder, service: ControlService) -> d
     decisions: dict[str, dict[str, str]] = {}
     for choice, headers in FORMAT_INPUTS.items():
         decisions[choice] = {}
-        for suffix in SUFFIXES:
+        for suffix in ("", *SUFFIX_FORMATS):
             key = f"api/response-rules/test?case={choice}-{suffix or 'default'}"
             record(key, "POST", ResponseRuleTestRequest(**headers, suffix=suffix).to_data())
             decisions[choice][suffix] = "POST " + key

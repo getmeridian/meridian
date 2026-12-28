@@ -23,6 +23,11 @@ from meridian.core.redaction import REDACTED, redact
 from tests.support.control_service import ADMIN_TOKEN, serve_control
 from tests.support.text import unstyle
 from tests.support.topology import single_exit_intent
+from tests.systemlab.subscription_client import (
+    parse_mihomo_subscription,
+    parse_singbox_subscription,
+    parse_xray_subscription,
+)
 
 PUBLIC_URL = "https://198.51.100.1/connect"
 ENDPOINTS = [
@@ -117,6 +122,25 @@ def test_connections_are_the_canonical_subscription_links_and_explicit_format_ur
         assert admin.events().events[-1].kind == "user.created"
 
 
+def test_advertised_format_urls_serve_their_documents(tmp_path: Path) -> None:
+    with serve_control(tmp_path) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as admin:
+        prepare(admin)
+        user = admin.get_user("sample")
+        documents = {}
+        for entry in admin.user_connections("sample").formats:
+            # The public ingress strips the prefix before forwarding to the service.
+            reply = httpx.get(url + entry.url.removeprefix(PUBLIC_URL), headers={"Accept": "text/html"})
+            assert reply.status_code == 200
+            documents[entry.format] = reply.text
+
+        parse_mihomo_subscription(documents["mihomo"])
+        parse_singbox_subscription(documents["singbox"])
+        xray = documents["xray-json"]
+        assert parse_xray_subscription(xray)["remarks"] == "Automatic"
+        for alias in ("json", "v2ray-json"):
+            assert admin.fetch_subscription(user.sub_token, document=alias) == xray
+
+
 @pytest.mark.parametrize("scope", ["read", "propose", "approve", "people", "admin"])
 def test_only_scopes_that_read_subscription_credentials_can_read_individual_connections(
     scope: str, tmp_path: Path
@@ -209,3 +233,6 @@ def test_inactive_connections_show_canonical_inert_notices_without_live_credenti
         assert [connection.uri for connection in view.connections] == expected
         assert all(not connection.available and connection.protocol is None for connection in view.connections)
         assert original.uuid not in view.model_dump_json()
+        xray = admin.fetch_subscription(original.sub_token, document="xray-json")
+        assert xray == admin.fetch_subscription(original.sub_token, document="json")
+        assert original.uuid not in xray

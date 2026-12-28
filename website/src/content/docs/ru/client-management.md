@@ -358,7 +358,7 @@ meridian client set person --language default --json
 
 ```bash
 meridian client preview person --user-agent "Hiddify/2" --accept application/json --json
-meridian client preview person --user-agent "Hiddify/2" --suffix json --json
+meridian client preview person --suffix xray-json --json
 ```
 
 Показывает выбранный формат, первое сработавшее правило, включённые протоколы, пропущенные подключения (включая подсказки `stale_client` для v2rayNG < 1.9.17 и заброшенного NekoRay) и обезличенные заголовки — без раскрытия ключей, URI или заметок и без сохранения запроса или регистрации устройств. Доступно в CLI, **Настройки → Дополнительно** или по `POST /api/subscription/preview`. О пользовательских правилах `delivery.response_rules` см. [Маршрутизация на устройствах](/ru/split-routing/#правила-выдачи-подписки-для-приложений).

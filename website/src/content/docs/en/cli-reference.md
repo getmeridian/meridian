@@ -130,7 +130,7 @@ Manage the people who connect.
 ```
 meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
-meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
+meridian client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
 meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
@@ -197,7 +197,7 @@ A TCP flow dispatched before revocation, a Hysteria2 UDP association, or a VLESS
 
 Private metadata: `client set NAME --note TEXT --tag TAG` edits only the supplied fields. A note holds up to 500 plain-text characters, with newlines; `--note ""` clears it. A tag holds 1–16 Latin letters, digits, or underscores, saved in uppercase; `--tag none` clears it. `client show` includes both fields, and `client list --tag TAG` filters its tag column (`none` selects untagged people). Reads and edits require people/admin scope. The web panel edits the same private fields; applies preserve them and encrypted snapshots carry them. See [Private notes and tags](/en/client-management/#private-notes-and-tags).
 
-`client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX]` explains selection and omissions without credentials. User-Agent is limited to 512 Unicode characters; Accept to 256, both one line and transient. `--suffix` supplies an existing format URL suffix; a matching custom format or block rule takes priority. JSON returns `subscription-preview`; the API is the read-scoped `POST /api/subscription/preview`.
+`client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX]` explains selection and omissions without credentials. User-Agent is limited to 512 Unicode characters; Accept to 256, both one line and transient. `--suffix` supplies an existing format URL suffix; a matching custom format or block rule takes priority. JSON returns `subscription-preview`; the API is the read-scoped `POST /api/subscription/preview`.
 
 #### Reviewed bulk changes
 

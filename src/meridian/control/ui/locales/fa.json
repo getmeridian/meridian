@@ -669,7 +669,7 @@
   "preview.stale_client_abandoned": "یادآوری جایگزینی افزوده شد: NekoRay دیگر نگهداری نمی‌شود و Throne جای آن را می‌گیرد",
   "preview.invalid_user_agent": "User-Agent را با حداکثر ۵۱۲ نویسه، بدون شکست خط یا نویسهٔ کنترلی وارد کنید.",
   "preview.invalid_accept": "سرآیند Accept را با حداکثر ۲۵۶ نویسه، بدون شکست خط یا نویسهٔ کنترلی وارد کنید.",
-  "preview.invalid_suffix": "برای پسوند یکی از info، json، v2ray-json، mihomo، clash، stash یا singbox را انتخاب کنید.",
+  "preview.invalid_suffix": "برای پسوند یکی از info، json، v2ray-json، xray-json، mihomo، clash، stash یا singbox را انتخاب کنید.",
   "preview.title": "پیش‌نمایش قالب اشتراک",
   "preview.person": "نام حساب",
   "preview.user_agent": "User-Agent برنامه",

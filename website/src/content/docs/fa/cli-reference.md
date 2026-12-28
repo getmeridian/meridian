@@ -130,7 +130,7 @@ JSON `data` شامل `plan_hash`، `generation` و `actions[]` با `status: "co
 ```
 meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
-meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
+meridian client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
 meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
@@ -197,7 +197,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 
 فیلدهای خصوصی: `client set NAME --note TEXT --tag TAG` فقط مقدارهای واردشده را تغییر می‌دهد. یادداشت حداکثر ۵۰۰ نویسهٔ متن ساده با امکان چند خط دارد؛ `--note ""` آن را پاک می‌کند. برچسب ۱ تا ۱۶ حرف لاتین، رقم یا زیرخط دارد و با حروف بزرگ ذخیره می‌شود؛ `--tag none` آن را پاک می‌کند. `client show` هر دو فیلد را نشان می‌دهد و `client list --tag TAG` ستون برچسب را فیلتر می‌کند (`none` افراد بدون برچسب را انتخاب می‌کند). خواندن و ویرایش به دسترسی people/admin نیاز دارد. پنل وب همین فیلدها را ویرایش می‌کند؛ اعمال پیکربندی آن‌ها را حفظ می‌کند و پشتیبان‌های رمزگذاری‌شده آن‌ها را منتقل می‌کنند. [یادداشت‌ها و برچسب‌های خصوصی](/fa/client-management/).
 
-`client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX]` انتخاب قالب و حذف گزینه‌ها را بدون اطلاعات محرمانه توضیح می‌دهد. User-Agent حداکثر ۵۱۲ نویسهٔ Unicode و Accept حداکثر ۲۵۶ نویسه دارند؛ هرکدام یک خط و موقت‌اند. `--suffix` یکی از پسوندهای فعلی نشانی قالب را می‌دهد؛ قانون منطبق برنامه برای قالب یا عدم ارائه اولویت دارد. JSON خروجی `subscription-preview` دارد؛ API، `POST /api/subscription/preview` با دسترسی read است.
+`client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX]` انتخاب قالب و حذف گزینه‌ها را بدون اطلاعات محرمانه توضیح می‌دهد. User-Agent حداکثر ۵۱۲ نویسهٔ Unicode و Accept حداکثر ۲۵۶ نویسه دارند؛ هرکدام یک خط و موقت‌اند. `--suffix` یکی از پسوندهای فعلی نشانی قالب را می‌دهد؛ قانون منطبق برنامه برای قالب یا عدم ارائه اولویت دارد. JSON خروجی `subscription-preview` دارد؛ API، `POST /api/subscription/preview` با دسترسی read است.
 
 #### تغییر گروهی پس از بازبینی
 
