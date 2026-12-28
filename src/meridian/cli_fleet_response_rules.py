@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import typer
 
-from meridian.cli_options import Json
+from meridian.cli_options import Json, SubscriptionSuffix
 
 response_rules_app = typer.Typer(
     help="Test reviewed app response rules without fetching a subscription", no_args_is_help=True
@@ -18,9 +18,7 @@ def response_rules_test(
     client: str | None = typer.Option(
         None, "--client", metavar="NAME", help="Include a client's private policy override and profiles"
     ),
-    suffix: str = typer.Option(
-        "", "--suffix", help="Explicit info, json, v2ray-json, mihomo, clash, stash, or singbox suffix"
-    ),
+    suffix: SubscriptionSuffix = "",
     _json: Json = False,
 ) -> None:
     """Explain the first app rule and its format, refusal, policy, and header changes"""

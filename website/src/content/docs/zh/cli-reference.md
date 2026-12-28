@@ -130,7 +130,7 @@ JSON `data` 包含 `plan_hash`、`generation` 和 `actions[]` 带 `status: "conv
 ```
 meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
-meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
+meridian client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
 meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
@@ -197,7 +197,7 @@ meridian client remove NAME... [--dry-run] [--yes] [--json]
 
 私人字段：`client set NAME --note TEXT --tag TAG` 只更改指定的字段。备注最多 500 个纯文本字符，支持换行；`--note ""` 清除备注。标签使用 1–16 个拉丁字母、数字或下划线，保存为大写；`--tag none` 清除标签。`client show` 显示这两个字段，`client list --tag TAG` 筛选标签列（`none` 选择没有标签的人）。读取和编辑需要 people/admin 权限。网页面板编辑相同字段；应用配置保留它们，加密快照保存它们。参见[私人备注和标签](/zh/client-management/#私人备注和标签)。
 
-`client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX]` 解释格式选择及省略原因，不泄露凭据。User-Agent 最多 512 个 Unicode 字符，Accept 最多 256 个字符，均为单行临时输入。`--suffix` 提供现有格式 URL 后缀；匹配的自定义格式或拒绝规则优先。JSON 返回 `subscription-preview`；API 为需要 read 权限的 `POST /api/subscription/preview`。
+`client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX]` 解释格式选择及省略原因，不泄露凭据。User-Agent 最多 512 个 Unicode 字符，Accept 最多 256 个字符，均为单行临时输入。`--suffix` 提供现有格式 URL 后缀；匹配的自定义格式或拒绝规则优先。JSON 返回 `subscription-preview`；API 为需要 read 权限的 `POST /api/subscription/preview`。
 
 #### 经审核的批量更改
 

@@ -4,6 +4,12 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- The `/xray-json` links shown by `meridian client show NAME --connections` now serve the same subscription as `/json` and `/v2ray-json`. You can preview any of these suffixes without specifying `--user-agent` ([#185](https://github.com/getmeridian/meridian/issues/185)).
+
 ## [4.0.4] - 2026-12-22
 
 ### Fixed

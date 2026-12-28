@@ -42,6 +42,19 @@ def test_cli_preview_returns_typed_redacted_output_for_console_people(
         set_json_mode(False)
 
 
+@pytest.mark.parametrize("suffix", ["xray-json", "v2ray-json", "json"])
+def test_cli_preview_accepts_explicit_xray_suffix_without_user_agent(tmp_home: Path, suffix: str) -> None:
+    with serve_control(tmp_home) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as client:
+        client.put_user("guest")
+        cluster = ClusterConfig(panel=PanelConfig(url=url, api_token=ADMIN_TOKEN), topology_intent=single_exit_intent())
+        with patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster):
+            reply = CliRunner().invoke(app, ["client", "preview", "guest", "--suffix", suffix, "--json"])
+        assert reply.exit_code == 0, reply.output
+        data = json.loads(reply.output)["data"]
+        assert data["format"] == "xray-json"
+        assert data["selection"]["rule"] == "suffix" and data["selection"]["suffix"] == suffix
+
+
 @pytest.mark.parametrize(
     "inputs",
     [

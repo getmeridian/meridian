@@ -50,7 +50,9 @@ export async function runDeliveryScenario({ w, M, ui, mode, locale, data, view, 
     view.querySelector('[data-preview="person"]').value = data.person === undefined ? 'person' : data.person;
     view.querySelector('[data-preview="user_agent"]').value = data.user_agent || 'Hiddify/2';
     view.querySelector('[data-preview="accept"]').value = data.accept || '';
-    view.querySelector('[data-preview="suffix"]').value = data.suffix || '';
+    const suffix = view.querySelector('[data-preview="suffix"]');
+    report.suffixes = Array.from(suffix.options, option => option.value);
+    suffix.value = data.suffix || '';
     view.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     for (let i = 0; i < 6; i++) await settle();
     report.text = view.querySelector('[data-preview="result"]').textContent;

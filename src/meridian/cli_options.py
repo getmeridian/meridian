@@ -8,6 +8,7 @@ import typer
 from typer.main import get_command
 
 from meridian import cli_types as click
+from meridian.core.subscription_formats import SUFFIX_FORMATS
 
 TARGET_HELP = "Server: IP, saved name, user@host[:port], or 'local'"
 
@@ -37,6 +38,9 @@ Timeout = Annotated[
     str, typer.Option("--timeout", metavar="SECONDS", help="Per-network-operation timeout, 1-30 seconds")
 ]
 Yes = Annotated[bool, typer.Option("--yes", "-y", help=YES_HELP)]
+SubscriptionSuffix = Annotated[
+    str, typer.Option("--suffix", metavar="SUFFIX", help="Subscription URL suffix (" + ", ".join(SUFFIX_FORMATS) + ")")
+]
 CutOff = Annotated[
     bool,
     typer.Option(

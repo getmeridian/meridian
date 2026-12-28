@@ -669,7 +669,7 @@
   "preview.stale_client_abandoned": "Добавлена просьба сменить приложение: NekoRay больше не поддерживается, его заменяет Throne",
   "preview.invalid_user_agent": "User-Agent должен содержать до 512 символов без переносов строк и управляющих символов.",
   "preview.invalid_accept": "Заголовок Accept должен содержать до 256 символов без переносов строк и управляющих символов.",
-  "preview.invalid_suffix": "Для суффикса укажите info, json, v2ray-json, mihomo, clash, stash или singbox.",
+  "preview.invalid_suffix": "Для суффикса укажите info, json, v2ray-json, xray-json, mihomo, clash, stash или singbox.",
   "preview.title": "Проверка формата подписки",
   "preview.person": "Имя аккаунта",
   "preview.user_agent": "User-Agent приложения",

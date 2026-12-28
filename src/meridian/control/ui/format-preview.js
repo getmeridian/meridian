@@ -10,7 +10,7 @@
     var accept = h("input", { type: "text", maxlength: "512", autocomplete: "off", "data-preview": "accept" });
     var destination = h("input", { type: "text", maxlength: "512", autocomplete: "off", "data-preview": "destination" });
     var suffix = h("select", { "data-preview": "suffix" },
-      ["", "info", "json", "v2ray-json", "mihomo", "clash", "stash", "singbox"].map(function (value) {
+      ["", "info", "json", "v2ray-json", "xray-json", "mihomo", "clash", "stash", "singbox"].map(function (value) {
         return h("option", { value: value, text: value || M.t("preview.automatic") });
       }));
     var error = h("p", { class: "form-error", role: "alert" });

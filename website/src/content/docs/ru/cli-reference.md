@@ -130,7 +130,7 @@ meridian apply [--yes] [--forget-unreachable] [--json]
 ```
 meridian client add NAME [NAME...] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--json]
 meridian client show NAME [--connections] [--json]
-meridian client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX] [--json]
+meridian client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX] [--json]
 meridian client usage NAME [--days N] [--json]
 meridian client list [--profile PROFILE] [--attention] [--tag TAG|none] [--json]
 meridian client set NAME [--profile PROFILE] [--limit SIZE] [--reset PERIOD] [--expires DATE] [--devices N|unlimited|default] [--reset-day N|default] [--duration DAYS|none] [--renew-days DAYS] [--renew-months MONTHS] [--renewals N|unlimited] [--no-renew] [--note TEXT] [--tag TAG|none] [--language en|ru|fa|zh|default] [--dry-run] [--yes] [--json]
@@ -197,7 +197,7 @@ TCP-поток, начатый до отзыва ключа, UDP-сеанс Hyst
 
 Личная заметка и метка: команда `client set NAME --note TEXT --tag TAG` обновляет только переданные поля. Заметка вмещает до 500 символов обычного текста (переносы строк допустимы), а `--note ""` очищает её. Метка состоит из 1–16 латинских букв, цифр или символов подчёркивания и сохраняется заглавными буквами; `--tag none` удаляет метку. Оба поля отображаются в `client show`, а `client list --tag TAG` фильтрует список по метке (`--tag none` выбирает пользователей без метки). Чтение и запись требуют прав `people` или `admin`. Эти же поля редактируются в веб-панели, сохраняются при `apply` и включаются в зашифрованные резервные снимки — см. [Личные заметки и метки](/ru/client-management/#личные-заметки-и-метки).
 
-Команда `client preview NAME --user-agent UA [--accept TYPE] [--suffix SUFFIX]` показывает, какой формат подписки получит приложение и какие подключения будут опущены, не раскрывая ключей доступа. Длина `User-Agent` ограничена 512 символами Unicode, `Accept` — 256 символами (оба без переносов строк; значения нигде не сохраняются). Флаг `--suffix` задаёт существующий суффикс формата URL; подходящее правило приложения с выбором формата или отказом имеет приоритет. В JSON возвращается схема `subscription-preview`; в API за это отвечает метод `POST /api/subscription/preview` (требует права `read`).
+Команда `client preview NAME [--user-agent UA] [--accept TYPE] [--suffix SUFFIX]` показывает, какой формат подписки получит приложение и какие подключения будут опущены, не раскрывая ключей доступа. Длина `User-Agent` ограничена 512 символами Unicode, `Accept` — 256 символами (оба без переносов строк; значения нигде не сохраняются). Флаг `--suffix` задаёт существующий суффикс формата URL; подходящее правило приложения с выбором формата или отказом имеет приоритет. В JSON возвращается схема `subscription-preview`; в API за это отвечает метод `POST /api/subscription/preview` (требует права `read`).
 
 #### Групповые изменения с проверкой
 
