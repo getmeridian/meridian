@@ -14,6 +14,7 @@
 - **Steps are monkeypatchable module names in `flow.py`** — tests run the whole flow, a resume, and the no-op with fakes, and prove the service publishes what the panel did.
 
 ## Pitfalls
+- 3x-ui imports read VPN client records and traffic, never panel administrators; apply uses the transactional API and legacy aliases stay in a private nginx include.
 - **Keep rolling-month creation anchors** — a missing source creation date is refused, never replaced with a calendar reset.
 - **Persist the service token before install** — a re-run after a crash must reuse it, or the installed service refuses the import.
 - **Forget panel-side kinds at cut-over** — nothing answers for them afterwards, so the commit would refuse them.

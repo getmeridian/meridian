@@ -799,6 +799,10 @@ Migrate first reviews the move: the clients it carries over, anything about a cl
 
 There is no rollback; the backup is the way back. Each step is saved, so a migration that stops resumes when you run it again, and a finished one does nothing. If the links check fails, Remnawave is left in place, stopped, and the command stops with an error. Without a terminal, pass `--yes`; otherwise migrate stops after the review. `meridian deploy` offers to migrate when it finds a Remnawave fleet.
 
+### meridian import-3xui
+
+Review a 3x-ui SQLite backup and import supported clients through the configured control service. `--dry-run` is the default; `--apply` performs one transactional import. Repeat `--user NAME` to select clients. `--replace` explicitly allows overwriting matching usernames. To keep old links, supply `--old-port PORT`, `--old-path PREFIX` (ending in `/`) and `--nginx-file FILE` together; this writes a private nginx location include only on apply. Keep the existing TLS server and fallback. The source backup is read-only.
+
 ### meridian update
 
 Update the CLI to the latest release of its major version on PyPI. A newer major version is only announced; `--major` moves to it after you have read the release notes. A beta build follows newer betas of its major version and then the stable release. Meridian tries uv, pipx, and pip, and only reports success when the active `meridian` command shows the new version. Exit `0` means already current or updated; `3` means the update or its verification failed. Updating the CLI does not change your servers.

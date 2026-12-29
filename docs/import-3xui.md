@@ -1,65 +1,76 @@
-# Import 3x-ui users without changing their subscriptions
+# Import 3x-ui clients
 
-`meridian import-3xui FILE` reads a **3x-ui panel SQLite backup** (opened read-only;
-the panel is never written) and turns its users into reviewed Meridian imports.
+`meridian import-3xui FILE` reviews a 3x-ui SQLite backup read-only, then imports
+VLESS/VMess clients through the configured Meridian control service. It does not
+copy the panel's administrators, listeners, keys, device registrations, or other
+protocols. Both the older inbound JSON schema and the newer client/membership
+schema are supported; unsupported or malformed backups are refused.
 
-## What carries over
+## Review and apply
 
-| 3x-ui field | Meridian field |
-|---|---|
-| `uuid` | `uuid` (keeps every link working) |
-| `subId` | `sub_token` (the subscription token the app already has) |
-| `status` | `status` (`active` / `disabled` / `limited` / `expired`) |
-| `data_limit` | `traffic_limit_bytes` |
-| `expire_date` | `expire_at` (a far-future "never" becomes no expiry) |
-| `used_traffic` / `lifetime_used_traffic` | `used_traffic_bytes` / `lifetime_traffic_bytes` |
-| `traffic_limit_strategy` | `traffic_limit_strategy` |
-| `note` / `tag` | `note` / `tag` |
+Deploy the destination fleet first and take its normal encrypted backup. Keep the
+source panel/backup until every old subscription has been checked.
 
-The panel's **own inbounds are never imported** — Meridian builds its own listeners.
-
-## Behaviour
-
-- **Empty/malformed subscription id rows are skipped** and reported (`--dry-run` lists them).
-- **Duplicates are refused**: two rows sharing username, UUID or subscription id abort the import (all-or-nothing via `UserImportBatch`).
-- **Existing users are never overwritten** unless `--replace` is passed; a conflict aborts (exit 2).
-- **Transactional**: on `--apply` the batch commits as one unit.
-- **Disabled accounts** import as `disabled` (no credential minted, no traffic owed).
-- Backward compatible: the reader is opt-in and doesn't alter any fleet with no backup import.
-
-## Keep the old subscription address working
-
-Pass the public port and path the old panel served; the command prints the nginx
-`server` block that serves *current Meridian configs* on the **unchanged** port, path
-and token. TLS and app-format negotiation are untouched, so a legacy app keeps fetching
-its format through the same URL:
-
-```
-meridian import-3xui /backup/3x-ui.db --old-port 2096 --old-path /sub/legacy-token
+```sh
+meridian --context production import-3xui /backup/x-ui.db
+meridian --context production import-3xui /backup/x-ui.db --apply
 ```
 
-The block is printed, not written: drop it into `conf.d` and reload nginx.
+The default `--dry-run` reads the destination's current users as well as the
+source backup. `--apply` sends one transactional import and reports the service's
+actual created/unchanged/replaced counts. `--replace` is opt-in. The server still
+checks all credential collisions at commit time. Existing matching users stay
+unchanged by default. `--user NAME` (repeatable) selects particular source names.
 
-## Dry run first, then apply
+The import preserves each supported UUID, canonical subscription token, account
+status, byte quota, absolute expiry (Unix milliseconds), comment, and available
+traffic counters. The source `users` table holds panel administrators, not VPN
+clients. Empty or malformed UUID/token/name rows are reported and skipped.
+Nonzero renewal/reset schedules and deferred (negative) expiry require manual
+review before importing; they are not silently converted to unlimited accounts.
+Device/IP limits and source tags are not mapped to Meridian device limits or tags.
 
+Duplicate UUIDs represent one account. The first matching inbound (ordered by
+inbound ID) supplies its canonical name/token; explicit `--user` selection can
+choose a different canonical row. Maximum recorded counters and the strictest
+account limits are kept, and a disabled duplicate does not become active. Shared
+names/tokens across different UUIDs cause the whole import to stop. If duplicates
+are independent paid accounts, resolve them in the backup before importing.
+
+## Keep legacy subscription URLs
+
+The old HTTPS origin, certificate, port and path must remain under your control.
+The command can generate a private nginx **location include**, not a new server
+or a TLS configuration. Supply the original public port and the path prefix,
+including its terminal slash, with a new output file:
+
+```sh
+meridian --context production import-3xui /backup/x-ui.db \
+  --old-port 2096 --old-path /legacy/ --nginx-file ./legacy-locations.conf
+meridian --context production import-3xui /backup/x-ui.db --apply \
+  --old-port 2096 --old-path /legacy/ --nginx-file ./legacy-locations.conf
 ```
-meridian import-3xui /backup/3x-ui.db                 # report only
-meridian import-3xui /backup/3x-ui.db --apply         # commit (transactional)
-meridian import-3xui /backup/3x-ui.db --user alice --user bob --apply
-```
 
-## Condition
+Only `--apply` writes the include, with mode 0600. It contains credentials;
+never commit it, paste it into public logs, or make it readable to other users.
+On the destination host, insert it *inside* the existing legacy subscription
+`server` block (not as a top-level `conf.d` server). It maps each exact old
+subscription path to `/sub/<canonical-token>` on Meridian's loopback service
+(port 3000), preserving application request headers and URI query parameters.
+Different old tokens of one merged UUID all map to the canonical account.
 
-The old address must stay reachable and under the operator's control until every client
-has refreshed. The block preserves the public port, path and token; it does not forward
-to the panel anymore (the panel can be retired after the cut-over).
+Keep the original TLS certificate and the operator's existing fallback for
+non-imported paths. Do not expose the old admin panel or move its listener to a
+public port. Configure the legacy listener and any loopback fallback yourself;
+this command neither changes nginx nor exposes the old panel. Validate the full
+configuration with `nginx -t`, reload it, and test a migrated and an unmigrated
+legacy URL from an actual client before cut-over. The nginx access log must also
+remain disabled for any legacy fallback, and aliases must be removed when
+revoking or reissuing their canonical subscription token.
 
-## Tests and rollback
+## Rollback
 
-- `tests/test_backup_users.py`: reader (uuid/sub_id/status/limits/expiry/traffic), skipped
-  empty-token and malformed-uuid rows, duplicate refusal, `--user` selection, unknown-name
-  error, existing-user conflict detection + `--replace` clear, inbound dropping, the nginx
-  block (port/path/tls on and off, bad port/path rejection), dry-run vs applied outcome.
-- Rollback: nothing written on `--dry-run`; on `--apply` the import is one transaction
-  (`meridian backup pull` snapshots the store beforehand). The nginx block is a plain
-  `conf.d` file — delete it and reload to undo the address preservation.
+The source backup is never changed. Removing the location include and reloading
+nginx restores the prior legacy routing if that server is still running. The
+import does not change topology or remove 3x-ui. To roll back account changes,
+use the normal reviewed control-service backup/restore procedure.

@@ -12,6 +12,7 @@ from typer.core import TyperGroup
 from meridian import __version__
 from meridian import cli_types as click
 from meridian.cli_backup import backup_app, restore_cmd
+from meridian.cli_backup_users import import_3xui_cmd, migrate_cmd
 from meridian.cli_catalog import command_path, requested_context, requests_help, requests_machine_output, supports_json
 from meridian.cli_context import context_app
 from meridian.cli_daemon import serve_cmd
@@ -73,6 +74,7 @@ METHODS = "Methods"
 AUTOMATION = "Automation"
 _HELP_ORDER = [name for _panel, names in _HELP_LAYOUT for name in names]
 
+
 # Old spellings refused with a pointer to the new one, so scripts fail loudly instead of
 # hitting Click's bare "No such command".
 RENAMED: dict[str, str] = {
@@ -100,6 +102,7 @@ RETIRED: dict[str, str] = {
     "studio": "`meridian studio` was removed. Manage the fleet in the owner's web panel: `meridian panel`.",
 }
 
+
 @dataclass(frozen=True)
 class _Invocation:
     """The command an argv names, resolved through Click before the root callback runs."""
@@ -110,7 +113,9 @@ class _Invocation:
     help_requested: bool
     context: str = ""
 
+
 _INVOCATION = "meridian.invocation"
+
 
 class _SectionedGroup(TyperGroup):
     """Lists commands in the `_HELP_LAYOUT` order; anything unlisted (the hidden `dev` app) goes last.
@@ -155,6 +160,7 @@ class _SectionedGroup(TyperGroup):
             )
         return super().resolve_command(ctx, args)
 
+
 def _refuse_renamed(ctx: click.Context, path: list[str], command: click.Command | None, rest: list[str]) -> None:
     """Fail with exit 2 and a one-line hint when the argv uses a spelling from `RENAMED`."""
     old = " ".join(path)
@@ -175,6 +181,7 @@ def _refuse_renamed(ctx: click.Context, path: list[str], command: click.Command 
             message = f"`{option}` is now {RENAMED_OPTIONS[option]}: `meridian {old} SERVER`"
             _fail_renamed(ctx, old, message, rest)
 
+
 def _fail_renamed(ctx: click.Context, command: str, message: str, rest: list[str]) -> NoReturn:
     from meridian.console import error_context, fail, set_json_mode
 
@@ -182,6 +189,7 @@ def _fail_renamed(ctx: click.Context, command: str, message: str, rest: list[str
         set_json_mode(True)
     with error_context(command.replace(" ", ".")):
         fail(message, hint_type="user")
+
 
 app = typer.Typer(
     name="meridian",
@@ -219,6 +227,9 @@ app.add_typer(backup_app, name="backup", rich_help_panel=CHECK_AND_FIX)
 app.add_typer(privacy_app, name="privacy", rich_help_panel=ADVANCED)
 app.command("restore", rich_help_panel=CHECK_AND_FIX)(restore_cmd)
 app.command("serve", hidden=True)(serve_cmd)
+app.command("migrate", rich_help_panel=ADVANCED)(migrate_cmd)
+app.command("import-3xui", rich_help_panel=ADVANCED)(import_3xui_cmd)
+
 
 @app.callback(invoke_without_command=True)
 def main_callback(
@@ -321,6 +332,7 @@ def main_callback(
 
         check_for_update(__version__)
 
+
 def _offer_setup_or_help(ctx: typer.Context, *, interactive: bool) -> None:
     """Bare `meridian`: in a terminal with no fleet yet, offer the setup wizard; otherwise show help."""
     from meridian.config import CLUSTER_CONFIG
@@ -341,6 +353,7 @@ def _offer_setup_or_help(ctx: typer.Context, *, interactive: bool) -> None:
             return
     typer.echo(ctx.get_help())
 
+
 @app.command("help", rich_help_panel=GET_STARTED)
 def help_cmd(
     ctx: typer.Context,
@@ -359,6 +372,7 @@ def help_cmd(
 
     run(ctx, topic or [])
 
+
 @app.command("plan", rich_help_panel=CHECK_AND_FIX)
 def plan_cmd(
     _json: Json = False,
@@ -374,6 +388,7 @@ def plan_cmd(
     from meridian.commands.plan import run
 
     run()
+
 
 @app.command("apply", rich_help_panel=CHECK_AND_FIX)
 def apply_cmd(
@@ -393,6 +408,7 @@ def apply_cmd(
     from meridian.commands.apply import run
 
     run(yes=yes, forget_unreachable=forget_unreachable)
+
 
 @app.command("setup", rich_help_panel=GET_STARTED)
 def setup_cmd(
@@ -426,6 +442,7 @@ def setup_cmd(
         restart=restart,
         yes=yes,
     )
+
 
 @app.command("deploy", rich_help_panel=GET_STARTED)
 def deploy_cmd(
@@ -562,6 +579,7 @@ def deploy_cmd(
         cancel_file=cancel_file,
     )
 
+
 @app.command("check", rich_help_panel=CHECK_AND_FIX)
 def check_cmd(
     target: Target = "",
@@ -592,6 +610,7 @@ def check_cmd(
 
     run(target, user=user, ssh_port=ssh_port, sni=sni, domain=domain, ai=ai, repair=repair, yes=yes)
 
+
 @app.command("scan", rich_help_panel=ADVANCED)
 def scan_cmd(
     ip: Target = "",
@@ -610,6 +629,7 @@ def scan_cmd(
     from meridian.commands.scan import run
 
     run(ip, user, ssh_port=ssh_port)
+
 
 @app.command("test", rich_help_panel=CHECK_AND_FIX)
 def test_cmd(
@@ -646,6 +666,7 @@ def test_cmd(
 
     run(ip, domain, sni, client, basic, timeout)
 
+
 @app.command("probe", rich_help_panel=CHECK_AND_FIX)
 def probe_cmd(
     ip: str = typer.Argument("", metavar="TARGET", help="Server IP, domain, or saved name", show_default=False),
@@ -662,6 +683,7 @@ def probe_cmd(
     from meridian.commands.probe import run
 
     run(ip, sni, timeout)
+
 
 @app.command("doctor", rich_help_panel=CHECK_AND_FIX)
 def doctor_cmd(
@@ -680,6 +702,7 @@ def doctor_cmd(
     from meridian.commands.diagnostics import run
 
     run(ip, sni, user, ai, ssh_port=ssh_port)
+
 
 @app.command("logs", rich_help_panel=CHECK_AND_FIX)
 def logs_cmd(
@@ -713,6 +736,7 @@ def logs_cmd(
 
     run(ip, user=user, ssh_port=ssh_port, lines=lines, pattern=pattern, components=component)
 
+
 @app.command("panel", rich_help_panel=GET_STARTED)
 def panel_cmd(
     setup_link: bool = typer.Option(
@@ -728,6 +752,7 @@ def panel_cmd(
     from meridian.commands.panel import run
 
     run(setup_link=setup_link)
+
 
 @app.command("teardown", rich_help_panel=ADVANCED)
 def teardown_cmd(
@@ -756,6 +781,7 @@ def teardown_cmd(
 
     run(ip, user, yes, ssh_port=ssh_port, discard_backup=discard_backup)
 
+
 @app.command("update", rich_help_panel=ADVANCED)
 def update_cmd(
     major: bool = typer.Option(False, "--major", help="Also move to a newer major version"),
@@ -766,24 +792,3 @@ def update_cmd(
     exit_code = run_self_update(major=major)
     if exit_code:
         raise typer.Exit(exit_code)
-
-@app.command("migrate", rich_help_panel=ADVANCED)
-def migrate_cmd(yes: Yes = False) -> None:
-    """Move this Remnawave fleet onto Meridian's own control service, keeping every link"""
-    from meridian.commands.migrate import run
-
-    run(yes)
-
-@app.command("import-3xui", rich_help_panel=ADVANCED)
-def import_3xui_cmd(
-    backup: str = typer.Argument(..., metavar="FILE", help="3x-ui panel SQLite backup (opened read-only)"),
-    user: list[str] = typer.Option([], "--user", help="Import only these panel usernames (repeatable)"),
-    replace: bool = typer.Option(False, "--replace", help="Overwrite existing Meridian users the backup re-creates"),
-    old_port: int = typer.Option(0, "--old-port", metavar="PORT", help="Old subscription public port to keep via nginx"),
-    old_path: str = typer.Option("", "--old-path", metavar="PATH", help="Old subscription path (starts with /)"),
-    dry_run: bool = typer.Option(True, "--dry-run/--apply", help="Report only, or commit the import"),
-) -> None:
-    """Import users from a 3x-ui backup without changing their subscription links"""
-    from meridian.cli_backup_users import run_import_3xui
-
-    run_import_3xui(backup, list(user), replace, old_port, old_path, dry_run)

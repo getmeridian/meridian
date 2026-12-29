@@ -1,46 +1,29 @@
-"""Keep the old subscription address and import users from a 3x-ui backup without changing links.
-
-Imports are deferred so `--help` stays fast.
-"""
+"""CLI registration for importing people from other panels; execution stays lazy."""
 
 from __future__ import annotations
 
 import typer
 
-from meridian.console import err_console
-from meridian.migrate.backup_users import BackupImportOutcome, block_old_subscription, conflicts_with_existing, read_backup_users
+from meridian.cli_options import Yes
 
 
-def run_import_3xui(
-    backup: str,
-    user: list[str],
-    replace: bool,
-    old_port: int,
-    old_path: str,
-    dry_run: bool,
+def migrate_cmd(yes: Yes = False) -> None:
+    """Move this Remnawave fleet onto Meridian's own control service, keeping every link"""
+    from meridian.commands.migrate import run
+
+    run(yes)
+
+
+def import_3xui_cmd(
+    backup: str = typer.Argument(..., metavar="FILE", help="3x-ui panel SQLite backup (opened read-only)"),
+    user: list[str] = typer.Option([], "--user", help="Import only these panel usernames (repeatable)"),
+    replace: bool = typer.Option(False, "--replace", help="Overwrite existing Meridian users the backup re-creates"),
+    old_port: int = typer.Option(0, "--old-port", metavar="PORT", help="Legacy public subscription port"),
+    old_path: str = typer.Option("", "--old-path", metavar="PATH", help="Old subscription prefix (ends with /)"),
+    nginx_file: str = typer.Option("", "--nginx-file", metavar="FILE", help="New private nginx location include"),
+    dry_run: bool = typer.Option(True, "--dry-run/--apply", help="Report only, or commit the import"),
 ) -> None:
-    """Read a 3x-ui backup, run a dry report or commit (transactional), print the nginx block."""
-    result = read_backup_users(backup, wanted=list(user), replace=replace)
-    if result.unreadable:
-        err_console.print("[yellow]Skipped (no usable subscription id):[/yellow] " + ", ".join(result.unreadable))
-    if result.dropped_inbounds:
-        err_console.print("[dim]Left behind (never imported):[/dim] " + "; ".join(result.dropped_inbounds))
-    conflicts = conflicts_with_existing(result.batch, [])
-    if conflicts and not replace:
-        err_console.print("[red]Refused: these already exist[/red] " + ", ".join(conflicts))
-        err_console.print("Import a narrower set with --user, clean the backup, or rerun with --replace.")
-        raise typer.Exit(2)
-    for name, notes in result.notes.items():
-        if notes:
-            err_console.print(f"[dim]{name}:[/dim] " + "; ".join(notes))
-    outcome = BackupImportOutcome(result.batch, dry_run=dry_run, conflicts=conflicts)
-    if dry_run:
-        err_console.print(f"[cyan]Dry run:[/cyan] would import {len(result.batch.users)} user(s); nothing written.")
-        err_console.print("Commit with --apply.")
-    else:
-        err_console.print(f"[green]Imported[/green] {len(result.batch.users)} user(s) (transactional).")
-    if old_port and old_path:
-        err_console.print("[dim]Keep the old subscription address with this nginx block:[/dim]")
-        err_console.print(block_old_subscription(old_port, old_path))
-    elif old_port or old_path:
-        err_console.print("[yellow]Pass both --old-port and --old-path to print the nginx preservation block.[/yellow]")
+    """Import users from a 3x-ui backup without changing their subscription links"""
+    from meridian.commands.import_3xui import run_import_3xui
+
+    run_import_3xui(backup, list(user), replace, old_port, old_path, dry_run, nginx_file)

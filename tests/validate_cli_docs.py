@@ -90,6 +90,7 @@ COMMAND_SECTIONS: dict[str, str] = {
     "backup revoke": "### meridian backup",
     "restore": "### meridian restore",
     "migrate": "### meridian migrate",
+    "import-3xui": "### meridian import-3xui",
     "update": "### meridian update",
     "relay add": "### meridian relay",
     "relay list": "### meridian relay",

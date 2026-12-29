@@ -1,287 +1,288 @@
-"""3x-ui SQLite backup import without changing subscriptions: reader, conflicts, nginx block.
-
-The panel's own inbounds are never carried over; UUID, sub_id, status, limits, expiry and
-traffic are. Rows with an empty or malformed subscription id are skipped and reported.
-Duplicates and existing-user conflicts are refused (transactional all-or-nothing by way of
-`UserImportBatch`). The old subscription address is preserved through an nginx block the
-operator drops into conf.d (tls + path + port kept, format negotiation untouched).
-"""
+"""Genuine 3x-ui SQLite schema and real Meridian CLI/API import regression tests."""
 
 from __future__ import annotations
 
+import json
 import sqlite3
-import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
 
 import pytest
+from typer.testing import CliRunner
 
-from meridian.control.models import UserImportBatch
+from meridian.cli import app
+from meridian.cluster import ClusterConfig, PanelConfig
+from meridian.control.client import ControlClient
+from meridian.control.models import UserImport, UserImportBatch
 from meridian.migrate import MigrationError
-from meridian.migrate.backup_users import (
-    ReadBackup,
-    block_old_subscription,
-    conflicts_with_existing,
-    read_backup_users,
-)
+from meridian.migrate.backup_users import legacy_locations, read_backup_users
+from tests.support.control_service import ADMIN_TOKEN, serve_control
+from tests.support.topology import single_exit_intent
+
+UUID_A = "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
+UUID_B = "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+TOKEN_A = "legacy_example_a1"
+TOKEN_B = "legacy_example_b2"
+TOKEN_C = "legacy_example_c3"
+EXPIRY = int(datetime(2030, 1, 1, tzinfo=UTC).timestamp() * 1000)
 
 
-def _write_backup(rows: list[dict]) -> str:
-    connection = sqlite3.connect(tempfile.mktemp(suffix=".db"))
-    connection.execute(
-        "CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, settings TEXT, inbounds TEXT)"
-    )
-    for row in rows:
-        connection.execute(
-            "INSERT INTO users (username, settings, inbounds) VALUES (?, ?, ?)",
-            (row.get("username"), row.get("settings"), row.get("inbounds")),
-        )
-    connection.commit()
-    connection.close()
-    return connection.execute("PRAGMA database_list").fetchone()[2] if False else tempfile.mktemp(suffix=".db")
+def client_row(name="alice", uuid=UUID_A, token=TOKEN_A, **over):
+    return {"email": name, "id": uuid, "subId": token, "enable": True, "totalGB": 1000, "expiryTime": EXPIRY, **over}
 
 
-def _backup_with_users(rows):
-    path = tempfile.mktemp(suffix=".db")
-    connection = sqlite3.connect(path)
-    connection.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, settings TEXT, inbounds TEXT)")
-    for row in rows:
-        connection.execute(
-            "INSERT INTO users (username, settings, inbounds) VALUES (?, ?, ?)",
-            (row.get("username"), row.get("settings"), row.get("inbounds")),
-        )
-    connection.commit()
-    connection.close()
+def backup(path: Path, rows: list[tuple[dict, dict]]) -> Path:
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password TEXT);
+            INSERT INTO users VALUES (1, 'panel-admin', 'not-an-importable-client');
+            CREATE TABLE inbounds (id INTEGER PRIMARY KEY, protocol TEXT, settings TEXT, enable INTEGER);
+            CREATE TABLE client_traffics (inbound_id INTEGER, email TEXT, enable INTEGER,
+                up INTEGER, down INTEGER, total INTEGER, expiry_time INTEGER, all_time INTEGER, reset INTEGER);
+        """)
+        for i, (row, stats) in enumerate(rows, 1):
+            db.execute("INSERT INTO inbounds VALUES (?, 'vless', ?, 1)", (i, json.dumps({"clients": [row]})))
+            db.execute(
+                "INSERT INTO client_traffics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    i,
+                    row["email"],
+                    stats.get("enable", 1),
+                    stats.get("up", 10),
+                    stats.get("down", 20),
+                    stats.get("total", row["totalGB"]),
+                    stats.get("expiry_time", row["expiryTime"]),
+                    stats.get("all_time", 40),
+                    stats.get("reset", 0),
+                ),
+            )
     return path
 
 
-def _user(uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b", sub_id="k7h2m9x0q1w2e3r4", status="active", username="alice", **over):
-    settings = {
-        "uuid": uuid,
-        "subId": sub_id,
-        "status": status,
-        "data_limit": 1073741824,
-        "used_traffic": 104857600,
-        "lifetime_used_traffic": 524288000,
-        "expire_date": "2027-12-31T23:59:59Z",
-        "start_date": "2025-01-02T00:00:00Z",
-        "last_reset": "2026-01-01T00:00:00Z",
-        "traffic_limit_strategy": "no_reset",
-        "note": "migrated from 3x-ui",
-        "tag": "LEGACY",
-        "username": username,
-    }
-    settings.update(over)
-    return {"username": username, "settings": __import__("json").dumps(settings), "inbounds": "reality-inbound"}
+def test_actual_schema_and_read_only(tmp_path):
+    source = backup(tmp_path / "x-ui.db", [(client_row(), {})])
+    before = source.read_bytes()
+    result = read_backup_users(str(source))
+    assert source.read_bytes() == before
+    (user,) = result.batch.users
+    assert (user.username, user.uuid, user.sub_token, user.status) == ("alice", UUID_A, TOKEN_A, "active")
+    assert (user.used_traffic_bytes, user.lifetime_traffic_bytes, user.traffic_limit_bytes) == (30, 40, 1000)
+    assert user.expire_at == "2030-01-01T00:00:00Z"
 
 
-def test_reads_uuid_sub_id_status_limits_expiry_traffic() -> None:
-    path = _backup_with_users([_user()])
-    result = read_backup_users(path)
-    assert len(result.batch.users) == 1
-    imported = result.batch.users[0]
-    assert imported.uuid == "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
-    assert imported.sub_token == "k7h2m9x0q1w2e3r4"
-    assert imported.status == "active"
-    assert imported.traffic_limit_bytes == 1073741824
-    assert imported.used_traffic_bytes == 104857600
-    assert imported.lifetime_traffic_bytes == 524288000
-    assert imported.expire_at is not None
-    assert imported.created_at is not None
-
-
-def test_empty_sub_token_is_skipped_and_reported() -> None:
-    path = _backup_with_users([_user(sub_id="")])
-    result = read_backup_users(path)
-    assert result.batch.users == []
-    assert result.unreadable == ["alice"]
-
-
-def test_malformed_uuid_is_skipped_and_reported() -> None:
-    path = _backup_with_users([_user(uuid="not-a-uuid")])
-    result = read_backup_users(path)
-    assert result.batch.users == []
-    assert result.unreadable == ["alice"]
-
-
-def test_disabled_account_is_imported_as_disabled() -> None:
-    path = _backup_with_users([_user(status="disabled")])
-    result = read_backup_users(path)
-    assert result.batch.users[0].status == "disabled"
-
-
-def test_never_expiry_maps_to_no_expiry() -> None:
-    path = _backup_with_users([_user(expire_date="2099-12-31T00:00:00Z")])
-    result = read_backup_users(path)
-    assert result.batch.users[0].expire_at is None
-
-
-def test_duplicate_identical_rows_are_merged_not_refused() -> None:
-    path = _backup_with_users([_user(sub_id="same_token_01234567"), _user(sub_id="same_token_01234567")])
-    result = read_backup_users(path)
-    assert [u.username for u in result.batch.users] == ["alice"]
-    assert any("merged into one user" in note for note in result.notes.get("alice", []))
-
-
-def test_duplicate_same_token_different_uuid_is_a_true_conflict() -> None:
-    path = _backup_with_users(
-        [_user(sub_id="same_token_01234567"), _user(username="bob", sub_id="same_token_01234567", uuid="a1b2c3d4-e5f6-4789-abcd-ef0123456789")]
+def test_duplicates_preserve_both_tokens_and_strictest_status(tmp_path):
+    source = backup(
+        tmp_path / "x-ui.db",
+        [
+            (client_row(), {}),
+            (client_row("alice-recovered", token=TOKEN_B), {"enable": 0, "up": 50, "down": 60, "all_time": 150}),
+        ],
     )
-    with pytest.raises(MigrationError):
-        read_backup_users(path)
-
-
-def test_same_uuid_under_different_names_is_merged_not_refused() -> None:
-    # the real 3x-ui case: `alice` and `alice-xhttp-recovered` share the UUID (one person); the
-    # import merges them (one user) instead of refusing the whole backup.
-    path = _backup_with_users([_user(username="alice", sub_id="tok_shared_01234567"), _user(username="alice-xhttp-recovered", sub_id="tok_shared_01234567", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b")])
-    result = read_backup_users(path)
-    assert [u.username for u in result.batch.users] == ["alice"]
-    assert [u.uuid for u in result.batch.users] == ["8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"]
-    assert any("merged into one user" in n for n in result.notes.get("alice", []))
-
-
-def test_wanted_name_wins_over_first_seen_for_same_uuid_group() -> None:
-    # same person under `alice` and `bob` (same uuid); an explicit `--user bob` imports under bob.
-    path = _backup_with_users([_user(username="alice", sub_id="tok_x_0123456789"), _user(username="bob", sub_id="tok_y_0123456789")])
-    result = read_backup_users(path, wanted=["bob"])
-    assert [u.username for u in result.batch.users] == ["bob"]
-    assert result.batch.users[0].uuid == "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
-
-
-def test_recovered_row_newer_counters_are_kept_on_merge() -> None:
-    # `alice-xhttp-recovered` carries FRESHER traffic than the base `alice` row; the merged import
-    # must keep the recovered lifetime/used numbers (not the base row's stale ones).
-    base = _user(username="alice", sub_id="tok_z_0123456789", lifetime_used_traffic=100, used_traffic=10)
-    recovered = _user(username="alice-xhttp-recovered", sub_id="tok_z_0123456789", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b", lifetime_used_traffic=900, used_traffic=80, data_limit=536870912)
-    path = _backup_with_users([base, recovered])
-    result = read_backup_users(path)
-    assert [u.username for u in result.batch.users] == ["alice"]
-    merged = result.batch.users[0]
-    assert merged.lifetime_traffic_bytes == 900, "freshest lifetime traffic (recovered row) kept"
-    assert merged.used_traffic_bytes == 80, "freshest used traffic (recovered row) kept"
-    assert merged.traffic_limit_bytes == 536870912, "freshest data_limit (recovered row) kept"
-    assert merged.uuid == "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
-
-
-def test_same_token_different_uuid_is_a_true_conflict() -> None:
-    path = _backup_with_users(
-        [_user(sub_id="same_token_01234567"), _user(username="bob", sub_id="same_token_01234567", uuid="a1b2c3d4-e5f6-4789-abcd-ef0123456789")]
+    result = read_backup_users(str(source))
+    (user,) = result.batch.users
+    assert (user.username, user.status, user.used_traffic_bytes, user.lifetime_traffic_bytes) == (
+        "alice",
+        "disabled",
+        110,
+        150,
     )
+    assert result.aliases == {TOKEN_A: TOKEN_A, TOKEN_B: TOKEN_A}
+    selected = read_backup_users(str(source), wanted=["alice-recovered"])
+    assert selected.batch.users[0].username == "alice-recovered"
+    assert selected.aliases == {TOKEN_A: TOKEN_B, TOKEN_B: TOKEN_B}
+
+
+@pytest.mark.parametrize("row", [client_row("bob", UUID_B), client_row("alice", UUID_B, TOKEN_B)])
+def test_conflicting_names_or_tokens_refuse_whole_batch(tmp_path, row):
+    source = backup(tmp_path / "x-ui.db", [(client_row(), {}), (row, {})])
     with pytest.raises(MigrationError):
-        read_backup_users(path)
+        read_backup_users(str(source))
 
 
-def test_merge_keeps_first_row_limits() -> None:
-    path = _backup_with_users([_user(sub_id="same_token_01234567", data_limit=1073741824), _user(sub_id="same_token_01234567", data_limit=0)])
-    result = read_backup_users(path)
-    assert result.batch.users[0].traffic_limit_bytes == 1073741824
-
-
-def test_wanted_selects_only_named_users() -> None:
-    path = _backup_with_users([_user(username="alice"), _user(username="bob", sub_id="bobtoken01234567")])
-    result = read_backup_users(path, wanted=["bob"])
+def test_invalid_token_is_reported_and_negative_expiry_is_refused(tmp_path):
+    source = backup(tmp_path / "x-ui.db", [(client_row(token="bad"), {}), (client_row("bob", UUID_B, TOKEN_B), {})])
+    result = read_backup_users(str(source))
+    assert result.unreadable == ["alice"]
     assert [u.username for u in result.batch.users] == ["bob"]
+    source = backup(tmp_path / "negative.db", [(client_row(expiryTime=-3600000), {})])
+    with pytest.raises(MigrationError, match="deferred expiry"):
+        read_backup_users(str(source))
 
 
-def test_unknown_wanted_name_raises() -> None:
-    path = _backup_with_users([_user()])
+def test_normalized_client_table_schema(tmp_path):
+    source = backup(tmp_path / "new-x-ui.db", [(client_row(), {})])
+    with sqlite3.connect(source) as db:
+        db.execute("UPDATE inbounds SET settings = '{}' WHERE id = 1")
+        db.executescript("""CREATE TABLE clients (id INTEGER PRIMARY KEY, email TEXT, uuid TEXT,
+            sub_id TEXT, enable INTEGER, expiry_time INTEGER, total_gb INTEGER);
+            CREATE TABLE client_inbounds (client_id INTEGER, inbound_id INTEGER);
+            INSERT INTO client_inbounds VALUES (1, 1);""")
+        db.execute("INSERT INTO clients VALUES (1, 'alice', ?, ?, 1, ?, 1000)", (UUID_A, TOKEN_A, EXPIRY))
+    (user,) = read_backup_users(str(source)).batch.users
+    assert (user.username, user.uuid, user.sub_token, user.used_traffic_bytes) == ("alice", UUID_A, TOKEN_A, 30)
+
+
+def test_legacy_location_includes_rewrite_and_no_token_logging():
+    rendered = legacy_locations(2096, "/legacy/", {TOKEN_A: TOKEN_A, TOKEN_B: TOKEN_A})
+    assert f"location = /legacy/{TOKEN_B}" in rendered
+    assert rendered.count(f"proxy_pass http://127.0.0.1:3000/sub/{TOKEN_A};") == 2
+    assert "access_log off;" in rendered and "error_log /dev/null crit;" in rendered
+    assert "server {" not in rendered and "listen " not in rendered
     with pytest.raises(MigrationError):
-        read_backup_users(path, wanted=["nobody"])
+        legacy_locations(2096, "/bad; path/", {TOKEN_A: TOKEN_A})
 
 
-def test_conflicts_detected_against_existing_and_replace_clears() -> None:
-    batch = UserImportBatch(users=[__import__("meridian.control.models", fromlist=["UserImport"]).UserImport(
-        username="alice", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b", sub_token="k7h2m9x0q1w2e3r4"
-    )])
-    assert conflicts_with_existing(batch, ["alice"]) == ["alice"]
-    assert conflicts_with_existing(batch, []) == []
-    assert conflicts_with_existing(UserImportBatch(users=batch.users, replace=True), ["alice"]) == []
+def test_cli_dry_run_apply_and_existing_conflict(tmp_path, tmp_home):
+    source = backup(tmp_path / "x-ui.db", [(client_row(), {}), (client_row("alice-recovered", token=TOKEN_B), {})])
+    output = tmp_path / "legacy.conf"
+    with serve_control(tmp_path) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as admin:
+        cluster = ClusterConfig(
+            panel=PanelConfig(url=url, api_token=ADMIN_TOKEN, server_ip="198.51.100.1"),
+            topology_intent=single_exit_intent(),
+        )
+        with patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster):
+            runner = CliRunner()
+            args = [
+                "import-3xui",
+                str(source),
+                "--old-port",
+                "2096",
+                "--old-path",
+                "/legacy/",
+                "--nginx-file",
+                str(output),
+            ]
+            review = runner.invoke(app, args)
+            assert review.exit_code == 0, review.output
+            assert not output.exists() and admin.get_user("alice") is None
+            applied = runner.invoke(app, args + ["--apply"])
+            assert applied.exit_code == 0, applied.output
+            assert "1 created" in applied.output and TOKEN_A not in applied.output and TOKEN_B not in applied.output
+            user = admin.get_user("alice")
+            assert user is not None and (user.uuid, user.sub_token) == (UUID_A, TOKEN_A)
+            assert f"location = /legacy/{TOKEN_B}" in output.read_text()
+            assert output.stat().st_mode & 0o777 == 0o600
+            other = backup(tmp_path / "conflict.db", [(client_row("alice", UUID_B, TOKEN_C), {})])
+            denied = runner.invoke(app, ["import-3xui", str(other), "--apply"])
+            assert denied.exit_code != 0 and admin.get_user("alice").uuid == UUID_A
+            # Existing matching credentials are idempotent and not overwritten by default.
+            unchanged = runner.invoke(app, args[:-1] + [str(tmp_path / "again.conf"), "--apply"])
+            assert unchanged.exit_code == 0 and "1 unchanged" in unchanged.output
 
 
-def test_inbounds_are_dropped_never_imported() -> None:
-    path = _backup_with_users([_user()])
-    result = read_backup_users(path)
-    assert result.dropped_inbounds == ["the panel's inbounds (never imported; Meridian builds its own listeners)"]
+def test_existing_token_alias_collision_refuses_before_import(tmp_path, tmp_home):
+    source = backup(tmp_path / "x-ui.db", [(client_row(), {}), (client_row("alice-alias", token=TOKEN_B), {})])
+    with serve_control(tmp_path) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as admin:
+        admin.import_users(UserImportBatch(users=[UserImport(username="bob", uuid=UUID_B, sub_token=TOKEN_B)]))
+        cluster = ClusterConfig(
+            panel=PanelConfig(url=url, api_token=ADMIN_TOKEN, server_ip="198.51.100.1"),
+            topology_intent=single_exit_intent(),
+        )
+        with patch("meridian.commands._helpers.ClusterConfig.load", return_value=cluster):
+            result = CliRunner().invoke(
+                app,
+                [
+                    "import-3xui",
+                    str(source),
+                    "--old-port",
+                    "2096",
+                    "--old-path",
+                    "/legacy/",
+                    "--nginx-file",
+                    str(tmp_path / "legacy.conf"),
+                    "--apply",
+                ],
+            )
+            assert result.exit_code != 0 and admin.get_user("alice") is None
 
 
-def test_nginx_block_keeps_old_port_path_and_tls() -> None:
-    block = block_old_subscription(2096, "/sub/legacy-token", tls=True)
-    assert "listen 0.0.0.0:2096 ssl" in block
-    assert "location = /sub/legacy-token" in block
-    assert "proxy_pass http://127.0.0.1:3000" in block
-    assert "Do not edit the port or path" in block
+def test_real_nginx_tls_alias_to_meridian(tmp_path, monkeypatch):
+    """Optional integration: both old tokens resolve through nginx to the same live subscription."""
+    import os
+    import shutil
+    import socket
+    import subprocess
+    import time
+    from urllib.parse import urlparse
 
+    import httpx
 
-def test_nginx_block_tls_off_and_custom_service_port() -> None:
-    block = block_old_subscription(8080, "/sub/abc", tls=False, new_service_port=2097)
-    assert "listen 0.0.0.0:8080;" in block and "ssl" not in block
-    assert "proxy_pass http://127.0.0.1:2097" in block
-
-
-def test_nginx_block_rejects_bad_port_and_path() -> None:
-    with pytest.raises(MigrationError):
-        block_old_subscription(0, "/sub/abc")
-    with pytest.raises(MigrationError):
-        block_old_subscription(2096, "sub/abc")
-
-
-def test_dry_run_outcome_is_not_applied_but_conflicts_are_reported() -> None:
-    from meridian.migrate.backup_users import BackupImportOutcome
-
-    batch = UserImportBatch(users=[])
-    outcome = BackupImportOutcome(batch, dry_run=True, conflicts=["alice"])
-    assert outcome.applied is False
-    assert outcome.conflicts == ["alice"]
-    applied = BackupImportOutcome(batch, dry_run=False, conflicts=[])
-    assert applied.applied is True
-
-
-def test_old_subscription_address_remains_reachable_while_reader_never_writes(tmp_path) -> None:
-    """The old 3x-ui address is a separate listener the operator keeps alive; the import reader
-    opens the backup read-only and must never bind either port. A real listener on the old
-    address keeps serving during a dry-run read, proving the address stays usable end-to-end."""
-    import socket, threading, time
-
-    canary = {"served": False}
-
-    def serve_old():
-        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind(("127.0.0.1", 0))
-        port = srv.getsockname()[1]
-        srv.listen(1)
-        canary["port"] = port
+    nginx = os.environ.get("MERIDIAN_TEST_NGINX") or shutil.which("nginx")
+    openssl = shutil.which("openssl")
+    if not nginx or not openssl:
+        pytest.skip("nginx and openssl are required for live legacy URL routing")
+    monkeypatch.setenv("NO_PROXY", "*")
+    source = backup(tmp_path / "x-ui.db", [(client_row(), {}), (client_row("alias", token=TOKEN_B), {})])
+    with serve_control(tmp_path) as url, ControlClient(url, ADMIN_TOKEN, report_mutations=False) as admin:
+        reviewed = read_backup_users(str(source))
+        admin.import_users(reviewed.batch)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        cert, key = tmp_path / "cert.pem", tmp_path / "key.pem"
+        subprocess.run(
+            [
+                openssl,
+                "req",
+                "-x509",
+                "-newkey",
+                "rsa:2048",
+                "-nodes",
+                "-days",
+                "1",
+                "-subj",
+                "/CN=localhost",
+                "-keyout",
+                str(key),
+                "-out",
+                str(cert),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        include = tmp_path / "legacy.conf"
+        include.write_text(legacy_locations(port, "/legacy/", reviewed.aliases, service_port=urlparse(url).port))
+        config = tmp_path / "nginx.conf"
+        config.write_text(f"""
+            pid {tmp_path}/nginx.pid;
+            error_log {tmp_path}/nginx.log;
+            events {{ worker_connections 128; }}
+            http {{
+                access_log off;
+                client_body_temp_path {tmp_path}/clientbody;
+                proxy_temp_path {tmp_path}/proxy;
+                fastcgi_temp_path {tmp_path}/fastcgi;
+                uwsgi_temp_path {tmp_path}/uwsgi;
+                scgi_temp_path {tmp_path}/scgi;
+                server {{
+                    listen 127.0.0.1:{port} ssl;
+                    ssl_certificate {cert};
+                    ssl_certificate_key {key};
+                    include {include};
+                    location / {{ return 200 "legacy fallback"; }}
+                }}
+            }}
+        """)
+        command = [nginx, "-p", str(tmp_path), "-c", str(config)]
+        subprocess.run(command + ["-t"], check=True, capture_output=True)
+        process = subprocess.Popen(command + ["-g", "daemon off;"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
-            conn, _ = srv.accept()
-            conn.sendall(b"old-address-alive")
-            conn.close()
-        except OSError:
-            pass
+            with httpx.Client(verify=False, trust_env=False, timeout=1.0) as http:
+                origin = f"https://127.0.0.1:{port}"
+                for _ in range(50):
+                    try:
+                        if http.get(origin + "/legacy/unmapped").status_code == 200:
+                            break
+                    except httpx.TransportError:
+                        time.sleep(0.1)
+                direct = http.get(url + f"/sub/{TOKEN_A}", headers={"User-Agent": "v2rayNG/1.10.0"})
+                first = http.get(origin + f"/legacy/{TOKEN_A}", headers={"User-Agent": "v2rayNG/1.10.0"})
+                second = http.get(origin + f"/legacy/{TOKEN_B}", headers={"User-Agent": "v2rayNG/1.10.0"})
+                assert direct.status_code == first.status_code == second.status_code == 200
+                assert direct.content == first.content == second.content
+                assert first.headers["content-type"] == second.headers["content-type"] == direct.headers["content-type"]
+                assert http.get(origin + "/legacy/unmapped").text == "legacy fallback"
         finally:
-            srv.close()
-
-    t = threading.Thread(target=serve_old, daemon=True)
-    t.start()
-    while "port" not in canary:
-        time.sleep(0.01)
-
-    old_port = canary["port"]
-    path = _backup_with_users([_user()])
-    result = read_backup_users(path, replace=False)
-    assert result.batch.users[0].username == "alice"
-
-    block = block_old_subscription(old_port, "/sub/legacy-token", tls=False, new_service_port=3000)
-    assert f"listen 0.0.0.0:{old_port};" in block and "location = /sub/legacy-token" in block
-
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.settimeout(2)
-    s.connect(("127.0.0.1", old_port))
-    got = s.recv(1024)
-    s.close()
-    assert got == b"old-address-alive"
-
-
-def test_reader_opens_backup_read_only() -> None:
-    import inspect
-    from meridian.migrate.backup_users import read_backup_users
-    src = inspect.getsource(read_backup_users)
-    assert "mode=ro" in src, "backup must be opened read-only so the panel is never written"
+            process.terminate()
+            process.communicate(timeout=10)
