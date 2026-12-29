@@ -12,6 +12,7 @@ from typer.core import TyperGroup
 from meridian import __version__
 from meridian import cli_types as click
 from meridian.cli_backup import backup_app, restore_cmd
+from meridian.cli_backup_users import import_3xui_cmd, migrate_cmd
 from meridian.cli_catalog import command_path, requested_context, requests_help, requests_machine_output, supports_json
 from meridian.cli_context import context_app
 from meridian.cli_daemon import serve_cmd
@@ -65,7 +66,7 @@ _HELP_LAYOUT: tuple[tuple[str, tuple[str, ...]], ...] = (
     (CLIENTS, ("client", "profile")),
     (SERVERS, ("node", "relay", "route", "fleet", "server", "context")),
     (CHECK_AND_FIX, ("check", "test", "probe", "doctor", "logs", "plan", "apply", "backup", "restore")),
-    (ADVANCED, ("token", "privacy", "scan", "update", "migrate", "teardown", "api")),
+    (ADVANCED, ("token", "privacy", "scan", "update", "migrate", "import-3xui", "teardown", "api")),
 )
 # Option panels inside `deploy --help`.
 SERVER_ACCESS = "Server access"
@@ -226,6 +227,8 @@ app.add_typer(backup_app, name="backup", rich_help_panel=CHECK_AND_FIX)
 app.add_typer(privacy_app, name="privacy", rich_help_panel=ADVANCED)
 app.command("restore", rich_help_panel=CHECK_AND_FIX)(restore_cmd)
 app.command("serve", hidden=True)(serve_cmd)
+app.command("migrate", rich_help_panel=ADVANCED)(migrate_cmd)
+app.command("import-3xui", rich_help_panel=ADVANCED)(import_3xui_cmd)
 
 
 @app.callback(invoke_without_command=True)
@@ -789,11 +792,3 @@ def update_cmd(
     exit_code = run_self_update(major=major)
     if exit_code:
         raise typer.Exit(exit_code)
-
-
-@app.command("migrate", rich_help_panel=ADVANCED)
-def migrate_cmd(yes: Yes = False) -> None:
-    """Move this Remnawave fleet onto Meridian's own control service, keeping every link"""
-    from meridian.commands.migrate import run
-
-    run(yes)

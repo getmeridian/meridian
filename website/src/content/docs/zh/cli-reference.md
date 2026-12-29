@@ -799,6 +799,10 @@ migrate 会先审核迁移内容：要迁移的客户端、某个客户端无法
 
 没有回滚；备份就是退路。每一步都会保存，因此中途停止的迁移再次运行时会继续，已完成的迁移不会再做任何事。如果链接检查失败，Remnawave 会保留在原处（处于停止状态），命令会以错误结束。没有终端时请传入 `--yes`，否则 migrate 会在审核后停止。`meridian deploy` 发现 Remnawave 集群时会提议迁移。
 
+### meridian import-3xui
+
+读取 3x-ui SQLite 备份并通过已配置的控制服务导入支持的客户端。默认 `--dry-run`，`--apply` 执行事务导入。重复使用 `--user NAME` 选择客户端，`--replace` 明确允许覆盖现有同名用户。保留旧链接时同时提供 `--old-port PORT`、`--old-path PREFIX`（以 `/` 结尾）和 `--nginx-file FILE`；仅在应用时写入私密 nginx location include 文件。保留原 TLS 服务器及回退路由。源备份只读。
+
 ### meridian update
 
 更新 CLI 到 PyPI 上其主要版本的最新版本。较新的主要版本仅被宣布；`--major` 在你阅读发行说明后移至该版本。测试版遵循其主要版本的较新测试版，然后是稳定版本。Meridian 尝试 uv、pipx 和 pip，仅在活跃 `meridian` 命令显示新版本时报告成功。退出 `0` 意味着已是最新或已更新；`3` 意味着更新或其验证失败。更新 CLI 不改变你的服务器。

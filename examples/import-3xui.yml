@@ -1,0 +1,9 @@
+# Example commands only; this file is not a fleet config.
+# Deploy a Meridian destination and back up the source panel and destination first.
+# Review:
+#   meridian import-3xui /backup/x-ui.db --old-port 2096 --old-path /legacy/ --nginx-file ./legacy-locations.conf
+# Apply:
+#   meridian import-3xui /backup/x-ui.db --apply --old-port 2096 --old-path /legacy/ --nginx-file ./legacy-locations.conf
+# The generated mode-0600 include contains real tokens; never commit it.
+# Include it inside the existing legacy HTTPS server. Preserve the certificate and
+# existing fallback; do not expose the admin panel. Run nginx -t before reload.
