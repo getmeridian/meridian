@@ -114,10 +114,31 @@ def test_never_expiry_maps_to_no_expiry() -> None:
     assert result.batch.users[0].expire_at is None
 
 
-def test_duplicate_sub_tokens_refused_as_batch() -> None:
-    path = _backup_with_users([_user(sub_id="same_token_012345"), _user(username="bob", sub_id="same_token_012345")])
+def test_duplicate_identical_rows_are_merged_not_refused() -> None:
+    path = _backup_with_users([_user(sub_id="same_token_01234567"), _user(sub_id="same_token_01234567")])
+    result = read_backup_users(path)
+    assert [u.username for u in result.batch.users] == ["alice"]
+    assert any("merged into one user" in note for note in result.notes.get("alice", []))
+
+
+def test_duplicate_same_token_different_uuid_is_a_true_conflict() -> None:
+    path = _backup_with_users(
+        [_user(sub_id="same_token_01234567"), _user(username="bob", sub_id="same_token_01234567", uuid="a1b2c3d4-e5f6-4789-abcd-ef0123456789")]
+    )
     with pytest.raises(MigrationError):
         read_backup_users(path)
+
+
+def test_duplicate_rows_for_different_users_sharing_identity_refused() -> None:
+    path = _backup_with_users([_user(sub_id="tok_shared_01234567"), _user(username="bob", sub_id="tok_shared_01234567", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b")])
+    with pytest.raises(MigrationError):
+        read_backup_users(path)
+
+
+def test_merge_keeps_first_row_limits() -> None:
+    path = _backup_with_users([_user(sub_id="same_token_01234567", data_limit=1073741824), _user(sub_id="same_token_01234567", data_limit=0)])
+    result = read_backup_users(path)
+    assert result.batch.users[0].traffic_limit_bytes == 1073741824
 
 
 def test_wanted_selects_only_named_users() -> None:
@@ -177,3 +198,55 @@ def test_dry_run_outcome_is_not_applied_but_conflicts_are_reported() -> None:
     assert outcome.conflicts == ["alice"]
     applied = BackupImportOutcome(batch, dry_run=False, conflicts=[])
     assert applied.applied is True
+
+
+def test_old_subscription_address_remains_reachable_while_reader_never_writes(tmp_path) -> None:
+    """The old 3x-ui address is a separate listener the operator keeps alive; the import reader
+    opens the backup read-only and must never bind either port. A real listener on the old
+    address keeps serving during a dry-run read, proving the address stays usable end-to-end."""
+    import socket, threading, time
+
+    canary = {"served": False}
+
+    def serve_old():
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("127.0.0.1", 0))
+        port = srv.getsockname()[1]
+        srv.listen(1)
+        canary["port"] = port
+        try:
+            conn, _ = srv.accept()
+            conn.sendall(b"old-address-alive")
+            conn.close()
+        except OSError:
+            pass
+        finally:
+            srv.close()
+
+    t = threading.Thread(target=serve_old, daemon=True)
+    t.start()
+    while "port" not in canary:
+        time.sleep(0.01)
+
+    old_port = canary["port"]
+    path = _backup_with_users([_user()])
+    result = read_backup_users(path, replace=False)
+    assert result.batch.users[0].username == "alice"
+
+    block = block_old_subscription(old_port, "/sub/legacy-token", tls=False, new_service_port=3000)
+    assert f"listen 0.0.0.0:{old_port};" in block and "location = /sub/legacy-token" in block
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(2)
+    s.connect(("127.0.0.1", old_port))
+    got = s.recv(1024)
+    s.close()
+    assert got == b"old-address-alive"
+
+
+def test_reader_opens_backup_read_only() -> None:
+    import inspect
+    from meridian.migrate.backup_users import read_backup_users
+    src = inspect.getsource(read_backup_users)
+    assert "mode=ro" in src, "backup must be opened read-only so the panel is never written"

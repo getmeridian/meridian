@@ -145,17 +145,29 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
     finally:
         connection.close()
 
-    by_name: dict[str, sqlite3.Row] = {}
+    # Index every row by resolved name; one name may appear several times in a real backup.
+    # Rows are merged on (uuid, sub_token): identical (uuid, token) rows are ONE user and the
+    # first row wins; the same username carrying a different (uuid, token) is a real conflict
+    # and stops the import before anything is written. Two different usernames sharing one
+    # (uuid, token) is likewise a true conflict.
     settings_by_row: dict[int, dict[str, Any]] = {}
+    rows_by_name: dict[str, list[sqlite3.Row]] = {}
     for row in rows:
         settings = _settings(row)
         settings_by_row[id(row)] = settings
         name = _username(row, settings)
         if name:
-            by_name.setdefault(name, row)
+            rows_by_name.setdefault(name, []).append(row)
 
-    wanted_names = list(wanted) if wanted else sorted(by_name)
-    missing = sorted(set(wanted_names) - set(by_name))
+    def identity(settings: Mapping[str, Any]) -> tuple[str, str] | None:
+        token = _sub_token(settings)
+        uuid = str(settings.get("uuid") or "").strip()
+        if token is None or not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", uuid):
+            return None
+        return (uuid, token)
+
+    wanted_names = list(wanted) if wanted else sorted(rows_by_name)
+    missing = sorted(set(wanted_names) - set(rows_by_name))
     if missing:
         raise MigrationError(
             "The backup has no user for: " + ", ".join(missing),
@@ -167,8 +179,31 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
     notes: dict[str, list[str]] = {}
     unreadable: list[str] = []
     dropped_inbounds: list[str] = []
+    merged: dict[str, int] = {}
+    seen_identity: dict[tuple[str, str], str] = {}
     for name in wanted_names:
-        row = by_name[name]
+        candidates = rows_by_name[name]
+        kept = None
+        for row in candidates:
+            settings = settings_by_row[id(row)]
+            if identity(settings) is None:
+                unreadable.append(name)
+                continue
+            if kept is None:
+                kept = row
+            elif identity(settings) == identity(settings_by_row[id(kept)]):
+                merged[name] = merged.get(name, 0) + 1
+            else:
+                raise MigrationError(
+                    f"The backup has conflicting rows for {name!r} (same username, different UUID or subscription id).",
+                    hint="Clean the duplicate in the 3x-ui backup, then run the import again.",
+                    category="user",
+                )
+        if kept is None:
+            continue
+        if merged.get(name):
+            notes.setdefault(name, []).append("identical duplicate rows merged into one user")
+        row = kept
         settings = settings_by_row[id(row)]
         token = _sub_token(settings)
         if token is None:
@@ -178,6 +213,15 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
         if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", uuid):
             unreadable.append(name)
             continue
+        user_identity = (uuid, token)
+        previous_name = seen_identity.get(user_identity)
+        if previous_name is not None and previous_name != name:
+            raise MigrationError(
+                f"The backup has two users ({previous_name!r} and {name!r}) sharing one UUID and subscription id.",
+                hint="Pick one row with `--user`, or clean the backup and run again.",
+                category="user",
+            )
+        seen_identity[user_identity] = name
         status = _status(settings)
         strategy = _strategy(settings)
         created = _timestamp(settings.get("start_date"))
