@@ -321,6 +321,8 @@ def compile_topology(
             local_fallbacks=local_fallbacks,
             decoy=self_steal.get(exit_.id),
             direct_host_ids=direct_host_ids,
+            connection_choices=intent.delivery.connection_choices,
+            profile=None,
         )
 
     gateway_ids = compile_routing_gateways(
@@ -432,6 +434,24 @@ def compile_topology(
     )
 
 
+def _published_paths(
+    exit_: ExitIntent,
+    connection_choices: ConnectionChoices,
+    profile: str | None,
+) -> list[ProtocolPathIntent]:
+    """The exit's paths whose protocol is published for the profile, fingerprint copies included."""
+    from meridian.core.connection_choices import profile_connection_choices
+
+    published_protocols, fingerprint = profile_connection_choices(connection_choices, profile)
+    published = set(published_protocols)
+    kept: list[ProtocolPathIntent] = []
+    for path in sorted(exit_.paths, key=lambda item: item.id):
+        if path.protocol not in published:
+            continue
+        kept.append(path)
+    return kept
+
+
 def _compile_exit_endpoints(
     *,
     builder: PlanBuilder,
@@ -450,10 +470,12 @@ def _compile_exit_endpoints(
     local_fallbacks: dict[tuple[str, int], int],
     decoy: SelfStealDecoy | None,
     direct_host_ids: list[str],
+    connection_choices: ConnectionChoices,
+    profile: str | None,
 ) -> None:
     tls_groups: dict[tuple[str, int], list[ProtocolPathIntent]] = defaultdict(list)
     direct_dependencies: dict[str, list[str]] = defaultdict(list)
-    for path in sorted(exit_.paths, key=lambda item: item.id):
+    for path in _published_paths(exit_, connection_choices, profile):
         inbound_id = inbound_by_path[(exit_.id, path.id)]
         backend_port = allocated_path_ports[(exit_.id, path.id)]
         if path.protocol == "hysteria2":
@@ -613,7 +635,7 @@ def _compile_exit_endpoints(
         stream_targets=stream_targets,
     )
 
-    for path in sorted(exit_.paths, key=lambda item: item.id):
+    for path in _published_paths(exit_, connection_choices, profile):
         inbound_id = inbound_by_path[(exit_.id, path.id)]
         host_id = f"host:{exit_.id}:{path.id}:direct"
         dependencies = [runtime_id, inbound_id, *direct_dependencies[path.id]]
