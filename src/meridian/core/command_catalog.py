@@ -580,6 +580,7 @@ COMMAND_OUTPUTS: dict[str, CommandOutput | None] = {
     ),
     "scan": None,
     "migrate": None,
+    "import-3xui": None,
     "backup.pull": None,
     "backup.recovery-key": None,
     "backup.devices": None,

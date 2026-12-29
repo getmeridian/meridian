@@ -65,7 +65,7 @@ _HELP_LAYOUT: tuple[tuple[str, tuple[str, ...]], ...] = (
     (CLIENTS, ("client", "profile")),
     (SERVERS, ("node", "relay", "route", "fleet", "server", "context")),
     (CHECK_AND_FIX, ("check", "test", "probe", "doctor", "logs", "plan", "apply", "backup", "restore")),
-    (ADVANCED, ("token", "privacy", "scan", "update", "migrate", "teardown", "api")),
+    (ADVANCED, ("token", "privacy", "scan", "update", "migrate", "import-3xui", "teardown", "api")),
 )
 # Option panels inside `deploy --help`.
 SERVER_ACCESS = "Server access"
