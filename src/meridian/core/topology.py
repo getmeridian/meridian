@@ -10,7 +10,6 @@ from typing import Final, Literal, Self
 from pydantic import Field, HttpUrl, ValidationInfo, field_validator, model_validator
 
 from meridian.core.access_profiles import AccessProfileIntent
-from meridian.core.connection_choices import ConnectionChoices
 from meridian.core.defaults import DEFAULT_CLIENT_ROUTING, SUBSCRIPTION_UPDATE_INTERVAL_HOURS
 from meridian.core.delivery_policies import ClientRoutingPolicy as ClientRoutingPolicy
 from meridian.core.delivery_policies import (
@@ -358,7 +357,6 @@ class DeliveryIntent(OwnerContactSettings, ResponseRuleSettings):
         description="Client routing: ru-split bypasses Russian destinations; full tunnels them. "
         "Both keep private/LAN ranges direct. Only ru-split bypasses detected BitTorrent peers in Xray JSON.",
     )
-    connection_choices: ConnectionChoices = Field(default_factory=ConnectionChoices, exclude_if=lambda value: not value)
 
     @field_validator("formats")
     @classmethod

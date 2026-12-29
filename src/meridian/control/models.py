@@ -12,7 +12,6 @@ from typing import Annotated, Any, Literal
 from pydantic import BeforeValidator, Field, field_validator, model_validator
 
 from meridian.core.access_profiles import AccessProfileMap, InboundReference, ProfileMembership, default_profiles
-from meridian.core.connection_choices import ConnectionChoices
 from meridian.core.account_schedule import AccountLifecycleSettings, AccountLifecycleState, AccountSchedulePreview
 from meridian.core.agent_desired import AgentResource
 from meridian.core.agent_protocol import NodeHealth, NodeVersions
@@ -419,7 +418,6 @@ class ServiceSettings(ConnectionPageSettings, ResponseRuleSettings):
     client_routing: ClientRoutingPolicy = Field(
         default=DEFAULT_CLIENT_ROUTING, exclude_if=lambda value: value == DEFAULT_CLIENT_ROUTING
     )
-    connection_choices: ConnectionChoices = Field(default_factory=ConnectionChoices, exclude_if=lambda value: not value)
     telegram_web_proxies: list[TelegramWebProxySpec] = Field(
         default_factory=list,
         exclude_if=lambda value: not value,

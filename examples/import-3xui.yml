@@ -1,0 +1,26 @@
+# Example: 3x-ui backup import without changing subscriptions.
+# The import runs from the CLI; the panel file is opened read-only and never written.
+#
+# Step 1 -- inspect (dry run, nothing written):
+#   meridian import-3xui /var/backups/3x-ui.db
+#
+# Step 2 -- commit, transactional, keeping the old subscription address reachable:
+#   meridian import-3xui /var/backups/3x-ui.db --apply --old-port 2096 --old-path /sub/legacy-token
+#
+# Step 3 -- the printed nginx block goes into /etc/nginx/conf.d/pilot-legacy-sub.conf:
+#   # 3x-ui subscription address kept working after the import. Do not edit the port or path.
+#   server {
+#       listen 0.0.0.0:2096 ssl;
+#       server_name _;
+#       location = /sub/legacy-token {
+#           proxy_pass http://127.0.0.1:3000;
+#           proxy_set_header Host $host;
+#           proxy_set_header X-Real-IP $remote_addr;
+#           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#       }
+#   }
+#   # then: nginx -t && nginx -s reload
+#
+# The block keeps the old PUBLIC port, PATH and TOKEN; current Meridian configs (with the
+# imported UUID/sub_token) are served. TLS certificate and app-format negotiation are
+# unchanged, so existing links keep working with no client-side change.
