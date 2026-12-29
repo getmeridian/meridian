@@ -50,9 +50,48 @@ def test_fleet_can_narrow_protocols_and_fingerprint() -> None:
     assert fingerprint == "edge"
 
 
-def test_fleet_default_must_keep_reality() -> None:
-    with pytest.raises(ValueError):
-        ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp", "wss"]))
+def test_fleet_xhttp_only_is_allowed_at_config_level() -> None:
+    """Reality is mandatory on the exit PATH (infrastructure, enforced in topology.validate_paths),
+    not on the fleet config: publishing xhttp-only fleet-wide is accepted and reality then stays
+    out of client rosters/subscriptions while the exit still carries its Reality listener."""
+    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp", "wss"]))
+    from meridian.core.connection_choices import profile_connection_choices
+    protocols, fingerprint = profile_connection_choices(choices, None)
+    assert protocols == ["xhttp", "wss"]
+    assert fingerprint == "chrome"
+    assert "reality" not in protocols
+
+
+def test_fleet_xhttp_only_keeps_reality_path_but_omits_it_from_roster() -> None:
+    """Reality remains in the exit's path set (infrastructure) while the fleet publishes only
+    xhttp to clients; the compiled roster must not carry reality."""
+    from meridian.compiler.compile import compile_topology
+
+    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"]))
+    intent = _intent(choices)
+    reality_paths = [p for p in intent.exits[0].paths if p.protocol == "reality"]
+    assert reality_paths, "exit infrastructure still carries a Reality path"
+    plan = compile_topology(intent)
+    resource_map = plan.resources if isinstance(plan.resources, dict) else {r.logical_id: r for r in plan.resources}
+    roster_protocols = {r.payload.protocol for r in resource_map.values() if hasattr(r.payload, "protocol")}
+    assert "reality" not in roster_protocols, "reality must not reach the client roster"
+    assert "xhttp" in roster_protocols
+
+
+def test_fleet_xhttp_only_drops_reality_from_control_endpoints() -> None:
+    from meridian.control.subscription_serving import _published_for_profile
+    from meridian.control.models import ClientEndpoint
+
+    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"]))
+    endpoints = [
+        ClientEndpoint(remark="r", protocol="reality", address="1.1.1.1", port=443, position=0, inbound_ref="inbound:a:reality-a"),
+        ClientEndpoint(remark="x", protocol="xhttp", address="1.1.1.1", port=443, position=2, inbound_ref="inbound:a:xhttp-a"),
+        ClientEndpoint(remark="copy", protocol="xhttp", address="1.1.1.1", port=443, position=4, inbound_ref="inbound:a:xhttp-a", fingerprint="firefox", fingerprint_copy=True),
+    ]
+    kept = _published_for_profile(endpoints, choices, None)
+    kept_protocols = {endpoint.protocol for endpoint in kept}
+    assert kept_protocols == {"xhttp"}
+    assert all(endpoint.fingerprint != "firefox" or not endpoint.fingerprint_copy for endpoint in kept)
 
 
 def test_duplicate_protocols_rejected() -> None:

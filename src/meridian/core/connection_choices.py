@@ -92,8 +92,6 @@ class ConnectionChoices(CoreModel):
     def reserved_default(self) -> Self:
         if "default" in self.profiles:
             raise ValueError("The default profile choices are the fleet block itself.")
-        if self.default.protocols and "reality" not in self.default.effective_protocols(self.effective_fleet_protocols()):
-            raise ValueError("The fleet default must keep Reality published.")
         return self
 
     def choices_for(self, profile: str | None) -> ConnectionProfileChoices:
