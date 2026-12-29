@@ -835,6 +835,7 @@
   "bulk.action.set-profiles": "Set profiles",
   "bulk.field.profiles": "Access profiles",
   "preview.reason_access_profile": "Not granted by this person’s profiles",
+  "preview.reason_connection_choice": "Excluded by connection choices",
   "client.label.profiles": "Access profiles",
   "profiles.migrate_first": "Access profiles need Meridian's control service. Run meridian migrate first.",
   "fleet_routing.unknown": "Choose a reviewed delivery policy: {choices}.",

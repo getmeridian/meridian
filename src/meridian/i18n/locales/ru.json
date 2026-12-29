@@ -835,6 +835,7 @@
   "bulk.action.set-profiles": "Назначить профили",
   "bulk.field.profiles": "Профили доступа",
   "preview.reason_access_profile": "Профили пользователя не разрешают это подключение",
+  "preview.reason_connection_choice": "Исключено настройками подключений",
   "client.label.profiles": "Профили доступа",
   "profiles.migrate_first": "Профили доступа требуют сервиса управления Meridian. Сначала выполните meridian migrate.",
   "fleet_routing.unknown": "Выберите проверенную политику маршрутизации: {choices}.",

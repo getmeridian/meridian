@@ -11,6 +11,7 @@ from meridian.control.access_memberships import (
     refuse_used_profiles,
 )
 from meridian.control.command_models import CutOffNode, CutOffPlan
+from meridian.control.connection_choices import published_endpoint_pairs
 from meridian.control.formats.entries import presentation_pairs
 from meridian.control.models import ClientEndpoint, NodeSpec, UserRecord
 from meridian.control.profile_declarations import has_non_default_memberships, read_profile_declarations_hash
@@ -57,12 +58,17 @@ class AccessProfileLedger:
             rows = self.store.rows("SELECT endpoint_id, body FROM endpoints ORDER BY endpoint_id")
             endpoints = [ClientEndpoint.model_validate_json(row["body"]) for row in rows]
             identifiers = {id(endpoint): row["endpoint_id"] for endpoint, row in zip(endpoints, rows, strict=True)}
-            for original, endpoint in presentation_pairs(eligible_endpoints(user, endpoints, profiles)):
+            settings = read_settings(self.store)
+            published = published_endpoint_pairs(
+                eligible_endpoints(user, endpoints, profiles), settings.connection_choices, user.profiles
+            )
+            published_ids = {id(delivered): identifiers[id(original)] for original, delivered in published}
+            for original, endpoint in presentation_pairs([delivered for _, delivered in published]):
                 reasons = access_reasons(user.profiles, profiles, endpoint.inbound_ref)
                 if reasons:
                     connections.append(
                         GrantedConnection(
-                            id=identifiers[id(original)],
+                            id=published_ids[id(original)],
                             remark=endpoint.remark,
                             protocol=endpoint.protocol,
                             inbound_ref=endpoint.inbound_ref,
@@ -71,7 +77,7 @@ class AccessProfileLedger:
                         )
                     )
             telegram_proxies: list[GrantedTelegramProxy] = []
-            for spec in read_settings(self.store).telegram_web_proxies:
+            for spec in settings.telegram_web_proxies:
                 if not spec.inbound_refs:
                     proxy_reasons = [DEFAULT_ACCESS_PROFILE] if DEFAULT_ACCESS_PROFILE in user.profiles else []
                 else:

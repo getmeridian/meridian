@@ -33,6 +33,7 @@ from meridian.core.capacity import CapacityCurrent
 from meridian.core.client_devices import ClientDevicesResult, DeviceCap
 from meridian.core.client_limits import MAX_TRAFFIC_LIMIT_BYTES, LimitStrategy
 from meridian.core.client_sessions import CredentialGeneration
+from meridian.core.connection_choices import ConnectionChoices
 from meridian.core.connection_pages import ConnectionPageSettings
 from meridian.core.defaults import DEFAULT_CLIENT_ROUTING, SUBSCRIPTION_UPDATE_INTERVAL_HOURS
 from meridian.core.inputs import USERNAME_PATTERN as USERNAME_PATTERN
@@ -418,6 +419,7 @@ class ServiceSettings(ConnectionPageSettings, ResponseRuleSettings):
     client_routing: ClientRoutingPolicy = Field(
         default=DEFAULT_CLIENT_ROUTING, exclude_if=lambda value: value == DEFAULT_CLIENT_ROUTING
     )
+    connection_choices: ConnectionChoices = Field(default_factory=ConnectionChoices, exclude_if=lambda value: not value)
     telegram_web_proxies: list[TelegramWebProxySpec] = Field(
         default_factory=list,
         exclude_if=lambda value: not value,

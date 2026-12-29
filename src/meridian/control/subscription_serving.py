@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pydantic import ValidationError
 
 from meridian.control.access_memberships import eligible_endpoints
+from meridian.control.connection_choices import published_endpoint_pairs
 from meridian.control.delivery_preview import preview_delivery_policy
 from meridian.control.device_slots import read_device_slots
 from meridian.control.devices import DeviceLedger, HeaderReader, browser_request
@@ -87,6 +88,9 @@ def serve_subscription(
     endpoints = eligible_endpoints(
         record, [ClientEndpoint.model_validate_json(body) for body in bodies], settings.access_profiles
     )
+    endpoints = [
+        delivered for _, delivered in published_endpoint_pairs(endpoints, settings.connection_choices, record.profiles)
+    ]
     response = render_subscription(
         user,
         endpoints,

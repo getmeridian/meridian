@@ -967,6 +967,7 @@
   "bulk.action.set-profiles": "Set profiles",
   "bulk.field.profiles": "Access profiles",
   "preview.reason_access_profile": "Not granted by this person’s profiles",
+  "preview.reason_connection_choice": "Excluded by connection choices",
   "profiles.loading": "Wait for profiles to load, then try again.",
   "profiles.card_hint": "Choose one or more profiles. Saving replaces this person's membership list and keeps account settings and connection keys.",
   "profiles.effective": "Effective access",

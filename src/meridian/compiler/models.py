@@ -19,6 +19,7 @@ from meridian.compiler.names import (
 from meridian.core.access_profiles import AccessProfileMap, InboundReference
 from meridian.core.agent_types import Sha256Hex
 from meridian.core.client_limits import UserCreationSettings
+from meridian.core.connection_choices import ConnectionChoices
 from meridian.core.defaults import DEFAULT_CLIENT_ROUTING, SUBSCRIPTION_UPDATE_INTERVAL_HOURS
 from meridian.core.inputs import (
     DisplayNameValue,
@@ -557,6 +558,7 @@ class ServiceSettingsPayload(OwnerContactSettings, ResponseRuleSettings):
     client_routing: ClientRoutingPolicy = Field(
         default=DEFAULT_CLIENT_ROUTING, exclude_if=lambda value: value == DEFAULT_CLIENT_ROUTING
     )
+    connection_choices: ConnectionChoices = Field(default_factory=ConnectionChoices, exclude_if=lambda value: not value)
     telegram_web_proxies: list[TelegramWebProxySpec] = Field(
         default_factory=list,
         exclude_if=lambda value: not value,

@@ -28,6 +28,7 @@ from meridian.control.response_rule_settings import read_response_rules, save_re
 from meridian.control.server_allowances import save_server_settings, server_settings
 from meridian.control.store import Store
 from meridian.control.times import utc_now
+from meridian.core.connection_choices import ConnectionChoices
 from meridian.core.telegram_web_proxy import TelegramWebProxySpec
 
 _WEB_PROXIES_KEY = "telegram_web_proxies"
@@ -81,6 +82,14 @@ def save_settings(
         save_access_profiles(store, settings.access_profiles)
         save_profile_declarations_hash(store, settings.access_profile_declarations_hash)
         save_delivery_policies(store, settings, access_profiles=settings.access_profiles)
+        unknown_choices = sorted(settings.connection_choices.profiles.keys() - settings.access_profiles.keys())
+        if unknown_choices:
+            raise ServiceError(
+                "unknown_profile", "Connection choices name unknown access profiles: " + ", ".join(unknown_choices), 400
+            )
+        store.set_meta(
+            "connection_choices", settings.connection_choices.model_dump_json() if settings.connection_choices else ""
+        )
         save_response_rules(store, settings)
         store.set_meta("profile_title", settings.profile_title)
         store.set_meta("public_url", settings.public_url)
@@ -108,6 +117,7 @@ def read_settings(store: Store) -> ServiceSettings:
         delivery_policies=policies.delivery_policies,
         default_policy=policies.default_policy,
         profile_policies=policies.profile_policies,
+        connection_choices=ConnectionChoices.model_validate_json(store.meta("connection_choices") or "{}"),
         response_rules=read_response_rules(store),
         servers=server_settings(store),
         telegram_web_proxies=_read_web_proxies(store),

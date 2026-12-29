@@ -31,6 +31,8 @@ def validate_delivery_backend(intent: SetupIntent) -> None:
         )
     if intent.control.backend != "meridian" and intent.delivery.response_rules:
         raise TopologyCompileError("App response rules need Meridian's control service. Run meridian migrate first.")
+    if intent.control.backend != "meridian" and intent.delivery.connection_choices:
+        raise TopologyCompileError("Connection choices need Meridian's control service. Run meridian migrate first.")
 
 
 # Route by the sniffed name (IP-only clients and QUIC) without rewriting the destination.

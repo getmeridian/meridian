@@ -3284,6 +3284,75 @@
         "title": "CommandUnitTarget",
         "type": "object"
       },
+      "ConnectionChoices": {
+        "additionalProperties": false,
+        "description": "Fleet publication limits with optional choices for named access profiles.",
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/ConnectionProfileChoices"
+          },
+          "profiles": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z0-9][a-z0-9_-]*$": {
+                "$ref": "#/components/schemas/ConnectionProfileChoices"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 48,
+              "minLength": 1
+            },
+            "title": "Profiles",
+            "type": "object"
+          }
+        },
+        "title": "ConnectionChoices",
+        "type": "object"
+      },
+      "ConnectionProfileChoices": {
+        "additionalProperties": false,
+        "description": "Empty fields inherit the fleet: leaving fingerprint unset preserves existing variants.",
+        "properties": {
+          "fingerprint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chrome",
+                  "firefox",
+                  "safari",
+                  "ios",
+                  "android",
+                  "edge",
+                  "random",
+                  "randomized"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fingerprint"
+          },
+          "protocols": {
+            "items": {
+              "enum": [
+                "reality",
+                "xhttp",
+                "wss",
+                "hysteria2"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Protocols",
+            "type": "array"
+          }
+        },
+        "title": "ConnectionProfileChoices",
+        "type": "object"
+      },
       "CredentialRotationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7193,7 +7262,8 @@
               "disabled_endpoint",
               "status_placeholder",
               "availability_placeholder",
-              "access_profile"
+              "access_profile",
+              "connection_choice"
             ],
             "title": "Reason",
             "type": "string"
@@ -10569,6 +10639,9 @@
             "title": "Color",
             "type": "string"
           },
+          "connection_choices": {
+            "$ref": "#/components/schemas/ConnectionChoices"
+          },
           "default_policy": {
             "anyOf": [
               {
@@ -10754,6 +10827,9 @@
             ],
             "title": "Color",
             "type": "string"
+          },
+          "connection_choices": {
+            "$ref": "#/components/schemas/ConnectionChoices"
           },
           "default_policy": {
             "anyOf": [

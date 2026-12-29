@@ -1,7 +1,7 @@
 # compiler — pure finite topology compilation
 ## Design decisions
 **People never compile** — access retains its legacy squad label; account creation belongs to setup seeds and the service, while the old kind remains available for retirement.
-**App rules travel with delivery** — compile the reviewed response list into service settings only; empty lists stay omitted and app choices never change node resources.
+**App rules and connection choices travel with delivery** — compile reviewed choices into service settings only; defaults stay omitted and publication never removes infrastructure listeners.
 **Topology probes stay separate** — `probes.py` builds verification resources from the reviewed graph; the compile spine only orders them.
 **Named delivery uses one representation** — LAN precedes custom rules and the preset tail; every client renderer preserves conjunctions and reports unsupported geodata without widening a match.
 **Access profiles resolve authentication identities** — exit, gateway, endpoint, and inbound grants compile to stable managed inbounds; unknown references and gateway bridges fail review.

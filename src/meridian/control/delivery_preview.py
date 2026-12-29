@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from meridian.control.access_memberships import eligible_endpoints
+from meridian.control.connection_choices import published_endpoint_pairs
 from meridian.control.delivery_policy_settings import require_delivery_policy
 from meridian.control.formats.capabilities import requires_primary, supported_endpoints
 from meridian.control.formats.entries import copy_groups, primaries
@@ -102,6 +103,10 @@ def explain_person_delivery(
         endpoints = [ClientEndpoint.model_validate_json(row[0]) for row in store.rows("SELECT body FROM endpoints")]
         if record is not None:
             endpoints = eligible_endpoints(record, endpoints, settings.access_profiles)
+        memberships = record.profiles if record is not None else []
+        endpoints = [
+            delivered for _, delivered in published_endpoint_pairs(endpoints, settings.connection_choices, memberships)
+        ]
         listed = supported_endpoints(endpoints, request.format)
         if requires_primary(request.format):
             listed = primaries(listed)
