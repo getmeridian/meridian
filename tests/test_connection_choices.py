@@ -1,180 +1,231 @@
-"""Unit and compiler/control behaviour of reviewed published-connection choices.
-
-A fleet or one access profile may publish a narrower set of connection methods (and one
-TLS fingerprint). Default stays permissive (backward compatible); a per-profile block
-narrows only its members and never widens rights. Delivery (subscriptions, previews and
-connection pages) and the compiler's published-host roster must agree and keep the
-Automatic group built only from published primaries.
-"""
+"""Reviewed publication choices reach the real service without changing infrastructure."""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from unittest.mock import MagicMock
+
 import pytest
 
-from meridian.core.connection_choices import (
-    DEFAULT_FINGERPRINT_CHOICE,
-    ConnectionChoices,
-    ConnectionProfileChoices,
-    PROTOCOL_KINDS,
-    canonical_fingerprint_choice,
-    canonical_protocol_choices,
-    profile_connection_choices,
-)
-from meridian.core.topology import DEFAULT_TLS_FINGERPRINT, SetupIntent
+from meridian.cluster import ClusterConfig, PanelConfig
+from meridian.compiler import compile_topology
+from meridian.compiler.models import ServiceSettingsPayload
+from meridian.control.client import ControlClient
+from meridian.control.models import ClientEndpoint, ServiceSettings, UserUpdate
+from meridian.control.service import ControlService
+from meridian.core.connection_choices import ConnectionChoices, ConnectionProfileChoices
+from meridian.core.subscription_preview import SubscriptionPreviewRequest
+from meridian.reconciler.meridian_drivers import MeridianDriverContext, ServiceSettingsDriver
+from meridian.reconciler.resources import build_resource_actions, observation_converges
 from meridian.setup.default_paths import default_exit_paths
+from meridian.xray_client import parse_xray_subscription, proxy_outbounds
+from tests.support.control_service import ADMIN_TOKEN, FLEET_ID, serve_control
+from tests.support.topology import single_exit_intent
+
+REALITY = "inbound:exit-a:reality"
+XHTTP = "inbound:exit-a:xhttp"
+OTHER = "inbound:other:xhttp"
 
 
-def _intent(choices: ConnectionChoices) -> SetupIntent:
-    from meridian.core.topology import DEFAULT_TLS_FINGERPRINT
-    from tests.support.topology import reality_path, single_exit_intent
-
-    intent = single_exit_intent(
-        paths=default_exit_paths("exit-a", address="198.51.100.10", domain="example.com"),
-        delivery={"connection_choices": choices},
-    )
-    return intent
-
-
-def test_fleet_default_is_permissive_and_backward_compatible() -> None:
-    choices = ConnectionChoices()
-    protocols, fingerprint = profile_connection_choices(choices, None)
-    assert protocols == list(PROTOCOL_KINDS)
-    assert fingerprint == DEFAULT_TLS_FINGERPRINT
-    assert choices.default.protocols == []
-
-
-def test_fleet_can_narrow_protocols_and_fingerprint() -> None:
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["reality", "xhttp"], fingerprint="edge"))
-    protocols, fingerprint = profile_connection_choices(choices, None)
-    assert protocols == ["reality", "xhttp"]
-    assert fingerprint == "edge"
-
-
-def test_fleet_xhttp_only_is_allowed_at_config_level() -> None:
-    """Reality is mandatory on the exit PATH (infrastructure, enforced in topology.validate_paths),
-    not on the fleet config: publishing xhttp-only fleet-wide is accepted and reality then stays
-    out of client rosters/subscriptions while the exit still carries its Reality listener."""
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp", "wss"]))
-    from meridian.core.connection_choices import profile_connection_choices
-    protocols, fingerprint = profile_connection_choices(choices, None)
-    assert protocols == ["xhttp", "wss"]
-    assert fingerprint == "chrome"
-    assert "reality" not in protocols
-
-
-def test_fleet_xhttp_only_keeps_reality_path_but_omits_it_from_roster() -> None:
-    """Reality remains in the exit's path set (infrastructure) while the fleet publishes only
-    xhttp to clients; the compiled roster must not carry reality."""
-    from meridian.compiler.compile import compile_topology
-
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"]))
-    intent = _intent(choices)
-    reality_paths = [p for p in intent.exits[0].paths if p.protocol == "reality"]
-    assert reality_paths, "exit infrastructure still carries a Reality path"
-    plan = compile_topology(intent)
-    resource_map = plan.resources if isinstance(plan.resources, dict) else {r.logical_id: r for r in plan.resources}
-    roster_protocols = {r.payload.protocol for r in resource_map.values() if hasattr(r.payload, "protocol")}
-    assert "reality" not in roster_protocols, "reality must not reach the client roster"
-    assert "xhttp" in roster_protocols
-
-
-def test_fleet_xhttp_only_drops_reality_from_control_endpoints() -> None:
-    from meridian.control.subscription_serving import _published_for_profile
-    from meridian.control.models import ClientEndpoint
-
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"]))
+@pytest.fixture
+def service(tmp_path: Path):
+    control = ControlService(tmp_path / "control.db", fleet_id=FLEET_ID, version="4.0.5")
     endpoints = [
-        ClientEndpoint(remark="r", protocol="reality", address="1.1.1.1", port=443, position=0, inbound_ref="inbound:a:reality-a"),
-        ClientEndpoint(remark="x", protocol="xhttp", address="1.1.1.1", port=443, position=2, inbound_ref="inbound:a:xhttp-a"),
-        ClientEndpoint(remark="copy", protocol="xhttp", address="1.1.1.1", port=443, position=4, inbound_ref="inbound:a:xhttp-a", fingerprint="firefox", fingerprint_copy=True),
+        ClientEndpoint(
+            remark="Reality · Chrome",
+            protocol="reality",
+            address="198.51.100.1",
+            port=443,
+            position=0,
+            inbound_ref=REALITY,
+            fingerprint="chrome",
+            reality_sni="www.example.com",
+            reality_public_key="test-key",
+            reality_short_id="12345678",
+        ),
+        ClientEndpoint(
+            remark="XHTTP · Chrome",
+            protocol="xhttp",
+            address="198.51.100.1",
+            port=443,
+            position=1,
+            inbound_ref=XHTTP,
+            fingerprint="chrome",
+            path="test-path",
+            tls_sni="vpn.example.org",
+        ),
+        ClientEndpoint(
+            remark="XHTTP · Firefox",
+            protocol="xhttp",
+            address="198.51.100.1",
+            port=443,
+            position=2,
+            inbound_ref=XHTTP,
+            fingerprint="firefox",
+            fingerprint_copy=True,
+            path="test-path",
+            tls_sni="vpn.example.org",
+        ),
+        ClientEndpoint(
+            remark="Other · XHTTP · Chrome",
+            protocol="xhttp",
+            address="198.51.100.2",
+            port=443,
+            position=3,
+            inbound_ref=OTHER,
+            fingerprint="chrome",
+            path="test-path",
+            tls_sni="other.example.org",
+        ),
     ]
-    kept = _published_for_profile(endpoints, choices, None)
-    kept_protocols = {endpoint.protocol for endpoint in kept}
-    assert kept_protocols == {"xhttp"}
-    assert all(endpoint.fingerprint != "firefox" or not endpoint.fingerprint_copy for endpoint in kept)
+    for index, endpoint in enumerate(endpoints):
+        control.put_endpoint(f"e{index}", endpoint)
+    yield control
+    control.close()
 
 
-def test_duplicate_protocols_rejected() -> None:
+def test_defaults_and_multi_profile_choices_are_deterministic() -> None:
+    choices = ConnectionChoices(
+        default=ConnectionProfileChoices(protocols=["xhttp", "reality"], fingerprint="chrome"),
+        profiles={
+            "foreign": ConnectionProfileChoices(protocols=["xhttp"], fingerprint="edge"),
+            "extra": ConnectionProfileChoices(protocols=["wss", "xhttp"], fingerprint="edge"),
+            "conflict": ConnectionProfileChoices(fingerprint="safari"),
+        },
+    )
+    assert choices.resolve(["default"]).fingerprint == "chrome"
+    resolved = choices.resolve(["default", "foreign", "extra"])
+    assert resolved == choices.resolve(["extra", "foreign", "default"])
+    assert resolved.protocols == {"xhttp"}
+    assert resolved.fingerprint == "edge"
+    assert choices.resolve(["foreign", "conflict"]).conflicting_fingerprints
+    assert ConnectionChoices().resolve([]).fingerprint is None
     with pytest.raises(ValueError):
         ConnectionProfileChoices(protocols=["reality", "reality"])
-
-
-def test_bad_fingerprint_rejected() -> None:
     with pytest.raises(ValueError):
-        canonical_fingerprint_choice("opera")  # type: ignore[arg-type]
-
-
-def test_profiles_unknown_falls_back_to_fleet() -> None:
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["reality", "xhttp"]))
-    protocols, fingerprint = profile_connection_choices(choices, "foreign")
-    assert protocols == ["reality", "xhttp"]
-    assert fingerprint == DEFAULT_TLS_FINGERPRINT
-
-
-def test_profile_override_narrows_only_that_profile() -> None:
-    choices = ConnectionChoices(
-        default=ConnectionProfileChoices(protocols=["reality", "xhttp", "wss"]),
-        profiles={"foreign": ConnectionProfileChoices(protocols=["xhttp"], fingerprint="edge")},
-    )
-    foreign_protocols, foreign_fingerprint = profile_connection_choices(choices, "foreign")
-    assert foreign_protocols == ["xhttp"]
-    assert foreign_fingerprint == "edge"
-    other_protocols, other_fingerprint = profile_connection_choices(choices, "other")
-    assert other_protocols == ["reality", "xhttp", "wss"]
-    assert other_fingerprint == DEFAULT_TLS_FINGERPRINT
-
-
-def test_reserved_default_profile_key_rejected() -> None:
+        ConnectionProfileChoices(fingerprint="opera")
     with pytest.raises(ValueError):
         ConnectionChoices(profiles={"default": ConnectionProfileChoices()})
 
 
-def test_fleet_block_without_reality_keeps_default_permissive() -> None:
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["reality"]))
-    protocols, fingerprint = profile_connection_choices(choices, None)
-    assert protocols == ["reality"]
-    assert fingerprint == DEFAULT_TLS_FINGERPRINT
-
-
-def test_empty_profile_protocols_fall_back_to_fleet() -> None:
-    choices = ConnectionChoices(
-        default=ConnectionProfileChoices(protocols=["reality", "xhttp"]),
-        profiles={"foreign": ConnectionProfileChoices()},
+def test_fleet_choice_only_changes_settings_resource_and_reaches_service(tmp_path: Path) -> None:
+    paths = default_exit_paths("exit-a", address="198.51.100.10", domain="example.com")
+    before = compile_topology(single_exit_intent(paths=paths))
+    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"], fingerprint="edge"))
+    intent = single_exit_intent(paths=paths, delivery={"connection_choices": choices})
+    after = compile_topology(intent)
+    old_resources = {r.logical_id: r.to_data() for r in before.resources if r.logical_id != "settings:service"}
+    new_resources = {r.logical_id: r.to_data() for r in after.resources if r.logical_id != "settings:service"}
+    assert old_resources == new_resources
+    assert before.plan_hash != after.plan_hash
+    settings = next(r.payload for r in after.resources if isinstance(r.payload, ServiceSettingsPayload))
+    assert settings.connection_choices == choices
+    action = next(a for a in build_resource_actions(after, 1) if a.resource.logical_id == "settings:service")
+    context = MagicMock(spec=MeridianDriverContext)
+    context.access_review_hash = None
+    context.cluster = ClusterConfig(
+        panel=PanelConfig(url="https://198.51.100.10/control", sub_path="connect"), topology_intent=intent
     )
-    protocols, _ = profile_connection_choices(choices, "foreign")
-    assert protocols == ["reality", "xhttp"]
+    with serve_control(tmp_path) as url:
+        context.client = lambda: ControlClient(url, ADMIN_TOKEN, report_mutations=False)
+        driver = ServiceSettingsDriver(context)
+        assert not observation_converges(action, driver.observe(action, None))
+        driver.apply(action, None)
+        assert observation_converges(action, driver.observe(action, None))
+        with ControlClient(url, ADMIN_TOKEN, report_mutations=False) as client:
+            assert client.settings().connection_choices == choices
 
 
-def test_compiler_removes_unpublished_protocol_hosts() -> None:
-    from meridian.compiler.compile import compile_topology
+def test_fleet_protocol_only_choices_preserve_existing_fingerprints(service: ControlService) -> None:
+    user = service.put_user("alice")
+    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["xhttp"]))
+    service.put_settings(ServiceSettings(profile_title="Test", connection_choices=choices))
+    links = json.loads(service.subscription(user.sub_token, "info").body)["links"]
+    assert len(links) == 3
+    assert all("type=xhttp" in link for link in links)
+    assert any("fp=firefox" in link for link in links)
 
-    choices = ConnectionChoices(
-        default=ConnectionProfileChoices(protocols=["reality", "xhttp"]),
-        profiles={"foreign": ConnectionProfileChoices(protocols=["reality"])},
+
+def test_fleet_fingerprint_only_changes_primary_and_automatic(service: ControlService) -> None:
+    user = service.put_user("alice")
+    initial = service.get_endpoint("e1")
+    service.put_settings(
+        ServiceSettings(
+            profile_title="Test",
+            connection_choices=ConnectionChoices(default=ConnectionProfileChoices(fingerprint="edge")),
+        )
     )
-    plan = compile_topology(_intent(choices))
-    resource_map = plan.resources if isinstance(plan.resources, dict) else {r.logical_id: r for r in plan.resources}
-    host_ids = [rid for rid in resource_map if isinstance(rid, str) and rid.startswith("host:")]
-    compiled_protocols = {resource.payload.protocol for resource in resource_map.values() if hasattr(resource.payload, "protocol")}
-    assert "wss" not in compiled_protocols
-    assert "hysteria2" not in compiled_protocols
-    assert "xhttp" in compiled_protocols
+    links = json.loads(service.subscription(user.sub_token, "info").body)["links"]
+    assert len(links) == 3 and all("fp=edge" in link for link in links)
+    assert all("Chrome" not in link and "Firefox" not in link for link in links)
+    config = parse_xray_subscription(service.subscription(user.sub_token, "json").body)
+    outbounds = proxy_outbounds(config)
+    assert len(outbounds) == 3
+    for outbound in outbounds:
+        stream = outbound["streamSettings"]
+        security = stream["security"]
+        assert stream[security + "Settings"]["fingerprint"] == "edge"
+    assert service.get_endpoint("e1") == initial
 
 
-def test_control_endpoints_filter_drops_unpublished() -> None:
-    from meridian.control.subscription_serving import _published_for_profile
+def test_real_preview_page_access_and_authorization_match_choices(service: ControlService) -> None:
+    choices = ConnectionChoices(
+        profiles={
+            "foreign": ConnectionProfileChoices(protocols=["xhttp"], fingerprint="edge"),
+        }
+    )
+    service.put_settings(
+        ServiceSettings(
+            profile_title="Test",
+            public_url="https://198.51.100.1/connect",
+            access_profiles={"foreign": [REALITY, XHTTP], "other": [OTHER]},
+            connection_choices=choices,
+        )
+    )
+    ordinary = service.put_user("ordinary")
+    before = service.subscription(ordinary.sub_token, "info")
+    user = service.put_user("alice")
+    service.update_user("alice", UserUpdate(profiles=["foreign"]))
+    info = json.loads(service.subscription(user.sub_token, "info").body)
+    assert len(info["links"]) == 1
+    assert "fp=edge" in info["links"][0] and "type=xhttp" in info["links"][0]
+    assert "198.51.100.2" not in info["links"][0]
+    preview = service.preview_subscription(SubscriptionPreviewRequest(username="alice", suffix="info"))
+    assert [entry.id for entry in preview.included] == ["e1"]
+    assert preview.included[0].remark == "XHTTP · Edge"
+    assert {entry.id: entry.reason for entry in preview.omitted} == {
+        "e0": "connection_choice",
+        "e2": "connection_choice",
+        "e3": "access_profile",
+    }
+    access = service.access.person("alice")
+    assert [entry.id for entry in access.connections] == ["e1"]
+    assert access.connections[0].remark == "XHTTP · Edge"
+    page = service.pages.render(user.sub_token, "config.json")
+    assert page.status == 200 and "198.51.100.2" not in page.body
+    config = parse_xray_subscription(service.subscription(user.sub_token, "json").body)
+    assert len(proxy_outbounds(config)) == 1
+    assert service.subscription(ordinary.sub_token, "info") == before
+    # Another membership grants its paths, but does not restore excluded protocols.
+    service.update_user("alice", UserUpdate(profiles=["other", "foreign"]))
+    info = json.loads(service.subscription(user.sub_token, "info").body)
+    assert len(info["links"]) == 2 and all("fp=edge" in link for link in info["links"])
 
-    from meridian.control.models import ClientEndpoint
 
-    endpoints = [
-        ClientEndpoint(remark="r", protocol="reality", address="1.1.1.1", port=443, position=0, inbound_ref="inbound:a:reality-a"),
-        ClientEndpoint(remark="w", protocol="wss", address="1.1.1.1", port=443, position=1, inbound_ref="inbound:a:wss-a"),
-        ClientEndpoint(remark="x", protocol="xhttp", address="1.1.1.1", port=443, position=2, inbound_ref="inbound:a:xhttp-a"),
-        ClientEndpoint(remark="h", protocol="hysteria2", address="1.1.1.1", port=443, position=3, inbound_ref="inbound:a:hysteria2-a"),
-        ClientEndpoint(remark="copy", protocol="xhttp", address="1.1.1.1", port=443, position=4, inbound_ref="inbound:a:xhttp-a", fingerprint="firefox", fingerprint_copy=True),
-    ]
-    choices = ConnectionChoices(default=ConnectionProfileChoices(protocols=["reality", "xhttp"], fingerprint="edge"))
-    kept = _published_for_profile(endpoints, choices, None)
-    kept_protocols = {endpoint.protocol for endpoint in kept}
-    assert kept_protocols == {"reality", "xhttp"}
-    assert all(endpoint.fingerprint != "firefox" or not endpoint.fingerprint_copy for endpoint in kept)
+def test_clearing_choices_restores_original_documents(service: ControlService) -> None:
+    user = service.put_user("alice")
+    suffixes = ("", "info", "json", "mihomo", "stash", "singbox")
+    previous = {suffix: service.subscription(user.sub_token, suffix).body for suffix in suffixes}
+    service.put_settings(
+        ServiceSettings(
+            profile_title="Meridian",
+            connection_choices=ConnectionChoices(
+                default=ConnectionProfileChoices(protocols=["xhttp"], fingerprint="edge")
+            ),
+        )
+    )
+    assert service.settings().connection_choices
+    service.put_settings(ServiceSettings(profile_title="Meridian"))
+    assert not service.settings().connection_choices
+    assert {suffix: service.subscription(user.sub_token, suffix).body for suffix in suffixes} == previous

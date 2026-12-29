@@ -967,6 +967,7 @@
   "bulk.action.set-profiles": "设置访问配置",
   "bulk.field.profiles": "访问配置",
   "preview.reason_access_profile": "此用户的配置未授权该连接",
+  "preview.reason_connection_choice": "由连接选项排除",
   "profiles.loading": "请等待访问配置加载完成后再试。",
   "profiles.card_hint": "选择一个或多个配置。保存会替换此用户的配置列表，并保留账户设置和连接密钥。",
   "profiles.effective": "实际访问权限",

@@ -7,13 +7,13 @@ from datetime import UTC, datetime
 from urllib.parse import quote
 
 from meridian.control.access_memberships import eligible_endpoints
+from meridian.control.connection_choices import published_endpoint_pairs
 from meridian.control.delivery_preview import preview_delivery_policy
 from meridian.control.devices import browser_request
 from meridian.control.errors import ServiceError
 from meridian.control.formats.capabilities import endpoint_omission, requires_primary, supported_endpoints
 from meridian.control.formats.entries import (
     SubscriptionUser,
-    ordered,
     presentation_endpoints,
     presentation_pairs,
     primaries,
@@ -47,23 +47,6 @@ from meridian.core.subscription_preview import (
 )
 from meridian.core.topology import PROTOCOL_PRIORITY
 from meridian.pwa import SECURITY_HEADERS
-
-
-def _published_endpoints(endpoints, choices, profile):
-    """Mirror of the serving filter for the read-only preview: omit unpublished protocols and
-    fingerprint copies that do not match the profile's effective fingerprint."""
-    from meridian.core.connection_choices import profile_connection_choices
-
-    if not choices or not choices.default.protocols and not choices.profiles:
-        return endpoints
-    published, fingerprint = profile_connection_choices(choices, profile)
-    published_set = set(published)
-    return [
-        endpoint
-        for endpoint in endpoints
-        if endpoint.protocol in published_set
-        and (not getattr(endpoint, "fingerprint_copy", False) or endpoint.fingerprint == fingerprint)
-    ]
 
 
 def preview_subscription(
@@ -134,15 +117,16 @@ def preview_subscription(
         )
     known += [quote(value, safe="") for value in known if value]
     allowed = eligible_endpoints(record, endpoints, settings.access_profiles)
-    allowed = _published_endpoints(allowed, settings.connection_choices, record.profiles[0] if record.profiles else None)
-    allowed_names = {id(original): named for original, named in presentation_pairs(allowed)}
+    published_pairs = published_endpoint_pairs(allowed, settings.connection_choices, record.profiles)
+    allowed = [delivered for _, delivered in published_pairs]
+    originals = {id(delivered): original for original, delivered in published_pairs}
+    allowed_names = {id(originals[id(delivered)]): named for delivered, named in presentation_pairs(allowed)}
     eligible = supported_endpoints(presentation_endpoints(allowed), document)
     connections = primaries(eligible) if requires_primary(document) else eligible
     placeholder = user.status if user.status != "active" else "no_connections" if not connections else None
     included: list[PreviewEntry] = []
     omitted: list[OmittedEntry] = []
-    shown = presentation_endpoints(_published_endpoints(endpoints, settings.connection_choices, record.profiles[0] if record.profiles else None), include_disabled=True)
-    for original, endpoint in zip(ordered(endpoints), shown, strict=True):
+    for original, endpoint in presentation_pairs(endpoints):
         endpoint = allowed_names.get(id(original), endpoint)
         metadata = PreviewEntry(
             id=redact_preview_text(identifiers[id(original)], known),
@@ -153,6 +137,8 @@ def preview_subscription(
         reason = endpoint_omission(endpoint, document)
         if not may_use_inbound(record.profiles, settings.access_profiles, endpoint.inbound_ref):
             reason = "access_profile", None
+        elif id(original) not in allowed_names:
+            reason = "connection_choice", None
         elif endpoint.enabled and user.status != "active":
             reason = "status_placeholder", None
         elif reason is None and placeholder == "no_connections":

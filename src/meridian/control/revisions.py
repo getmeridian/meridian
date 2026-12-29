@@ -98,7 +98,10 @@ def _secret_paths(value: Any, path: str, parents: tuple[str | int, ...], profile
     found: list[str] = []
     for key, item in _children(value):
         here = f"{path}.{key}" if path else str(key)
-        identifier = key in profiles and parents == ("delivery", "profile_policies") and isinstance(item, str)
+        identifier = key in profiles and (
+            (parents == ("delivery", "profile_policies") and isinstance(item, str))
+            or (parents == ("delivery", "connection_choices", "profiles") and isinstance(item, dict))
+        )
         if not identifier and isinstance(key, str) and is_sensitive_key(key):
             found.append(here)
         elif isinstance(item, str) and any(pattern.search(item) for pattern in _SECRET_VALUES):

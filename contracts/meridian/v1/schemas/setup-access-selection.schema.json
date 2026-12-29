@@ -86,6 +86,75 @@
       "title": "CidrMatch",
       "type": "object"
     },
+    "ConnectionChoices": {
+      "additionalProperties": false,
+      "description": "Fleet publication limits with optional choices for named access profiles.",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/ConnectionProfileChoices"
+        },
+        "profiles": {
+          "maxProperties": 64,
+          "patternProperties": {
+            "^[a-z0-9][a-z0-9_-]*$": {
+              "$ref": "#/$defs/ConnectionProfileChoices"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 48,
+            "minLength": 1
+          },
+          "title": "Profiles",
+          "type": "object"
+        }
+      },
+      "title": "ConnectionChoices",
+      "type": "object"
+    },
+    "ConnectionProfileChoices": {
+      "additionalProperties": false,
+      "description": "Empty fields inherit the fleet: leaving fingerprint unset preserves existing variants.",
+      "properties": {
+        "fingerprint": {
+          "anyOf": [
+            {
+              "enum": [
+                "chrome",
+                "firefox",
+                "safari",
+                "ios",
+                "android",
+                "edge",
+                "random",
+                "randomized"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fingerprint"
+        },
+        "protocols": {
+          "items": {
+            "enum": [
+              "reality",
+              "xhttp",
+              "wss",
+              "hysteria2"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Protocols",
+          "type": "array"
+        }
+      },
+      "title": "ConnectionProfileChoices",
+      "type": "object"
+    },
     "DeliveryAction": {
       "additionalProperties": false,
       "properties": {
@@ -176,6 +245,9 @@
           ],
           "title": "Client Routing",
           "type": "string"
+        },
+        "connection_choices": {
+          "$ref": "#/$defs/ConnectionChoices"
         },
         "default_policy": {
           "anyOf": [

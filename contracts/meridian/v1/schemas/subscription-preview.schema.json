@@ -1161,7 +1161,8 @@
             "disabled_endpoint",
             "status_placeholder",
             "availability_placeholder",
-            "access_profile"
+            "access_profile",
+            "connection_choice"
           ],
           "title": "Reason",
           "type": "string"

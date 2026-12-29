@@ -18,6 +18,7 @@ Owner console assets: `ui/CLAUDE.md`. Formats: `formats/CLAUDE.md`.
 - Traffic grows once per accepted counter epoch/sequence. Node totals survive node deletion; person totals do not. Account schedules share one injected UTC clock and directional period baselines.
 - Privacy defaults off. Lowering a level deletes or rekeys retained data with the audit row; no client address is stored. Snapshots exclude operator authentication secrets, sessions and owner keys.
 - Subscriptions and connection pages use the same eligibility and delivery rules; person responses are no-store/noindex, and shared package assets are token-free.
+- Reviewed connection choices change publication after access checks; subscription, connection view and preview share endpoint identity mappings and never change node credentials.
 - App response rules are reviewed transient matching settings; capacity history and metrics remain bounded node aggregates without person labels.
 ## What's done well
 - Previews and derived reads write nothing; lifecycle facts are typed and contain no notes, tags, requests or credentials.

@@ -4,6 +4,12 @@ All notable changes to Meridian are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+
+- Reviewed fleet and access-profile choices can narrow published protocols or select a TLS fingerprint without changing active infrastructure or credentials.
+
 ## [4.0.5] - 2026-12-28
 
 ### Fixed

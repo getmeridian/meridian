@@ -16,7 +16,12 @@ from meridian.core.subscription_inputs import PreviewInputs
 from meridian.core.topology import ProtocolKind
 
 OmissionReason = Literal[
-    "unsupported_format", "disabled_endpoint", "status_placeholder", "availability_placeholder", "access_profile"
+    "unsupported_format",
+    "disabled_endpoint",
+    "status_placeholder",
+    "availability_placeholder",
+    "access_profile",
+    "connection_choice",
 ]
 EndpointRestriction = Literal["protocol", "fingerprint_copy"]
 StaleClient = Literal["outdated", "abandoned"]

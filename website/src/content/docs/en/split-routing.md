@@ -133,6 +133,18 @@ Replace the RFC 5737 documentation IP with your own resolver.
 - **DNS**: `transport: doh | dot | plain`, unicast IP `address`, and optional `port` (defaults 443, 853, 53). DoH takes a bounded `path`; plain DNS takes `protocol: udp | tcp`. Encrypted resolvers need a certificate valid for their IP. Hostname bootstrap, credentials, raw templates, and regexes are refused. Unsupported transports are omitted rather than downgraded to plain DNS.
 - **Limits and geodata**: up to 128 rules per policy, 64 values per domain/IP match, 4 resolvers per policy, 64 policies per catalog; 64 KB (65,536 bytes) per policy and 256 KB (262,144 bytes) total catalog. Geodata names must exist in clients' pinned files; Meridian never adds remote rule-set fetching. Refresh subscriptions after applying changes.
 
+**Published connections**: edit `delivery.connection_choices` in a fleet export, then review and apply with `meridian fleet import`. The fleet default caps protocols; named profile choices narrow this set for their members. A selected fingerprint replaces the primary on TLS connections and omits alternate copies. Omitting fingerprint retains existing variants. Multiple memberships intersect their explicit protocol choices; if explicit fingerprints conflict, TLS connections are omitted (UDP Hysteria2 is unaffected). Without this field, subscriptions stay unchanged. These choices do not change access grants or stop infrastructure listeners.
+
+```yaml
+delivery:
+  connection_choices:
+    profiles:
+      foreign:
+        protocols: [xhttp]
+        fingerprint: edge
+```
+
+
 ### Private person routing
 
 Inspect or override one person's effective delivery policy without editing their account or node access:
