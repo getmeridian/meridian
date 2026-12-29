@@ -49,6 +49,23 @@ from meridian.core.topology import PROTOCOL_PRIORITY
 from meridian.pwa import SECURITY_HEADERS
 
 
+def _published_endpoints(endpoints, choices, profile):
+    """Mirror of the serving filter for the read-only preview: omit unpublished protocols and
+    fingerprint copies that do not match the profile's effective fingerprint."""
+    from meridian.core.connection_choices import profile_connection_choices
+
+    if not choices or not choices.default.protocols and not choices.profiles:
+        return endpoints
+    published, fingerprint = profile_connection_choices(choices, profile)
+    published_set = set(published)
+    return [
+        endpoint
+        for endpoint in endpoints
+        if endpoint.protocol in published_set
+        and (not getattr(endpoint, "fingerprint_copy", False) or endpoint.fingerprint == fingerprint)
+    ]
+
+
 def preview_subscription(
     store: Store,
     request: SubscriptionPreviewRequest,
@@ -117,13 +134,14 @@ def preview_subscription(
         )
     known += [quote(value, safe="") for value in known if value]
     allowed = eligible_endpoints(record, endpoints, settings.access_profiles)
+    allowed = _published_endpoints(allowed, settings.connection_choices, record.profiles[0] if record.profiles else None)
     allowed_names = {id(original): named for original, named in presentation_pairs(allowed)}
     eligible = supported_endpoints(presentation_endpoints(allowed), document)
     connections = primaries(eligible) if requires_primary(document) else eligible
     placeholder = user.status if user.status != "active" else "no_connections" if not connections else None
     included: list[PreviewEntry] = []
     omitted: list[OmittedEntry] = []
-    shown = presentation_endpoints(endpoints, include_disabled=True)
+    shown = presentation_endpoints(_published_endpoints(endpoints, settings.connection_choices, record.profiles[0] if record.profiles else None), include_disabled=True)
     for original, endpoint in zip(ordered(endpoints), shown, strict=True):
         endpoint = allowed_names.get(id(original), endpoint)
         metadata = PreviewEntry(
