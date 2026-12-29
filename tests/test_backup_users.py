@@ -129,8 +129,43 @@ def test_duplicate_same_token_different_uuid_is_a_true_conflict() -> None:
         read_backup_users(path)
 
 
-def test_duplicate_rows_for_different_users_sharing_identity_refused() -> None:
-    path = _backup_with_users([_user(sub_id="tok_shared_01234567"), _user(username="bob", sub_id="tok_shared_01234567", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b")])
+def test_same_uuid_under_different_names_is_merged_not_refused() -> None:
+    # the real 3x-ui case: `alice` and `alice-xhttp-recovered` share the UUID (one person); the
+    # import merges them (one user) instead of refusing the whole backup.
+    path = _backup_with_users([_user(username="alice", sub_id="tok_shared_01234567"), _user(username="alice-xhttp-recovered", sub_id="tok_shared_01234567", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b")])
+    result = read_backup_users(path)
+    assert [u.username for u in result.batch.users] == ["alice"]
+    assert [u.uuid for u in result.batch.users] == ["8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"]
+    assert any("merged into one user" in n for n in result.notes.get("alice", []))
+
+
+def test_wanted_name_wins_over_first_seen_for_same_uuid_group() -> None:
+    # same person under `alice` and `bob` (same uuid); an explicit `--user bob` imports under bob.
+    path = _backup_with_users([_user(username="alice", sub_id="tok_x_0123456789"), _user(username="bob", sub_id="tok_y_0123456789")])
+    result = read_backup_users(path, wanted=["bob"])
+    assert [u.username for u in result.batch.users] == ["bob"]
+    assert result.batch.users[0].uuid == "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
+
+
+def test_recovered_row_newer_counters_are_kept_on_merge() -> None:
+    # `alice-xhttp-recovered` carries FRESHER traffic than the base `alice` row; the merged import
+    # must keep the recovered lifetime/used numbers (not the base row's stale ones).
+    base = _user(username="alice", sub_id="tok_z_0123456789", lifetime_used_traffic=100, used_traffic=10)
+    recovered = _user(username="alice-xhttp-recovered", sub_id="tok_z_0123456789", uuid="8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b", lifetime_used_traffic=900, used_traffic=80, data_limit=536870912)
+    path = _backup_with_users([base, recovered])
+    result = read_backup_users(path)
+    assert [u.username for u in result.batch.users] == ["alice"]
+    merged = result.batch.users[0]
+    assert merged.lifetime_traffic_bytes == 900, "freshest lifetime traffic (recovered row) kept"
+    assert merged.used_traffic_bytes == 80, "freshest used traffic (recovered row) kept"
+    assert merged.traffic_limit_bytes == 536870912, "freshest data_limit (recovered row) kept"
+    assert merged.uuid == "8b6a1b9e-5c5f-4d3a-9f3a-1c2d3e4f5a6b"
+
+
+def test_same_token_different_uuid_is_a_true_conflict() -> None:
+    path = _backup_with_users(
+        [_user(sub_id="same_token_01234567"), _user(username="bob", sub_id="same_token_01234567", uuid="a1b2c3d4-e5f6-4789-abcd-ef0123456789")]
+    )
     with pytest.raises(MigrationError):
         read_backup_users(path)
 

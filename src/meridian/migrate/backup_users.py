@@ -145,26 +145,44 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
     finally:
         connection.close()
 
-    # Index every row by resolved name; one name may appear several times in a real backup.
-    # Rows are merged on (uuid, sub_token): identical (uuid, token) rows are ONE user and the
-    # first row wins; the same username carrying a different (uuid, token) is a real conflict
-    # and stops the import before anything is written. Two different usernames sharing one
-    # (uuid, token) is likewise a true conflict.
+    # A real 3x-ui backup carries the same person more than once under different usernames
+    # (e.g. `alice` and `alice-xhttp-recovered`): the UUID is the real identity and the
+    # recovered row holds NEWER traffic counters. Rows are grouped by UUID (the person); each
+    # UUID becomes ONE import keeping the freshest counters (lifetime/used traffic, last_reset,
+    # start_date, expire, data_limit, status, note/tag) and the first-seen username (a user's
+    # name is one of the batch's unique keys, so the recovered suffix is not a second person).
+    # Panel inbounds are dropped either way.
+    #
+    # True conflicts still stop the import before anything is written (all-or-nothing):
+    #   - two DIFFERENT uuids resolving to the SAME username   (two persons, one name);
+    #   - two DIFFERENT uuids carrying the SAME subscription token (one link claimed twice).
+    # Rows without a usable (uuid, sub_token) are reported in `unreadable` and skipped.
     settings_by_row: dict[int, dict[str, Any]] = {}
     rows_by_name: dict[str, list[sqlite3.Row]] = {}
+    rows_by_uuid: dict[str, list[sqlite3.Row]] = {}
+    uuid_first_name: dict[str, str] = {}
+    uuid_tokens: dict[str, set[str]] = {}
+    token_owner: dict[str, str] = {}
     for row in rows:
         settings = _settings(row)
         settings_by_row[id(row)] = settings
         name = _username(row, settings)
         if name:
             rows_by_name.setdefault(name, []).append(row)
-
-    def identity(settings: Mapping[str, Any]) -> tuple[str, str] | None:
-        token = _sub_token(settings)
         uuid = str(settings.get("uuid") or "").strip()
-        if token is None or not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", uuid):
-            return None
-        return (uuid, token)
+        token = _sub_token(settings)
+        if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", uuid) and token:
+            rows_by_uuid.setdefault(uuid, []).append(row)
+            uuid_first_name.setdefault(uuid, name)
+            uuid_tokens.setdefault(uuid, set()).add(token)
+            prior = token_owner.get(token)
+            if prior is not None and prior != uuid:
+                raise MigrationError(
+                    f"The backup has one subscription id shared by two users ({prior!r} and {uuid!r}).",
+                    hint="Pick one row with `--user`, or clean the backup and run again.",
+                    category="user",
+                )
+            token_owner.setdefault(token, uuid)
 
     wanted_names = list(wanted) if wanted else sorted(rows_by_name)
     missing = sorted(set(wanted_names) - set(rows_by_name))
@@ -175,63 +193,90 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
             category="user",
         )
 
+    def freshest(group: list[sqlite3.Row]) -> sqlite3.Row:
+        """Newest traffic evidence wins: lifetime traffic, then used traffic, then last_reset/start_date."""
+        def key(row: sqlite3.Row) -> tuple[int, int, str, str]:
+            s = settings_by_row[id(row)]
+            return (
+                int(s.get("lifetime_used_traffic") or 0),
+                int(s.get("used_traffic") or 0),
+                str(s.get("last_reset") or s.get("start_date") or ""),
+                str(s.get("start_date") or ""),
+            )
+        return sorted(group, key=key, reverse=True)[0]
+
     imports: list[UserImport] = []
     notes: dict[str, list[str]] = {}
     unreadable: list[str] = []
     dropped_inbounds: list[str] = []
-    merged: dict[str, int] = {}
-    seen_identity: dict[tuple[str, str], str] = {}
+    merged_uuids: set[str] = set()
+    imported_names: set[str] = set()
     for name in wanted_names:
-        candidates = rows_by_name[name]
-        kept = None
+        candidates = rows_by_name.get(name, [])
+        candidate_uuids = set()
         for row in candidates:
-            settings = settings_by_row[id(row)]
-            if identity(settings) is None:
-                unreadable.append(name)
-                continue
-            if kept is None:
-                kept = row
-            elif identity(settings) == identity(settings_by_row[id(kept)]):
-                merged[name] = merged.get(name, 0) + 1
-            else:
-                raise MigrationError(
-                    f"The backup has conflicting rows for {name!r} (same username, different UUID or subscription id).",
-                    hint="Clean the duplicate in the 3x-ui backup, then run the import again.",
-                    category="user",
-                )
-        if kept is None:
+            s = settings_by_row[id(row)]
+            u = str(s.get("uuid") or "").strip()
+            if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", u) and _sub_token(s):
+                candidate_uuids.add(u)
+        # the same username claimed by two different uuids = two distinct persons; refuse.
+        if len(candidate_uuids) > 1:
+            raise MigrationError(
+                f"The backup has conflicting rows for {name!r} (same username, different UUID or subscription id).",
+                hint="Clean the duplicate in the 3x-ui backup, then run the import again.",
+                category="user",
+            )
+        if not candidate_uuids:
+            unreadable.append(name)
             continue
-        if merged.get(name):
-            notes.setdefault(name, []).append("identical duplicate rows merged into one user")
-        row = kept
+        uuid = next(iter(candidate_uuids))
+        group = rows_by_uuid.get(uuid, candidates)
+        if uuid in imported_names:
+            # the same person was already imported under its first-seen username; skip this
+            # duplicate name (the freshest counters were already chosen when that name ran).
+            continue
+        best = freshest(group)
+        if len(group) > 1:
+            merged_uuids.add(uuid)
+            if name != uuid_first_name.get(uuid):
+                # recovered-suffix duplicate arrives after the base name: keep base name already
+                # recorded as the import. Only note once.
+                pass
+        # If the operator asked for this exact name (it is in `wanted`), honour it over the
+        # first-seen name of the uuid group; otherwise keep the first-seen name so a recovered
+        # suffix does not shadow the base user when both are present without an explicit ask.
+        asked = wanted and name in set(wanted)
+        base_name = uuid_first_name.get(uuid, name)
+        import_name = name if asked and name not in imported_names else base_name
+        if import_name in imported_names:
+            # same person already imported under its chosen name; skip the duplicate name.
+            continue
+        imported_names.add(import_name)
+        if uuid in merged_uuids:
+            notes.setdefault(import_name, []).append("duplicate rows for one UUID merged into one user, newest traffic counters kept")
+        row = best
         settings = settings_by_row[id(row)]
         token = _sub_token(settings)
         if token is None:
-            unreadable.append(name)
+            unreadable.append(import_name)
             continue
-        uuid = str(settings.get("uuid") or "").strip()
-        if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", uuid):
-            unreadable.append(name)
-            continue
-        user_identity = (uuid, token)
-        previous_name = seen_identity.get(user_identity)
-        if previous_name is not None and previous_name != name:
-            raise MigrationError(
-                f"The backup has two users ({previous_name!r} and {name!r}) sharing one UUID and subscription id.",
-                hint="Pick one row with `--user`, or clean the backup and run again.",
-                category="user",
-            )
-        seen_identity[user_identity] = name
+        uuid_str = str(settings.get("uuid") or "").strip()
         status = _status(settings)
         strategy = _strategy(settings)
         created = _timestamp(settings.get("start_date"))
         if status is None or strategy is None:
-            unreadable.append(name)
+            unreadable.append(import_name)
+            continue
+        status = _status(settings)
+        strategy = _strategy(settings)
+        created = _timestamp(settings.get("start_date"))
+        if status is None or strategy is None:
+            unreadable.append(import_name)
             continue
         import_user = UserImport(
-            username=name,
-            display_name=str(row["username"] if "username" in row.keys() else name).strip() or name,
-            uuid=uuid,
+            username=import_name,
+            display_name=str(row["username"] if "username" in row.keys() else import_name).strip() or import_name,
+            uuid=uuid_str,
             sub_token=token,
             status=status,
             expire_at=_expiry(settings.get("expire_date")),
@@ -247,7 +292,7 @@ def read_backup_users(path: str, *, wanted: Sequence[str] = (), replace: bool = 
         imports.append(import_user)
         inbound_blob = row["inbounds"] if "inbounds" in row.keys() else None
         if inbound_blob:
-            notes.setdefault(name, []).append("panel inbounds are not imported")
+            notes.setdefault(import_name, []).append("panel inbounds are not imported")
 
     dropped_inbounds = ["the panel's inbounds (never imported; Meridian builds its own listeners)"]
     try:
